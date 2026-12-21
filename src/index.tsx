@@ -24,6 +24,13 @@ import { annualCny, money, toCny } from './lib/format';
 import { Home } from './views/market';
 type C = Context<AppEnv>;
 const app = new Hono<AppEnv>();
+// 在处理后台、导入和前台缓存之前统一协议。本地开发默认不启用。
+app.use(async (c, next) => {
+  if (c.env.FORCE_HTTPS === '1' && c.req.url.startsWith('http:')) {
+    return c.redirect(c.req.url.replace(/^http:/, 'https:'), 308);
+  }
+  return next();
+});
 app.use(secureHeaders({
   contentSecurityPolicy: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], frameAncestors: ["'none'"], formAction: ["'self'"] },
   referrerPolicy: 'strict-origin-when-cross-origin',

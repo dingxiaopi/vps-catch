@@ -66,6 +66,7 @@ npx wrangler secret put IMPORT_TOKEN    # 自动抓取导入用的密钥
 
 然后在 Cloudflare 控制台给这个 Worker 绑定自己的域名（`workers.dev` 在国内基本打不开）。
 加了 `database_id` 后本地会换一个新库，需要重新运行 `npm run db:local`。
+正式域名启用 HTTPS 后，可在正式环境的 `vars` 设置 `"FORCE_HTTPS": "1"`，让 Worker 在处理页面和接口前将 HTTP 请求重定向到 HTTPS。本地开发无需开启。
 
 ### 单独部署演示站
 
