@@ -2,7 +2,8 @@ import type { Deal } from '../db';
 import { totalCny } from '../lib/cost';
 import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
 import { annualCny, money, traffic, port, type Rates, toCny } from '../lib/format';
-import { applyFilters, parseFilters, type Match } from '../lib/filter';
+import { applyFilters, parseFilters } from '../lib/filter';
+import { evaluate } from '../lib/valuation';
 import { BuyButton, Checked, DealCards, StockBadge, cpuRam, disk, Places } from './parts';
 
 type Catalog = { deals: Deal[]; rates: Rates };
@@ -303,6 +304,7 @@ export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
   );
 }
 
+const VERDICTS = { thin: '可比的套餐太少，不下结论', low: '价格偏低，值得考虑', fair: '价格正常', high: '价格偏高，有不少更便宜的' } as const;
 export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string | undefined> }) {
   const region = isKey(REGIONS, q.region) ? q.region : '';
   const currency = isKey(CURRENCIES, q.currency) ? q.currency : 'CNY';
@@ -312,14 +314,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
   const price = Number(q.price);
   const valid = Number.isFinite(price) && price > 0 && price <= 1e7 && ram > 0 && ram <= 100000 && cpu >= 0 && cpu <= 100000;
   const year = toCny(Math.round(price * 100), currency, rates) * CYCLES[cycle].perYear;
-  const sample: Match[] = !valid
-    ? []
-    : applyFilters(
-        deals.map((d) => ({ ...d, plans: d.plans.filter((p) => p.cycle === cycle && (p.cpu ?? 0) >= cpu) })),
-        parseFilters({ region, ram: String(ram), stock: '1' }),
-        rates,
-      );
-  const below = sample.filter((m) => annualCny(m.plan, rates) < year - 0.005).length;
+  const result = valid ? evaluate(deals, { region, cpu, ram, cycle, year }, rates) : null;
   return (
     <main class="page tools" id="main">
       <div>
@@ -383,16 +378,24 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
           </div>
         </form>
       </section>
-      {valid && (
-        <section>
-          <h2>
-            折合 ¥{year.toFixed(2)} / 年 · {sample.length} 款中有 {below} 款更便宜
-          </h2>
-          <p class="lead">
-            同付款周期、满足所选地区与最低配置，近 7 天核验有货。每款取最低价，列表按折合年价展示前 10
-            款，未比较线路质量、硬盘与续费。
-          </p>
-          {sample.length > 0 && <DealCards items={sample.slice(0, 10)} rates={rates} mode="list" />}
+      {result && (
+        <section class="valuation">
+          <div class="nest-total">
+            <strong>{VERDICTS[result.verdict]}</strong>
+            <p>
+              折合 ¥{year.toFixed(2)} / 年。
+              {result.all.length === 0
+                ? '目前没有收录同地区、配置不低于它的有货套餐，没法比较。'
+                : `同地区、配置不低于它的有货套餐有 ${result.all.length} 款，其中 ${result.below} 款更便宜，中间价约 ¥${result.middle!.toFixed(2)} / 年。`}
+              {result.same.length > 0 && result.same.length < result.all.length && `同样${CYCLES[cycle].label}付的有 ${result.same.length} 款，${result.belowSame} 款更便宜。`}
+            </p>
+          </div>
+          {result.all.length > 0 && (
+            <>
+              <p class="muted">近 7 天核验有货，每款取最低的折合年价，付款周期不限。没有比较线路质量、硬盘和续费，优化线路本来就会贵一些。</p>
+              <DealCards items={result.all.slice(0, 10)} rates={rates} mode="list" />
+            </>
+          )}
         </section>
       )}
     </main>
