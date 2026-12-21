@@ -18,9 +18,11 @@
 
 ## 快速体验
 
-准备 Node.js 24 或更高版本和 npm。在项目根目录执行以下命令。
+准备 Git、Node.js 24 或更高版本和 npm。已有源码可以跳过前两步。
 
 ```sh
+git clone https://github.com/dingxiaopi/vps-catch.git
+cd vps-catch
 npm ci
 npm run demo
 ```
@@ -197,3 +199,7 @@ npm run profiles                                     # 只更新商家的退款�
 欢迎提交可复现的问题、商家资料纠错或新功能。反馈价格和线路时请附公开来源与核对日期，截图请先遮挡后台信息、订阅地址和密钥。
 
 提交代码前运行 `npm run check` 和 `npm test`。修改数据库时在 `migrations/` 新增顺序编号的迁移，并用 `npm run demo:seed` 验证迁移和演示数据。采集功能依赖独立的 [resnode-radar](https://github.com/Mr-HRJ/resnode-radar)，请遵守各站点的访问规则。
+
+## 许可证
+
+VPS Catch 采用 [MIT 许可证](LICENSE)。第三方依赖和独立采集工具沿用各自的许可证。
