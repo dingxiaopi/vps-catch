@@ -532,3 +532,5 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .changes .history{margin:0}
 .valuation { display: grid; gap: 12px; }
 .valuation .nest-total p { margin: 4px 0 0; font-size: 14px; font-weight: 400; }
+/* 手机筛选面板打开时收起对比浮条，免得挡住底部按钮 */
+.sheet #tray { display: none; }
