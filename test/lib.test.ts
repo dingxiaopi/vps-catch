@@ -110,6 +110,10 @@ describe('价格与筛选', () => {
     for (const q of same) expect(searchFilters(parseFilters({ q }), rates)).toEqual({ ...parseFilters({ q }), page: 1 });
     expect(searchFilters(parseFilters({ q: '日本 香港' }), rates).q).toBe('日本或香港');
     expect(searchFilters(parseFilters({ q: '$20/年' })).cap).toBe(0);
+    for (const CNY of [6.7081, 6.7084, 7.1234]) {
+      const fx = { ...rates, CNY };
+      expect(applyFilters([deal({ plans: [plan({ price_cents: 2000 })] })], searchFilters(parseFilters({ q: '$20/年' }), fx), fx)).toHaveLength(1);
+    }
     expect(applyFilters([deal({ title: '德国 VPS（仅 IPv6）' })], parseFilters({ q: '（仅 ipv6）' }), rates)).toHaveLength(1);
   });
   it('多地区任选，核心、硬盘与内存同时达标',()=>{

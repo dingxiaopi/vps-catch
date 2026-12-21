@@ -94,6 +94,8 @@
   function syncDue() {
     const n = read('machines').filter((m) => typeof m?.due === 'string' && daysLeft(m.due) <= 7).length;
     const badge = $('#due-count');
+    // 部署后几分钟内，缓存里的旧页面还没有这个元素
+    if (!badge) return;
     badge.hidden = !n;
     badge.textContent = n;
     badge.title = n + ' 台机器一周内到期或已过期';
@@ -291,11 +293,11 @@
     if (cpu) set('cpu', cpu[1], '核心');
     if (ram) set('ram', Number(ram[1]) / (/^m/i.test(ram[2]) ? 1024 : 1), '内存');
     const price = t.match(/(US\$|USD|CNY|EUR|[$¥￥€])\s*(\d+(?:\.\d{1,2})?)/i);
-    const yuan = t.match(/(\d+(?:\.\d{1,2})?)\s*(美元|元|块|欧元)/);
+    const yuan = t.match(/(\d+(?:\.\d{1,2})?)\s*(美元|美金|美刀|刀|元|块|欧元)/);
     if (price || yuan) {
       set('price', price?.[2] || yuan[1], '金额');
       const unit = price?.[1] || yuan[2];
-      set('currency', /USD|\$|美元/i.test(unit) ? 'USD' : /€|EUR|欧元/i.test(unit) ? 'EUR' : 'CNY', '币种');
+      set('currency', /USD|\$|美|刀/i.test(unit) ? 'USD' : /€|EUR|欧元/i.test(unit) ? 'EUR' : 'CNY', '币种');
     }
     const cycles = [
       ['triennial', /三年/],
@@ -370,7 +372,7 @@
     watches = $('#watches'),
     machines = $('#machines');
   /** 每种货币 1 元折合多少人民币 */
-  const perUnit = JSON.parse(form.dataset.rates);
+  const perUnit = JSON.parse(form.dataset.rates || '{"CNY":1}');
   const node = (tag, text, cls = '') => {
     const el = document.createElement(tag);
     el.className = cls;
@@ -429,7 +431,10 @@
     form.reset();
     editing = index;
     const m = entries()[index];
-    if (m) for (const field of ['label', 'cost', 'currency', 'months', 'due', 'ram', 'region']) form.elements.namedItem(field).value = m[field] ?? 'CNY';
+    if (m) for (const field of ['label', 'cost', 'currency', 'months', 'due', 'ram', 'region']) {
+      const input = form.elements.namedItem(field);
+      if (input) input.value = m[field] ?? 'CNY';
+    }
     form.hidden = false;
     form.elements.namedItem('label').focus();
   }

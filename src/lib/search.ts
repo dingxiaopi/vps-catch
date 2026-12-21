@@ -85,7 +85,9 @@ export function searchFilters(f: Filters, rates?: Rates): Filters {
   const period = /月付|月租|每月/.test(q) ? 12 : 1;
   const cap = (n: string, currency: Currency, times: number) => {
     if (currency !== 'CNY' && !rates) return false;
-    const v = amount((toCny(Number(n) * 100, currency, rates ?? {}) * times).toFixed(2));
+    const year = toCny(Number(n) * 100, currency, rates ?? {}) * times;
+    // 外币折算后向上取整，免得正好这个价的套餐被舍入误差挡在外面
+    const v = amount(currency === 'CNY' ? year.toFixed(2) : String(Math.ceil(year - 1e-6)));
     if (v) out.cap = v;
     return !!v;
   };
