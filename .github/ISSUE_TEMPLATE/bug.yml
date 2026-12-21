@@ -1,0 +1,28 @@
+name: 问题反馈 / Bug report
+description: 页面报错、价格算错、抓取失败等
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 写下操作步骤、看到的结果，以及你预期的结果。
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: 在哪里发现的
+      placeholder: 在线演示、本地演示，或自己部署的站点
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交编号
+      placeholder: v0.1.0
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 请先遮住密码、IMPORT_TOKEN、订阅地址和后台信息。

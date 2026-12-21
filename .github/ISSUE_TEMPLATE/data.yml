@@ -1,0 +1,32 @@
+name: 商家资料纠错 / Data correction
+description: 价格、线路、退款或续费规则和官网不一致
+labels: [data]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: 商家和套餐
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: 哪里不对
+      description: 现在显示的是什么，应该是什么。
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 官网出处
+      description: 能公开打开的官网页面。没有出处的内容不会收录。
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: 核对日期
+      placeholder: 2026-12-21
+    validations:
+      required: true

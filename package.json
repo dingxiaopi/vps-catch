@@ -29,6 +29,7 @@
     "crawl:watch": "node collector/watch.mjs",
     "notify": "node collector/notify.mjs",
     "demo:seed": "wrangler d1 migrations apply DB --local --persist-to .wrangler/demo && wrangler d1 execute DB --local --persist-to .wrangler/demo --file scripts/demo.sql",
+    "smoke": "npm run demo:seed && node scripts/smoke.mjs",
     "demo": "npm run demo:seed && wrangler dev --local --persist-to .wrangler/demo --port 8788 --var DEMO_MODE:1"
   },
   "description": "Self-hosted VPS price and stock tracker for Cloudflare Workers and D1",

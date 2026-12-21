@@ -1,0 +1,67 @@
+<p align="center">
+  <img src="public/favicon.svg" alt="VPS Catch" width="84" height="84">
+</p>
+
+<h1 align="center">VPS Catch</h1>
+
+<p align="center">
+  A self-hosted VPS price and stock tracker built with Cloudflare Workers and D1.<br>
+  <a href="README.md">简体中文</a> · <a href="https://vps-catch-demo.pet-img-lab.workers.dev/">Live demo</a> · <a href="https://github.com/dingxiaopi/vps-catch/releases">Releases</a> · <a href="LICENSE">MIT</a>
+</p>
+
+![VPS Catch card view with fictional providers and prices](docs/preview.png)
+
+The interface is in Simplified Chinese. The demo uses fictional providers and prices.
+
+## What it does
+
+- **Compare plans.** Filter by region, route, specs, bandwidth and budget, or type a request such as `日本 2G $20/年`. Prices in different currencies and billing cycles are converted to one yearly or monthly figure, and the amount you actually pay is always shown.
+- **Track prices.** Each plan keeps its own price history. Follow a plan or a saved filter over RSS for price drops and restocks.
+- **Check an offer.** Enter a quote to see how it ranks against similar plans currently in stock.
+- **Plan renewals.** Record the servers you own, get a reminder in the site header when one is due within a week, and compare renewing with switching. These records stay in your browser.
+- **Run your own site.** Manage plans in the admin area, import provider catalogues, and see failing sources on the admin home page.
+
+## Try it locally
+
+Requires Git, Node.js 24 or later, and npm. No keys are needed.
+
+```sh
+git clone https://github.com/dingxiaopi/vps-catch.git
+cd vps-catch
+npm ci
+npm run demo
+```
+
+Open <http://localhost:8788>.
+
+## Deploy
+
+You need a Cloudflare account.
+
+```sh
+npx wrangler login
+npx wrangler d1 create vps-deals        # add the database_id to d1_databases in wrangler.jsonc
+npm run db:remote                       # create the tables
+npm run deploy
+npx wrangler secret put ADMIN_PASSWORD  # the admin area stays closed until this is set
+npx wrangler secret put IMPORT_TOKEN    # used by the importer; choose a different value
+```
+
+A new site starts empty. Add plans at `/admin`, or import provider catalogues with `npm run crawl`. The default configuration targets the Workers Paid plan. On the free plan, remove the `limits` block from `wrangler.jsonc`.
+
+The [Chinese README](README.md) covers imports, scheduled jobs, usage limits and customization in detail.
+
+## Data rules
+
+- Details a provider does not publish are shown as unknown, never guessed.
+- Implausible price jumps are held until a second reading confirms them.
+- Exchange-rate movements are not reported as price drops.
+- Affiliate commission does not affect ranking.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). Catalogue collection uses [resnode-radar](https://github.com/Mr-HRJ/resnode-radar), a separate MIT-licensed project.
