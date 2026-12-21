@@ -21,3 +21,11 @@ export function compareRenewal(machine, offers, { fee, overlap, target, ram, cpu
   }
   return { baseline, rows: [...candidates.values()].sort((a, b) => a.cost - b.cost || a.first - b.first) };
 }
+
+/** 到期日往后推几个月。day 是最初的到期日，避免 1 月 31 日续到 2 月 28 日之后一直停在 28 日 */
+export function nextDue(due, months, day = Number(due.slice(8))) {
+  const [year, month] = due.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month - 1 + months + 1, 0));
+  last.setUTCDate(Math.min(day, last.getUTCDate()));
+  return last.toISOString().slice(0, 10);
+}

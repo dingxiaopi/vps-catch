@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { compareRenewal } from '../public/renewal.js';
+import { compareRenewal, nextDue } from '../public/renewal.js';
 
 const machine = { cost: 50, months: 1, region: 'japan' };
 const criteria = { fee: 20, overlap: 10, target: 100, ram: 2, cpu: 1, disk: 20, verified: false };
@@ -27,4 +27,11 @@ it('不混用不同档位的条件，多年付保留首付金额并折合年均�
   ];
   expect(run(list).rows).toHaveLength(0);
   expect(run([entry, { ...entry, months: 24, first: 600 }]).rows).toMatchObject([{ first: 600, runRate: 30000 }]);
+});
+it('标记已续费时顺延到期日，月底不漂移', () => {
+  expect(nextDue('2026-12-21', 1)).toBe('2027-01-21');
+  expect(nextDue('2026-12-21', 36)).toBe('2029-12-21');
+  expect(nextDue('2027-01-31', 1)).toBe('2027-02-28');
+  expect(nextDue('2027-02-28', 1, 31)).toBe('2027-03-31');
+  expect(nextDue('2028-02-29', 12)).toBe('2029-02-28');
 });

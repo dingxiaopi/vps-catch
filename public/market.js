@@ -86,6 +86,22 @@
   window.addEventListener('storage', sync);
   sync();
 
+  // 一周内到期或已经过期的机器，在每一页的「我的鸡窝」旁边提醒
+  const daysLeft = (due) => {
+    const t = new Date();
+    return (Date.parse(due) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000;
+  };
+  function syncDue() {
+    const n = read('machines').filter((m) => typeof m?.due === 'string' && daysLeft(m.due) <= 7).length;
+    const badge = $('#due-count');
+    badge.hidden = !n;
+    badge.textContent = n;
+    badge.title = n + ' 台机器一周内到期或已过期';
+  }
+  window.addEventListener('pageshow', syncDue);
+  window.addEventListener('storage', syncDue);
+  syncDue();
+
   // 收藏：记下当时的价格，回头能看出涨跌
   const favs = () => read('favs').filter((f) => Number.isSafeInteger(f?.id) && typeof f.slug === 'string' && typeof f.label === 'string' && f.cents > 0);
   function syncFavs() {
@@ -353,6 +369,8 @@
   const form = $('#machine'),
     watches = $('#watches'),
     machines = $('#machines');
+  /** 每种货币 1 元折合多少人民币 */
+  const perUnit = JSON.parse(form.dataset.rates);
   const node = (tag, text, cls = '') => {
     const el = document.createElement(tag);
     el.className = cls;
@@ -397,16 +415,21 @@
     Number.isFinite(Date.parse(m.due)) &&
     [...form.elements.region.options].some((o) => o.value === m.region) &&
     Number.isFinite(m.ram) &&
-    m.ram >= 0;
+    m.ram >= 0 &&
+    // 以前保存的机器没有币种，都是人民币
+    (m.currency === undefined || Object.hasOwn(perUnit, m.currency)) &&
+    (m.day === undefined || (Number.isInteger(m.day) && m.day >= 1 && m.day <= 31));
   const entries = () => read('machines').filter(goodMachine);
   const saved = () => read('watches').filter(goodWatch);
   const money = (n) => '¥' + n.toFixed(2);
+  const yuan = (m) => m.cost * perUnit[m.currency || 'CNY'];
+  const cost = (m) => paid(Math.round(m.cost * 100), m.currency || 'CNY') + ' / ' + m.months + ' 个月';
   let editing = -1;
   function edit(index = -1) {
     form.reset();
     editing = index;
     const m = entries()[index];
-    if (m) for (const field of ['label', 'cost', 'months', 'due', 'ram', 'region']) form.elements.namedItem(field).value = m[field];
+    if (m) for (const field of ['label', 'cost', 'currency', 'months', 'due', 'ram', 'region']) form.elements.namedItem(field).value = m[field] ?? 'CNY';
     form.hidden = false;
     form.elements.namedItem('label').focus();
   }
@@ -421,6 +444,7 @@
     const m = { ...data, label: data.label.trim(), cost: +data.cost, months: +data.months, ram: +data.ram };
     if (!goodMachine(m)) return notify('请检查名称、金额和日期');
     const list = entries();
+    if (list[editing]?.due === m.due && list[editing].day) m.day = list[editing].day;
     if (editing < 0) list.push(m);
     else list[editing] = m;
     if (save('machines', list)) {
@@ -478,7 +502,7 @@
     const inputs = Object.fromEntries(new FormData(costs));
     const settings = Object.fromEntries(['fee', 'overlap', 'target', 'ram', 'cpu', 'disk'].map((key) => [key, Number(inputs[key])]));
     settings.verified = !!inputs.verified;
-    const { baseline, rows } = compareRenewal(selectedMachine, catalog, settings);
+    const { baseline, rows } = compareRenewal({ ...selectedMachine, cost: yuan(selectedMachine) }, catalog, settings);
     const summary = node('div', '', 'nest-total');
     summary.append(node('strong', '原机年均 ' + money(baseline / 100)));
     if (!rows.length) {
@@ -529,7 +553,7 @@
     costs.reset();
     costs.elements.ram.value = machine.ram || '';
     const region = [...form.elements.region.options].find((o) => o.value === machine.region)?.text;
-    $('#renewing').textContent = machine.label + ' · ' + region + ' · 现价 ' + money(machine.cost) + ' / ' + machine.months + ' 个月';
+    $('#renewing').textContent = machine.label + ' · ' + region + ' · 现价 ' + cost(machine);
     savings.textContent = '正在读取公开报价…';
     renewal.scrollIntoView({ block: 'start' });
     try {
@@ -551,30 +575,45 @@
     e.preventDefault();
     recalculate();
   };
+  async function renew(index) {
+    try {
+      const { nextDue } = await import('/renewal.js');
+      const list = entries(),
+        m = list[index],
+        day = m.day ?? Number(m.due.slice(8));
+      list[index] = { ...m, due: nextDue(m.due, m.months, day), day };
+      if (save('machines', list)) {
+        renderMachines();
+        notify(m.label + ' 下次到期 ' + list[index].due);
+      }
+    } catch {
+      notify('没有保存，请稍后重试');
+    }
+  }
   function renderMachines() {
     closeRenewal();
     machines.replaceChildren();
     const list = entries(),
-      year = list.reduce((sum, m) => sum + (m.cost * 12) / m.months, 0);
+      year = list.reduce((sum, m) => sum + (yuan(m) * 12) / m.months, 0);
     $('#total').textContent = list.length
       ? list.length + ' 台　月均 ' + money(year / 12) + '　年均 ' + money(year)
       : '添加第一台机器，计算年度续费预算。';
-    const today = new Date(),
-      day = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    syncDue();
     list
       .map((m, i) => ({ m, i }))
       .sort((a, b) => a.m.due.localeCompare(b.m.due))
       .forEach(({ m, i }) => {
         const row = node('div', '', 'nest-row'),
           info = node('div', ''),
-          days = (Date.parse(m.due) - day) / 86400000;
+          days = daysLeft(m.due);
         info.append(
-          node('strong', m.label + ' · ' + money(m.cost) + ' / ' + m.months + ' 个月'),
-          node('small', m.due + '　' + (days < 0 ? '已过期' : days === 0 ? '今天到期' : '还有 ' + days + ' 天')),
+          node('strong', m.label + ' · ' + cost(m)),
+          node('small', m.due + '　' + (days < 0 ? '已过期 ' + -days + ' 天' : days === 0 ? '今天到期' : '还有 ' + days + ' 天'), days <= 7 ? 'soon' : ''),
         );
-        const search = new URLSearchParams({ cap: ((m.cost * 12) / m.months).toFixed(2), stock: '1' });
+        const search = new URLSearchParams({ cap: ((yuan(m) * 12) / m.months).toFixed(2), stock: '1' });
         if (m.region) search.set('region', m.region);
         if (m.ram) search.set('ram', String(m.ram));
+        if (days <= 30) info.append(action('已续费，顺延 ' + m.months + ' 个月', () => renew(i)));
         row.append(
           info,
           action('续费还是换机', () => calculate(m)),

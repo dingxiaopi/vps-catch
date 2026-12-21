@@ -152,7 +152,7 @@ const Region = () => (
     </select>
   </label>
 );
-export function Nest() {
+export function Nest({ rates }: { rates: Rates }) {
   return (
     <main class="page tools" id="main">
       <div>
@@ -173,15 +173,23 @@ export function Nest() {
             <input type="file" id="restore" accept=".json" class="sr-only" />
           </label>
         </div>
-        <form id="machine" hidden class="page-form">
+        <form id="machine" hidden class="page-form" data-rates={JSON.stringify(Object.fromEntries(Object.keys(CURRENCIES).map((k) => [k, toCny(100, k as keyof typeof CURRENCIES, rates)])))}>
           <div class="fields">
             <label class="field">
               机器名称
               <input required name="label" maxlength={80} placeholder="东京 · 个人博客" />
             </label>
             <label class="field">
-              续费金额（元）
+              每期续费金额
               <input required type="number" name="cost" min="0.01" step="0.01" max="10000000" />
+            </label>
+            <label class="field">
+              币种
+              <select name="currency">
+                {(['CNY', ...Object.keys(CURRENCIES).filter((k) => k !== 'CNY')]).map((k) => (
+                  <option>{k}</option>
+                ))}
+              </select>
             </label>
             <label class="field">
               付款周期

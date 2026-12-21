@@ -105,7 +105,7 @@ app.get('/compare', async c => {
   const ids = [...new Set((c.req.query('ids')??'').split(',').map(Number).filter(n=>Number.isSafeInteger(n)&&n>0))].slice(0,4);
   return render(c,{title:'套餐对比',noindex:true},<Compare {...await snapshot(c)} ids={ids}/>);
 });
-app.get('/nest',c=>render(c,{title:'我的鸡窝',noindex:true},<Nest/>));
+app.get('/nest',async c=>render(c,{title:'我的鸡窝',noindex:true},<Nest rates={(await snapshot(c)).rates}/>));
 app.get('/rank',async c=>render(c,{title:'VPS 低价榜',noindex:!!c.req.query('tab')},<Rankings {...await snapshot(c)} tab={c.req.query('tab')??''}/>));
 app.get('/tools',async c=>render(c,{title:'VPS 估价',noindex:!!c.req.query('price')},<Tools {...await snapshot(c)} q={c.req.query()}/>));
 app.get('/watch.rss',async c=>{
