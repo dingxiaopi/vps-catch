@@ -4,7 +4,8 @@ import { createSession, passwordMatches, sessionValid } from '../src/lib/auth';
 import { classifyPage } from '../src/lib/check';
 import { extractByRules, looksLikeOffer, normalizeAi } from '../src/lib/extract';
 import { parseFeed } from '../src/lib/feed';
-import { applyFilters, href, parseFilters, searchFilters, variants } from '../src/lib/filter';
+import { applyFilters, href, parseFilters, variants } from '../src/lib/filter';
+import { searchFilters } from '../src/lib/search';
 import { annualUsd, freshness, httpUrl, money, size } from '../src/lib/format';
 
 describe('RSS 解析', () => {
@@ -94,6 +95,22 @@ describe('价格与筛选', () => {
     expect(searchFilters(parseFilters({q:'香港 至少 1.5GB 内存，每年120元'}))).toMatchObject({region:'hongkong',ram:1.5,cap:120,q:''});
     expect(searchFilters(parseFilters({q:'年付30美元 1Gbps'}))).toMatchObject({cap:0,ram:0});
     expect(href(parseFilters({region:'japan'}),{},false)).toBe('/?region=japan');
+  });
+  it.each([
+    ['100元以内', { cap: 100 }], ['50元/年', { cap: 50 }], ['30元/月 日本', { cap: 360, region: 'japan' }], ['一百块', { cap: 100 }], ['百元年付', { cap: 100, cycle: 'yearly' }],
+    ['$20/年', { cap: 140 }], ['每月5刀', { cap: 420 }], ['€8/月', { cap: 840 }], ['月付 2核4G 30元以内', { cap: 360, cycle: 'monthly', cpu: 2, ram: 4 }],
+    ['1T流量', { tb: 1 }], ['每月2T流量', { tb: 2, cap: 0 }], ['无限流量', { tb: 1000 }], ['1T硬盘', { disk: 1000, ram: 0 }], ['1g 1核 20g ssd', { ram: 1, cpu: 1, disk: 20 }],
+    ['内存2G 硬盘50G', { ram: 2, disk: 50 }], ['512MB 日本', { ram: 0.5, region: 'japan' }], ['2h4g', { cpu: 2, ram: 4 }], ['香港 1G带宽', { port: 1000, ram: 0, region: 'hongkong' }],
+    ['cn2 gia 美国', { route: 'cn2gia', region: 'us' }], ['家宽 臺灣', { route: 'isp', region: 'taiwan' }], ['hk 1c1g', { region: 'hongkong', cpu: 1, ram: 1 }], ['求推荐便宜的日本vps', { region: 'japan' }],
+  ])('搜索听得懂“%s”', (q, want) => {
+    expect(searchFilters(parseFilters({ q }), rates)).toMatchObject({ q: '', ...want });
+  });
+  it('拿不准的文字保留为关键词，不当成条件', () => {
+    const same = ['搬瓦工', 'HKCloudX', '9950X', '洛杉矶', '三网优化', '1T', '原生IP'];
+    for (const q of same) expect(searchFilters(parseFilters({ q }), rates)).toEqual({ ...parseFilters({ q }), page: 1 });
+    expect(searchFilters(parseFilters({ q: '日本 香港' }), rates).q).toBe('日本或香港');
+    expect(searchFilters(parseFilters({ q: '$20/年' })).cap).toBe(0);
+    expect(applyFilters([deal({ title: '德国 VPS（仅 IPv6）' })], parseFilters({ q: '（仅 ipv6）' }), rates)).toHaveLength(1);
   });
   it('多地区任选，核心、硬盘与内存同时达标',()=>{
     const f=searchFilters(parseFilters({q:'日本或者香港 2核 2G 内存 20G硬盘 每月30元'}));

@@ -1,7 +1,7 @@
 import type { Deal } from '../db';
 import { CYCLES, REGIONS, ROUTES } from '../lib/dict';
-import { PRESETS, activeFilters, applyFilters, href, variants, parseFilters, type Filters, type Match } from '../lib/filter';
-import { ago, annualCny, beijingTime, freshness, money, now, type Rates } from '../lib/format';
+import { PRESETS, activeFilters, UNLIMITED_TB, applyFilters, href, variants, parseFilters, ramLabel, type Filters, type Match } from '../lib/filter';
+import { ago, annualCny, beijingTime, freshness, money, now, port, type Rates } from '../lib/format';
 import { highlights, lastUpdate, type Highlight } from '../lib/highlights';
 import { Claw } from './claw';
 import { DealCards, Icon, Logo } from './parts';
@@ -74,14 +74,14 @@ const Select = ({ label, name, value, any, options }: { label: string; name: str
 
 function FilterBar({ f, shops, count, active }: { f: Filters; shops: Map<string, string>; count: number; active: number }) {
   const steps = (list: number[], label: (n: number) => string): Option[] => list.map((n) => [n, label(n)]);
-  const pick = (name: 'ram' | 'cap' | 'cpu' | 'disk' | 'tb', list: number[], label: (n: number) => string) => withCurrent(steps(list, label), f[name], label);
+  const pick = (name: 'ram' | 'cap' | 'cpu' | 'disk' | 'tb' | 'port', list: number[], label: (n: number) => string) => withCurrent(steps(list, label), f[name], label);
   return (
     <div id="filters" class="filters" aria-label="筛选">
       <div class="sheet-head"><strong>筛选</strong><button type="button" class="tool" data-close-filters aria-label="关闭筛选"><Icon id="close" /></button></div>
       <div class="filters-scroll"><div class="filters-main">
         <Select label="地区" name="region" value={f.region} any="全部地区" options={Object.entries(REGIONS)} />
         <Select label="线路" name="route" value={f.route} any="全部线路" options={Object.entries(ROUTES)} />
-        <Select label="内存" name="ram" value={f.ram} any="内存不限" options={pick('ram', [0.5, 1, 2, 4, 8, 16, 32], (n) => (n < 1 ? `${n * 1024}M 起` : `${n}G 起`))} />
+        <Select label="内存" name="ram" value={f.ram} any="内存不限" options={pick('ram', [0.5, 1, 2, 4, 8, 16, 32], ramLabel)} />
         <Select label="预算" name="cap" value={f.cap} any="预算不限" options={pick('cap', [50, 100, 200, 300, 500, 1000, 2000], (n) => `每年 ≤ ¥${n}`)} />
         <label class="toggle"><input type="checkbox" name="stock" value="1" checked={f.stock} data-submit /><span>只看有货</span></label>
       </div>
@@ -89,7 +89,8 @@ function FilterBar({ f, shops, count, active }: { f: Filters; shops: Map<string,
         <Select label="付款周期" name="cycle" value={f.cycle} any="周期不限" options={[['yearly', '年付或多年付'], ['monthly', '月、季或半年付']]} />
         <Select label="核心" name="cpu" value={f.cpu} any="核心不限" options={pick('cpu', [1, 2, 4, 8, 16], (n) => `${n} 核起`)} />
         <Select label="硬盘" name="disk" value={f.disk} any="硬盘不限" options={pick('disk', [20, 40, 100, 200, 500], (n) => `${n}G 起`)} />
-        <Select label="月流量" name="tb" value={f.tb} any="流量不限" options={pick('tb', [1, 2, 5, 10], (n) => `${n}T 起`)} />
+        <Select label="月流量" name="tb" value={f.tb} any="流量不限" options={pick('tb', [1, 2, 5, 10, UNLIMITED_TB], (n) => (n >= UNLIMITED_TB ? '不限流量' : `${n}T 起`))} />
+        <Select label="带宽" name="port" value={f.port} any="带宽不限" options={pick('port', [100, 500, 1000, 2500, 10000], (n) => `${port(n)} 起`)} />
         <Select label="商家" name="provider" value={f.provider} any="全部商家" options={[...shops].sort((a, b) => a[1].localeCompare(b[1], 'zh'))} />
         <label class="toggle"><input type="checkbox" name="same" value="1" checked={f.same} data-submit /><span>续费同价</span></label>
         <label class="toggle"><input type="checkbox" name="fresh" value="1" checked={f.fresh} data-submit /><span>7 天内核验</span></label>

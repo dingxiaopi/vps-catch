@@ -154,7 +154,7 @@
     const expand = $('#expand'),
       panel = $('#filters'),
       phone = matchMedia('(max-width: 760px)');
-    const more = ['cycle', 'cpu', 'disk', 'tb', 'provider'].some((n) => search.elements[n].value) || ['same', 'fresh'].some((n) => search.elements[n].checked);
+    const more = ['cycle', 'cpu', 'disk', 'tb', 'port', 'provider'].some((n) => search.elements[n].value) || ['same', 'fresh'].some((n) => search.elements[n].checked);
     const closeSheet = () => {
       root.classList.remove('sheet');
       expand.setAttribute('aria-expanded', 'false');

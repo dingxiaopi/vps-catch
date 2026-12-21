@@ -7,7 +7,8 @@ import type { AppEnv, Env } from './env';
 import { importBatch, parseBatch, parseProfiles, parseReports, saveProfiles, saveReports } from './import';
 import { runJob, type JobName } from './jobs';
 import { passwordMatches } from './lib/auth';
-import { applyFilters, href, searchFilters, parseFilters, variants } from './lib/filter';
+import { applyFilters, href, parseFilters, variants } from './lib/filter';
+import { searchFilters } from './lib/search';
 import { arrivals } from './lib/highlights';
 import { CYCLES, REGIONS, ROUTES, ROUTE_NOTES, isKey, type Route } from './lib/dict';
 import { beijingDay, beijingTime, freshness, now } from './lib/format';
@@ -137,7 +138,7 @@ app.get('/api/watch',async c=>{
 /** 筛选面板改动时，先告诉用户会剩几款 */
 app.get('/api/count', async (c) => {
   const { deals, rates } = await snapshot(c);
-  return c.json({ count: applyFilters(deals, searchFilters(parseFilters(c.req.query())), rates).length });
+  return c.json({ count: applyFilters(deals, searchFilters(parseFilters(c.req.query()), rates), rates).length });
 });
 /** “我的收藏”取最新报价。只返回公开信息 */
 app.get('/api/plans', async (c) => {
@@ -149,7 +150,7 @@ app.get('/api/plans', async (c) => {
   }))));
 });
 
-app.get('/find', c => c.redirect(href(searchFilters(parseFilters(c.req.query())))));
+app.get('/find', async c => c.redirect(href(searchFilters(parseFilters(c.req.query()), (await snapshot(c)).rates))));
 app.get('/', async (c) => {
   const f = parseFilters(c.req.query());
   const { deals, rates } = await snapshot(c);

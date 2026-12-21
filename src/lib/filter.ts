@@ -1,6 +1,6 @@
 import type { Deal, Plan } from '../db';
 import { REGIONS, ROUTES, inRegion, isKey, type Region, type Route } from './dict';
-import { annualUsd, annualCny, freshness, type Rates } from './format';
+import { annualUsd, annualCny, freshness, port, type Rates } from './format';
 
 export const BUDGETS = { b15: [0, 15], b30: [15, 30], b60: [30, 60], b60p: [60, Infinity] } as const;
 export type Budget = keyof typeof BUDGETS;
@@ -22,11 +22,15 @@ export type Filters = {
   cap: number;
   /** 月流量下限，单位 TB */
   tb: number;
+  /** 带宽下限，单位 Mbps */
+  port: number;
   monthly: boolean;
   page: number;
 };
 
-const amount = (n?: string) => (n && Number(n) > 0 && Number(n) <= 1000000 ? Number(n) : 0);
+/** 流量条件选到这个值就只看不限流量的 */
+export const UNLIMITED_TB = 1000;
+export const amount = (n?: string) => (n && Number(n) > 0 && Number(n) <= 1000000 ? Number(n) : 0);
 
 export function parseFilters(q: Record<string, string | undefined>): Filters {
   return {
@@ -46,6 +50,7 @@ export function parseFilters(q: Record<string, string | undefined>): Filters {
     disk: amount(q.disk),
     cap: amount(q.cap),
     tb: amount(q.tb),
+    port: amount(q.port),
     monthly: q.monthly === '1',
     page: Math.min(999, Math.max(1, Math.floor(Number(q.page)) || 1)),
   };
@@ -57,6 +62,7 @@ export function href(f: Filters, change: Partial<Filters> = {}, landing = true):
   for (const k of ['q', 'cycle', 'budget', 'region', 'route', 'provider'] as const) if (next[k]) p.set(k, next[k]);
   for (const k of ['stock', 'fresh', 'same', 'monthly'] as const) if (next[k]) p.set(k, '1');
   if (next.tb) p.set('tb', String(next.tb));
+  if (next.port) p.set('port', String(next.port));
   if (next.cpu) p.set('cpu', String(next.cpu));
   if (next.disk) p.set('disk', String(next.disk));
   if (next.ram) p.set('ram', String(next.ram));
@@ -78,7 +84,8 @@ export function planMatches(p: Plan, f: Filters, rates: Rates): boolean {
   if (f.disk && (p.disk_gb ?? 0) < f.disk) return false;
   if (f.ram && (p.ram_mb ?? 0) < f.ram * 1024) return false;
   if (f.cap && annualCny(p, rates) > f.cap + 1e-8) return false;
-  if (f.tb && p.traffic_gb !== -1 && (p.traffic_gb ?? 0) < f.tb * 1000) return false;
+  if (f.tb && p.traffic_gb !== -1 && (f.tb >= UNLIMITED_TB || (p.traffic_gb ?? 0) < f.tb * 1000)) return false;
+  if (f.port && (p.port_mbps ?? 0) < f.port) return false;
   if (f.stock && (p.stock !== 'in_stock' || freshness(p.checked_at) !== 'fresh')) return false;
   if (f.fresh && freshness(p.checked_at) !== 'fresh') return false;
   if (f.budget) {
@@ -104,7 +111,7 @@ const stockRank = (p: Plan) => ({ in_stock: 0, unknown: 1, out_of_stock: 2 })[p.
 /** 每个优惠取符合条件的最便宜一档，确认有货的优先。按价格排时没核验过的靠后，缺货的总在最后 */
 export function applyFilters(deals: Deal[], f: Filters, rates: Rates): Match[] {
   const { term, regions } = regionGroup(f.q);
-  const words = (term ? f.q.replace(term, ' ') : f.q).toLowerCase().split(/\s+/).filter(Boolean);
+  const words = (term ? f.q.replace(term, ' ') : f.q).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
   const out: Match[] = [];
   for (const deal of deals) {
     if (regions.length && !regions.some((r) => inRegion(deal.regions, r))) continue;
@@ -125,13 +132,14 @@ export function applyFilters(deals: Deal[], f: Filters, rates: Rates): Match[] {
         ...deal.routes.map((r) => ROUTES[r]),
       ]
         .join(' ')
+        .normalize('NFKC')
         .toLowerCase();
       terms = words.filter((w) => !hay.includes(w));
     }
     let best: Match | null = null;
     for (const plan of deal.plans) {
       if (f.same && (plan.renewal_cents != null ? plan.renewal_cents !== plan.price_cents : deal.renewal !== 'same')) continue;
-      if (terms.length && !terms.every((w) => plan.name?.toLowerCase().includes(w))) continue;
+      if (terms.length && !terms.every((w) => plan.name?.normalize('NFKC').toLowerCase().includes(w))) continue;
       if (!planMatches(plan, f, rates)) continue;
       const annual = annualUsd(plan.price_cents, plan.currency, plan.cycle, rates);
       if (!best || stockRank(plan) < stockRank(best.plan) || (stockRank(plan) === stockRank(best.plan) && annual < best.annual))
@@ -148,56 +156,13 @@ export function applyFilters(deals: Deal[], f: Filters, rates: Rates): Match[] {
 const places = Object.entries(REGIONS) as [Region, string][];
 const placeWords = places.map(([, label]) => label).join('|');
 const alternatives = new RegExp('(?:' + placeWords + ')(?:[ ]*(?:或者|或|、|/)[ ]*(?:' + placeWords + '))+');
-function regionGroup(q: string) {
+export function regionGroup(q: string) {
   const term = q.match(alternatives)?.[0];
   const regions = term ? term.split(/\s*(?:或者|或|、|\/)\s*/).map((label) => places.find(([, v]) => v === label)![0]) : [];
   return { term, regions };
 }
 
-/** 只把明确的条件提取出来，其他文字保留为关键词。 */
-export function searchFilters(f: Filters): Filters {
-  const out = { ...f, page: 1 };
-  const { term } = regionGroup(f.q);
-  let q = term ? f.q.replace(term, ' ') : f.q;
-  if (term && out.region && !term.includes(REGIONS[out.region])) out.region = '';
-  q = q
-    .replace(/(\d+(?:\.\d+)?)\s*(?:核|vCPU|C(?=\d+G))/gi, (raw, n) => {
-      if (!amount(n)) return raw;
-      out.cpu = amount(n);
-      return ' ';
-    })
-    .replace(/(\d+(?:\.\d+)?)\s*GB?(?![a-z])\s*(硬盘|磁盘|存储|内存|ram)?/gi, (raw, n, unit, offset, str) => {
-      if (/^(流量|ssd|nvme)/i.test(str.slice(offset + raw.length)) || !amount(n)) return raw;
-      if (unit && ['硬盘', '磁盘', '存储'].includes(unit)) out.disk = amount(n);
-      else out.ram = amount(n);
-      return ' ';
-    })
-    .replace(
-      /(每月|月付|月租|月均|一个月|每年|年付|年均|一年)\s*(?:不超过|低于|≤)?\s*[¥￥]?(\d+(?:\.\d+)?)\s*(?:元|块钱?|人民币)?(?:以内|以下)?(?![\d.]|\s*(?:美元|美金|刀|usd))/gi,
-      (raw, period, n) => {
-        const cap = amount((Number(n) * (period.includes('月') ? 12 : 1)).toFixed(2));
-        if (!cap) return raw;
-        out.cap = cap;
-        return ' ';
-      },
-    );
-  if (q !== f.q) {
-    if (!term)
-      for (const [key, label] of places)
-        if (q.includes(label)) {
-          out.region = key;
-          q = q.replace(label, ' ');
-          break;
-        }
-    out.q = [term, q.replace(/至少|最低|预算|需要|想要|一台|的机器|[，,。]/g, ' ')]
-      .filter(Boolean)
-      .join(' ')
-      .trim()
-      .replace(/\s+/g, ' ');
-  }
-  return out;
-}
-
+export const ramLabel = (n: number) => (n < 1 ? `${Math.round(n * 1024)}M 起` : `${n}G 起`);
 const BUDGET_NAMES: Record<Budget, string> = { b15: '年付 ≤ $15', b30: '年付 $15–30', b60: '年付 $30–60', b60p: '年付 > $60' };
 /** 当前生效的每个条件，以及去掉它要改哪些参数 */
 export function activeFilters(f: Filters, shops: Map<string, string>): { label: string; off: Partial<Filters> }[] {
@@ -211,9 +176,10 @@ export function activeFilters(f: Filters, shops: Map<string, string>): { label: 
   add(f.budget, f.budget && BUDGET_NAMES[f.budget], { budget: '' });
   add(f.cycle, f.cycle === 'yearly' ? '年付' : '月、季、半年付', { cycle: '' });
   add(f.cpu, `${f.cpu} 核起`, { cpu: 0 });
-  add(f.ram, `内存 ${f.ram}G 起`, { ram: 0 });
+  add(f.ram, `内存 ${ramLabel(f.ram)}`, { ram: 0 });
   add(f.disk, `硬盘 ${f.disk}G 起`, { disk: 0 });
-  add(f.tb, `月流量 ${f.tb}T 起`, { tb: 0 });
+  add(f.tb, f.tb >= UNLIMITED_TB ? '不限流量' : `月流量 ${f.tb}T 起`, { tb: 0 });
+  add(f.port, `带宽 ${port(f.port)} 起`, { port: 0 });
   add(f.stock, '只看有货', { stock: false });
   add(f.same, '续费同价', { same: false });
   add(f.fresh, '7 天内核验', { fresh: false });
