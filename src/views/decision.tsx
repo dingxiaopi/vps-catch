@@ -1,0 +1,400 @@
+import type { Deal } from '../db';
+import { totalCny } from '../lib/cost';
+import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
+import { annualCny, money, traffic, port, type Rates, toCny } from '../lib/format';
+import { applyFilters, parseFilters, type Match } from '../lib/filter';
+import { BuyButton, Checked, DealCards, StockBadge, cpuRam, disk, Places } from './parts';
+
+type Catalog = { deals: Deal[]; rates: Rates };
+export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
+  const items = deals
+    .flatMap((d) => d.plans.filter((p) => ids.includes(p.id)).map((p) => ({ d, p, year: annualCny(p, rates) })))
+    .sort((a, b) => a.year - b.year);
+  const delta = items.length > 1 ? items.at(-1)!.year - items[0]!.year : 0;
+  const rows = {
+    折合年价: items.map(({ year }) => '¥' + year.toFixed(2)),
+    折合月价: items.map(({ year }) => '¥' + (year / 12).toFixed(2)),
+    实付: items.map(({ p }) => money(p.price_cents, p.currency) + ' / ' + CYCLES[p.cycle].label),
+    续费: items.map(({ d, p }) =>
+      p.renewal_cents ? money(p.renewal_cents, p.currency) + ' / ' + CYCLES[p.cycle].label : RENEWALS[d.renewal],
+    ),
+    使用两年需付: items.map(({ d, p }) => {
+      const total = totalCny(d, p, 2, rates);
+      return total == null ? '续费金额未知' : '¥' + total.toFixed(2) + (p.cycle === 'triennial' ? '（需付三年）' : '');
+    }),
+    '核心 / 内存': items.map(({ p }) => cpuRam(p)),
+    硬盘: items.map(({ p }) => disk(p)),
+    月流量: items.map(({ p }) => traffic(p.traffic_gb)),
+    带宽: items.map(({ p }) => port(p.port_mbps)),
+    线路标注: items.map(({ d }) => d.routes.map((k) => ROUTES[k]).join(' · ') || null),
+    优惠码: items.map(({ d }) => d.promo_code),
+  };
+  return (
+    <main class="page" id="main">
+      <div class="row">
+        <h1>对比单</h1>
+        <a href="/" class="btn ghost small">
+          继续挑选
+        </a>
+        {items.length > 0 && (
+          <button id="share" class="btn small">
+            复制对比链接
+          </button>
+        )}
+        {ids.length > 0 && (
+          <button class="btn ghost small" id="clear-list">
+            清空此单
+          </button>
+        )}
+      </div>
+      {ids.length > items.length && <p class="notice warn">有 {ids.length - items.length} 个档位已下架或不存在。</p>}
+      {items.length ? (
+        <>
+          <div class="row">
+            <p>
+              {items.length > 1 ? (
+                <>
+                  按当前报价折算，最高和最低每年相差 <strong>¥{delta.toFixed(2)}</strong>
+                </>
+              ) : (
+                '再选一档，比较每年价差'
+              )}
+            </p>
+            {items.length > 1 && (
+              <label class="check">
+                <input type="checkbox" id="different" /> 隐藏相同配置与价格
+              </label>
+            )}
+          </div>
+          <section class="panel">
+            <div class="table-wrap">
+              <table class="compare">
+                <tbody>
+                  <tr>
+                    <th>商家 / 套餐</th>
+                    {items.map(({ d, p }) => (
+                      <td>
+                        <a href={`/deals/${d.slug}?plan=${p.id}`}>
+                          <b>{d.provider_name} ↗</b>
+                          {d.title}
+                        </a>
+                        <small class="other muted">{p.name}</small>
+                        <div class="row">
+                          <button class="btn ghost small" data-remove={p.id}>
+                            移除
+                          </button>
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th>地区</th>
+                    {items.map(({ d }) => (
+                      <td>
+                        <Places deal={d} />
+                      </td>
+                    ))}
+                  </tr>
+                  {Object.entries(rows).map(([name, values]) => (
+                    <tr data-equal={new Set(values).size === 1 ? 'yes' : 'no'} class={name === '折合年价' ? 'diff' : ''}>
+                      <th>{name}</th>
+                      {values.map((v) => (
+                        <td>{v || '未注明'}</td>
+                      ))}
+                    </tr>
+                  ))}
+                  <tr>
+                    <th>库存</th>
+                    {items.map(({ p }) => (
+                      <td>
+                        <StockBadge plan={p} />
+                        <small class="other">
+                          <Checked plan={p} />
+                        </small>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th>官网</th>
+                    {items.map(({ d, p }) => (
+                      <td>
+                        <BuyButton deal={d} plan={p} small />
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="muted">链接按档位展示最新收录的报价。折合价按当前价格和汇率计算，实际扣款以实付周期为准，未计手续费。</p>
+          </section>
+        </>
+      ) : (
+        <div class="empty">
+          <p>点套餐右侧的 ＋，最多可同时比较 4 档。</p>
+          <a href="/" class="btn">
+            去选套餐
+          </a>
+        </div>
+      )}
+    </main>
+  );
+}
+
+const Region = () => (
+  <label class="field">
+    地区
+    <select name="region">
+      <option value="">全部地区</option>
+      {Object.entries(REGIONS).map(([k, v]) => (
+        <option value={k}>{v}</option>
+      ))}
+    </select>
+  </label>
+);
+export function Nest() {
+  return (
+    <main class="page tools" id="main">
+      <div>
+        <h1>我的鸡窝</h1>
+        <p class="lead">机器和保存的条件仅存于此浏览器。清理网站数据会删除这些记录，请及时导出备份。</p>
+      </div>
+      <section class="panel">
+        <div class="row">
+          <h2>我的机器</h2>
+          <button id="new-machine" class="btn small">
+            ＋ 添加机器
+          </button>
+          <button class="btn ghost small" id="backup">
+            导出备份
+          </button>
+          <label class="btn ghost small">
+            导入备份
+            <input type="file" id="restore" accept=".json" class="sr-only" />
+          </label>
+        </div>
+        <form id="machine" hidden class="page-form">
+          <div class="fields">
+            <label class="field">
+              机器名称
+              <input required name="label" maxlength={80} placeholder="东京 · 个人博客" />
+            </label>
+            <label class="field">
+              续费金额（元）
+              <input required type="number" name="cost" min="0.01" step="0.01" max="10000000" />
+            </label>
+            <label class="field">
+              付款周期
+              <select name="months">
+                {[12, 1, 3, 6, 24, 36].map((m) => (
+                  <option value={m}>{m} 个月</option>
+                ))}
+              </select>
+            </label>
+            <label class="field">
+              下次到期日
+              <input required type="date" name="due" min="2000-01-01" max="2100-12-31" />
+            </label>
+            <Region />
+            <label class="field">
+              内存（GB）
+              <input name="ram" type="number" min="0" step="any" placeholder="选填" />
+            </label>
+          </div>
+          <div class="row">
+            <button class="btn">保存机器</button>
+            <button type="button" id="cancel" class="btn ghost">
+              取消
+            </button>
+          </div>
+        </form>
+        <div class="nest-total" id="total"></div>
+        <div id="machines"></div>
+      </section>
+      <section class="panel" id="renewal" hidden>
+        <div class="row">
+          <h2>续费还是换机？</h2>
+          <button class="btn ghost small" id="close-renewal">
+            收起
+          </button>
+        </div>
+        <p id="renewing" />
+        <form id="cost-form" class="page-form">
+          <div class="fields">
+            <label class="field">
+              搬迁一次性费用（元）
+              <input type="number" name="fee" min="0" max="10000000" step="0.01" required value="0" />
+            </label>
+            <label class="field">
+              新旧机器重叠天数
+              <input type="number" name="overlap" min="0" max="365" required value="0" />
+            </label>
+            <label class="field">
+              每年至少省（元）
+              <input type="number" name="target" min="0" max="10000000" step="0.01" required value="0" />
+            </label>
+            <label class="field">
+              最低内存（GB）
+              <input name="ram" type="number" min="0" step="any" placeholder="不限" />
+            </label>
+            <label class="field">
+              最低核心数
+              <input name="cpu" type="number" min="0" step="any" placeholder="不限" />
+            </label>
+            <label class="field">
+              最低硬盘（GB）
+              <input name="disk" type="number" min="0" step="any" placeholder="不限" />
+            </label>
+          </div>
+          <div class="row">
+            <label>
+              <input name="verified" type="checkbox" /> 排除需要猜测续费价的方案
+            </label>
+            <button class="btn small">重新计算</button>
+          </div>
+        </form>
+        <div id="savings" aria-live="polite"></div>
+        <p class="muted">
+          只比较 24 小时内核验可买的报价。按一年使用成本加搬迁费和额外重叠租金估算，重叠租金按新机年成本除以 365
+          天计算。多年付仍须预付全款。迁移前请核对线路、IP、流量和续费条款。
+        </p>
+      </section>
+      <section class="panel">
+        <h2>我的收藏</h2>
+        <p class="muted">点卡片上的星标收藏。这里显示最新收录的报价，并和收藏时的价格对比。</p>
+        <div id="favs"></div>
+      </section>
+      <section class="panel">
+        <h2>我的捡漏提醒</h2>
+        <p class="muted">打开此页会检查符合条件的有货套餐。用 RSS 阅读器订阅可在离站后接收匹配报价、降价和补货动态。</p>
+        <div id="watches"></div>
+        <div>
+          <a href="/">去首页保存条件 →</a>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
+  const groups = [
+    ['budget', '百元内', { cap: '100' }],
+    ['ram', '2G 内存起', { ram: '2' }],
+    ['traffic', '月流量 1T 起', { tb: '1' }],
+    ['hk', '香港机房', { region: 'hongkong' }],
+    ['jp', '日本机房', { region: 'japan' }],
+  ] as const;
+  const [, name, params] = groups.find((g) => g[0] === tab) ?? groups[0]!;
+  const items = applyFilters(deals, parseFilters({ ...params, stock: '1' }), rates).slice(0, 10);
+  return (
+    <main class="page market" id="main">
+      <div>
+        <h1>低价榜</h1>
+        <p class="lead">每款取满足条件的最低价，按人民币折合年价升序。仅含 7 天内核验有货的套餐。</p>
+      </div>
+      <nav class="row">
+        {groups.map(([k, label]) => (
+          <a class="chip" href={'/rank?tab=' + k} aria-current={name === label ? 'true' : undefined}>
+            {label}
+          </a>
+        ))}
+      </nav>
+      {items.length ? <DealCards items={items} rates={rates} mode="list" /> : <p>暂无符合条件的套餐。</p>}
+    </main>
+  );
+}
+
+export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string | undefined> }) {
+  const region = isKey(REGIONS, q.region) ? q.region : '';
+  const currency = isKey(CURRENCIES, q.currency) ? q.currency : 'CNY';
+  const cycle = isKey(CYCLES, q.cycle) ? q.cycle : 'yearly';
+  const cpu = Number(q.cpu) || 0,
+    ram = Number(q.ram) || 0;
+  const price = Number(q.price);
+  const valid = Number.isFinite(price) && price > 0 && price <= 1e7 && ram > 0 && ram <= 100000 && cpu >= 0 && cpu <= 100000;
+  const year = toCny(Math.round(price * 100), currency, rates) * CYCLES[cycle].perYear;
+  const sample: Match[] = !valid
+    ? []
+    : applyFilters(
+        deals.map((d) => ({ ...d, plans: d.plans.filter((p) => p.cycle === cycle && (p.cpu ?? 0) >= cpu) })),
+        parseFilters({ region, ram: String(ram), stock: '1' }),
+        rates,
+      );
+  const below = sample.filter((m) => annualCny(m.plan, rates) < year - 0.005).length;
+  return (
+    <main class="page tools" id="main">
+      <div>
+        <h1>这台机器值吗？</h1>
+        <p class="lead">粘贴公开报价或手填配置。文字在本机识别，核对结果后再比较。</p>
+      </div>
+      <section class="panel">
+        <textarea id="paste" rows={2} placeholder="日本 2核 2G 内存 $39.99/年" aria-label="报价文字" maxlength={2000} />
+        <div class="row">
+          <button class="btn small ghost" id="extract">
+            识别报价
+          </button>
+          <span id="parsed" role="status" />
+        </div>
+        <form action="/tools" class="page-form" id="valuation">
+          <div class="fields">
+            <label class="field">
+              地区
+              <select name="region">
+                <option value="">全部地区</option>
+                {Object.entries(REGIONS).map(([k, v]) => (
+                  <option value={k} selected={region === k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label class="field">
+              最低核心数
+              <input name="cpu" type="number" step="any" min="0" max="100000" value={cpu || ''} />
+            </label>
+            <label class="field">
+              最低内存（GB）
+              <input required name="ram" type="number" step="any" min=".01" max="100000" value={ram || ''} />
+            </label>
+            <label class="field">
+              实付金额
+              <input required name="price" type="number" min=".01" max="10000000" step=".01" value={valid ? price : ''} />
+            </label>
+            <label class="field">
+              币种
+              <select name="currency">
+                {Object.keys(CURRENCIES).map((k) => (
+                  <option selected={k === currency}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label class="field">
+              付款周期
+              <select name="cycle">
+                {Object.entries(CYCLES).map(([k, v]) => (
+                  <option value={k} selected={cycle === k}>
+                    {v.label}付
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div>
+            <button class="btn">比较在售报价</button>
+          </div>
+        </form>
+      </section>
+      {valid && (
+        <section>
+          <h2>
+            折合 ¥{year.toFixed(2)} / 年 · {sample.length} 款中有 {below} 款更便宜
+          </h2>
+          <p class="lead">
+            同付款周期、满足所选地区与最低配置，近 7 天核验有货。每款取最低价，列表按折合年价展示前 10
+            款，未比较线路质量、硬盘与续费。
+          </p>
+          {sample.length > 0 && <DealCards items={sample.slice(0, 10)} rates={rates} mode="list" />}
+        </section>
+      )}
+    </main>
+  );
+}

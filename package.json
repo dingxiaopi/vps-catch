@@ -1,0 +1,36 @@
+{
+  "name": "vps-catch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "hono": "^5.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "scripts": {
+    "prepare": "node scripts/logos.mjs",
+    "predev": "node scripts/logos.mjs",
+    "predeploy": "node scripts/logos.mjs",
+    "dev": "wrangler dev --local --test-scheduled",
+    "check": "tsc --noEmit",
+    "test": "vitest run --dir test",
+    "crawl": "node collector/crawl.mjs",
+    "profiles": "node collector/crawl.mjs --profiles",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "wrangler deploy",
+    "crawl:watch": "node collector/watch.mjs",
+    "notify": "node collector/notify.mjs",
+    "demo:seed": "wrangler d1 migrations apply DB --local --persist-to .wrangler/demo && wrangler d1 execute DB --local --persist-to .wrangler/demo --file scripts/demo.sql",
+    "demo": "npm run demo:seed && wrangler dev --local --persist-to .wrangler/demo --port 8788"
+  },
+  "description": "Self-hosted VPS price and stock tracker for Cloudflare Workers and D1",
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,23 @@
+node_modules/
+.wrangler/
+.collector/
+.dev.vars*
+!.dev.vars.example
+.env*
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.key
+*.log
+coverage/
+dist/
+.DS_Store
+
+# 本地商家图标与自动生成的索引
+/public/logos/
+/src/lib/logos.ts
+
+# 本地产品调研
+/docs/产品与设计方向.md
+/docs/对标网站.md

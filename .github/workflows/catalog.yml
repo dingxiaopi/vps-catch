@@ -1,0 +1,26 @@
+name: Refresh VPS catalog
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: vps-catalog
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: startsWith(vars.IMPORT_URL, 'https://')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node collector/crawl.mjs
+        env:
+          IMPORT_URL: ${{ vars.IMPORT_URL }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}

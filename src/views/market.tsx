@@ -1,0 +1,195 @@
+import type { Deal } from '../db';
+import { CYCLES, REGIONS, ROUTES } from '../lib/dict';
+import { PRESETS, activeFilters, applyFilters, href, variants, parseFilters, type Filters, type Match } from '../lib/filter';
+import { ago, annualCny, beijingTime, freshness, money, now, type Rates } from '../lib/format';
+import { highlights, lastUpdate, type Highlight } from '../lib/highlights';
+import { Claw } from './claw';
+import { DealCards, Icon, Logo } from './parts';
+
+const none = parseFilters({});
+
+/** 首页固定要算的几样东西，同一份数据只算一次 */
+const memo = new WeakMap<Deal[], { shops: Map<string, string>; total: number; count: number; updated: number; picks: Highlight[]; presets: { name: string; tip: string; url: string; n: number }[] }>();
+function overview(deals: Deal[], rates: Rates) {
+  const hit = memo.get(deals);
+  if (hit) return hit;
+  const all = variants(deals.flatMap((d) => d.plans), rates);
+  const data = {
+    shops: new Map(deals.map((d) => [d.provider_slug, d.provider_name])),
+    total: all.length,
+    count: all.filter((g) => g.some((p) => p.stock === 'in_stock' && freshness(p.checked_at) === 'fresh')).length,
+    updated: lastUpdate(deals),
+    picks: highlights(deals, rates),
+    presets: PRESETS.map((p) => {
+      const f = { ...none, ...p.set };
+      return { name: p.name, tip: p.tip, url: href(f), n: applyFilters(deals, f, rates).length };
+    }).filter((p) => p.n > 0),
+  };
+  memo.set(deals, data);
+  return data;
+}
+
+const KIND = { cut: '降价', restock: '补货', new: '上新', best: '同档最低' } as const;
+function Today({ items, rates }: { items: Highlight[]; rates: Rates }) {
+  return (
+    <section class="today" aria-labelledby="today">
+      <header>
+        <h2 id="today">今日值得看</h2>
+        <p>近 24 小时的真实变动，和同地区同内存里明显更便宜的一档</p>
+        <a href="/changes">全部动态 →</a>
+      </header>
+      <ul>
+        {items.map(({ kind, deal, plan, why, at }) => (
+          <li>
+            <h3>
+              <Logo name={deal.provider_name} slug={deal.provider_slug} />
+              <a class="primary-link" href={`/deals/${deal.slug}?plan=${plan.id}`}>{deal.provider_name}<small>{deal.title}</small></a>
+              <span class={`event ${kind}`}>{KIND[kind]}</span>
+            </h3>
+            <p class="today-price">
+              <b>¥{annualCny(plan, rates).toFixed(annualCny(plan, rates) < 1000 ? 2 : 0)}</b> / 年
+              <span>实付 {money(plan.price_cents, plan.currency)} / {CYCLES[plan.cycle].label}</span>
+            </p>
+            <p class="why">{why}{at && <time datetime={new Date(at * 1000).toISOString()}> · {ago(at)}</time>}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+type Option = [value: string | number, label: string];
+/** 搜索框写出来的数值不一定在选项里，补一个，免得一提交就丢了 */
+const withCurrent = (options: Option[], value: number, label: (n: number) => string): Option[] =>
+  !value || options.some(([v]) => v === value) ? options : [...options, [value, label(value)] as Option].sort((a, b) => Number(a[0]) - Number(b[0]));
+const Select = ({ label, name, value, any, options }: { label: string; name: string; value: string | number; any: string; options: Option[] }) => (
+  <label class={value ? 'pull on' : 'pull'}>
+    <span>{label}</span>
+    <select name={name} data-submit>
+      <option value="">{any}</option>
+      {options.map(([v, t]) => <option value={v} selected={String(v) === String(value)}>{t}</option>)}
+    </select>
+  </label>
+);
+
+function FilterBar({ f, shops, count, active }: { f: Filters; shops: Map<string, string>; count: number; active: number }) {
+  const steps = (list: number[], label: (n: number) => string): Option[] => list.map((n) => [n, label(n)]);
+  const pick = (name: 'ram' | 'cap' | 'cpu' | 'disk' | 'tb', list: number[], label: (n: number) => string) => withCurrent(steps(list, label), f[name], label);
+  return (
+    <div id="filters" class="filters" aria-label="筛选">
+      <div class="sheet-head"><strong>筛选</strong><button type="button" class="tool" data-close-filters aria-label="关闭筛选"><Icon id="close" /></button></div>
+      <div class="filters-scroll"><div class="filters-main">
+        <Select label="地区" name="region" value={f.region} any="全部地区" options={Object.entries(REGIONS)} />
+        <Select label="线路" name="route" value={f.route} any="全部线路" options={Object.entries(ROUTES)} />
+        <Select label="内存" name="ram" value={f.ram} any="内存不限" options={pick('ram', [0.5, 1, 2, 4, 8, 16, 32], (n) => (n < 1 ? `${n * 1024}M 起` : `${n}G 起`))} />
+        <Select label="预算" name="cap" value={f.cap} any="预算不限" options={pick('cap', [50, 100, 200, 300, 500, 1000, 2000], (n) => `每年 ≤ ¥${n}`)} />
+        <label class="toggle"><input type="checkbox" name="stock" value="1" checked={f.stock} data-submit /><span>只看有货</span></label>
+      </div>
+      <div class="filters-more" id="more">
+        <Select label="付款周期" name="cycle" value={f.cycle} any="周期不限" options={[['yearly', '年付或多年付'], ['monthly', '月、季或半年付']]} />
+        <Select label="核心" name="cpu" value={f.cpu} any="核心不限" options={pick('cpu', [1, 2, 4, 8, 16], (n) => `${n} 核起`)} />
+        <Select label="硬盘" name="disk" value={f.disk} any="硬盘不限" options={pick('disk', [20, 40, 100, 200, 500], (n) => `${n}G 起`)} />
+        <Select label="月流量" name="tb" value={f.tb} any="流量不限" options={pick('tb', [1, 2, 5, 10], (n) => `${n}T 起`)} />
+        <Select label="商家" name="provider" value={f.provider} any="全部商家" options={[...shops].sort((a, b) => a[1].localeCompare(b[1], 'zh'))} />
+        <label class="toggle"><input type="checkbox" name="same" value="1" checked={f.same} data-submit /><span>续费同价</span></label>
+        <label class="toggle"><input type="checkbox" name="fresh" value="1" checked={f.fresh} data-submit /><span>7 天内核验</span></label>
+      </div></div>
+      <div class="sheet-foot">{active > 0 && <a class="btn ghost" href="/">清空</a>}<button class="btn" id="apply">查看 {count} 款</button></div>
+    </div>
+  );
+}
+
+/** 没有结果时，告诉用户去掉哪个条件能找到东西 */
+function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: Rates; active: ReturnType<typeof activeFilters> }) {
+  if (!deals.length) return <div class="empty"><h2>还没有套餐数据</h2><p>先运行一次采集，或到后台录入。</p></div>;
+  const ways = active.map((t) => ({ ...t, n: applyFilters(deals, { ...f, ...t.off }, rates).length })).filter((t) => t.n > 0).sort((a, b) => b.n - a.n).slice(0, 4);
+  return (
+    <div class="empty">
+      <Claw empty />
+      <h2>爪子抓空了</h2>
+      <p>{ways.length && active.length > 1 ? '没有同时满足这些条件的套餐，去掉其中一个试试：' : f.same ? '目前还没有核实过续费同价的套餐。续费规则需要逐家查证，没查到的都写“续费待确认”。' : '没有符合条件的套餐。'}</p>
+      {ways.length > 0 && active.length > 1 && <div class="row chips">{ways.map((t) => <a class="chip" rel="nofollow" href={href(f, t.off)}>去掉 {t.label} <i>{t.n}</i></a>)}</div>}
+      <a class="btn" href="/">看全部套餐</a>
+    </div>
+  );
+}
+
+export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; matches: Match[]; f: Filters; rates: Rates; landing?: { name: string; note?: string } }) {
+  const { shops, total, count, updated, picks, presets } = overview(deals, rates);
+  const pages = Math.max(1, Math.ceil(matches.length / 48)), page = Math.min(f.page, pages);
+  const items = matches.slice((page - 1) * 48, page * 48);
+  const active = activeFilters(f, shops);
+  const filterLink = href({ ...f, view: '', sort: 'price', monthly: false }, {}, false);
+  const here = href({ ...f, view: '', monthly: false, sort: 'price' });
+  const plain = !active.length && page === 1;
+  const halted = updated > 0 && updated < now() - 86400;
+  const toggle = (name: 'view' | 'unit', value: string, label: unknown, on: boolean, to: Partial<Filters>, title?: string) => (
+    <a rel="nofollow" role="button" href={href(f, { ...to, page })} data-set={name} data-value={value} aria-pressed={on ? 'true' : 'false'} title={title} aria-label={title}>{label}</a>
+  );
+  return (
+    <main id="main" class={landing ? "home market landing" : "home market"}>
+      <form class="market-form" method="get" action="/find" id="search-form">
+        <div class="mast">
+          <div>
+            <h1>{landing ? `${landing.name} VPS 比价` : '海外 VPS 比价'}</h1>
+            <p class="lead">{landing?.note ?? '买之前比一比，续费之前再看一眼。'}</p>
+            <div class="search-box">
+              <Icon id="search" />
+              <input type="search" name="q" aria-label="搜索套餐" value={f.q} placeholder="说说你要什么，例如 日本 2G 每月30元" maxlength={60} data-hotkey enterkeyhint="search" />
+              <kbd aria-hidden="true">/</kbd>
+              <button class="btn">搜索</button>
+            </div>
+            {presets.length > 0 && (
+              <nav class="presets" aria-label="常用条件">
+                {presets.map((p) => <a class="chip" href={p.url} title={p.tip} aria-current={p.url === here ? 'true' : undefined}>{p.name} <i>{p.n}</i></a>)}
+              </nav>
+            )}
+          </div>
+          <Claw />
+        </div>
+        {halted && <p class="notice warn">最近一次核验是 {ago(updated)}（北京时间 {beijingTime(updated)}），价格和库存可能已经变了，下单前请到官网确认。</p>}
+        {plain && !landing && picks.length > 0 && <Today items={picks} rates={rates} />}
+
+        <div class="toolbar">
+          <button type="button" class="chip open-filters" id="expand" aria-expanded="false" aria-controls="filters"><Icon id="filter" size={16} /><span class="wide">更多筛选</span><span class="narrow">筛选</span>{active.length > 0 && <i>{active.length}</i>}</button>
+          <FilterBar f={f} shops={shops} count={matches.length} active={active.length} />
+          <div class="display">
+            <select name="sort" aria-label="排序" data-submit>
+              {Object.entries({ price: '低价优先', new: '最新收录', checked: '最近核验' }).map(([k, v]) => <option value={k} selected={f.sort === k}>{v}</option>)}
+            </select>
+            <div class="seg" role="group" aria-label="折合单位">
+              {toggle('unit', 'year', '年价', !f.monthly, { monthly: false }, '折合年价')}
+              {toggle('unit', 'month', '月价', f.monthly, { monthly: true }, '折合月价')}
+            </div>
+            <div class="seg" role="group" aria-label="展示方式">
+              {toggle('view', 'cards', <Icon id="grid" size={16} />, f.view !== 'list', { view: 'cards' }, '卡片')}
+              {toggle('view', 'list', <Icon id="rows" size={16} />, f.view === 'list', { view: 'list' }, '列表')}
+            </div>
+          </div>
+        </div>
+        {f.budget && <input type="hidden" name="budget" value={f.budget} />}
+        {f.view && <input type="hidden" name="view" value={f.view} />}
+        {f.monthly && <input type="hidden" name="monthly" value="1" />}
+      </form>
+
+      <div class="results">
+        <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，{total} 档配置，{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p>
+        {active.length > 0 && (
+          <div class="tokens">
+            {active.map((t) => <a class="token" rel="nofollow" href={href(f, t.off)} aria-label={`去掉条件 ${t.label}`}>{t.label}<Icon id="close" size={12} /></a>)}
+            {active.length > 1 && <a class="clear" href="/">全部清除</a>}
+            <button type="button" class="watch" data-watch={filterLink} data-label={active.map((t) => t.label).join(' · ')}>＋ 保存条件</button>
+          </div>
+        )}
+      </div>
+      {items.length ? <DealCards items={items} rates={rates} /> : <Empty deals={deals} f={f} rates={rates} active={active} />}
+      {pages > 1 && (
+        <nav class="pager" aria-label="分页">
+          {page > 1 ? <a class="btn ghost" href={href(f, { page: page - 1 })}>上一页</a> : <span />}
+          <span class="muted">第 {page} / {pages} 页</span>
+          {page < pages ? <a class="btn ghost" href={href(f, { page: page + 1 })}>下一页</a> : <span />}
+        </nav>
+      )}
+    </main>
+  );
+}

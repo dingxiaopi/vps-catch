@@ -1,0 +1,64 @@
+import type { Currency, Route } from '../src/lib/dict.ts';
+
+/**
+ * 逐家核对过的商家设置。
+ * currency：官网只写“$”“¥”时到底是哪种货币。没登记的一律跳过，不猜。
+ * pages：官网的分类页（网址最后一段，或 gid）对应的中文名，同一分类的套餐归成一款。
+ * title：整家只有一款时的标题。 skip：不是套餐的条目。
+ */
+export type Vendor = { currency?: Currency; pages?: Record<string, string>; title?: string; skip?: RegExp };
+export const VENDORS: Record<string, Vendor> = {
+  racknerd: { currency: 'USD', title: '多机房可选 KVM VPS' },
+  dedirock: { currency: 'USD', title: '年付特价 VPS' },
+  buyvm: { pages: { 37: '拉斯维加斯 Ryzen', 38: '纽约 Ryzen', 48: '迈阿密 Ryzen', 39: 'Ryzen' } },
+  spartan: { currency: 'USD', pages: { 'dallas-premium-vps': '达拉斯 Premium', 'ddos-protected-ssd-premium-kvm-vps-seattle': '西雅图 大陆优化 高防', 'cmin2-premium-kvm-vps-seattle': '西雅图 AS9929 / CMIN2' } },
+  bage: {
+    currency: 'USD',
+    pages: {
+      'los-angeles-servers': '洛杉矶', 'los-angeles2-servers': '洛杉矶 2 区', 'salt-lake-city-servers': '盐湖城', 'hong-kong-lite-servers': 'Lite', 'hong-kong-servers': 'Standard',
+      'singapore-standard-servers': 'Standard', 'singapore-servers': '', 'japan-standard-servers': 'Standard', 'japan-servers': '', 'germany-servers': '', 'united-kingdom-servers': '', 'tw-hinet-vds': 'HiNet VDS',
+    },
+  },
+  breadcloud: { currency: 'USD' },
+  quicksrv: { currency: 'EUR', skip: /^KVM VPS / },
+  orangevps: { currency: 'USD', pages: { 'vps-ap-basic-cpu': '亚太 Basic', 'vps-us-basic-cpu': 'Basic', vds: 'VDS', 'vps-budget': 'Budget' } },
+  tcs: { currency: 'USD', pages: { 'taipei-premium': '台北 Premium', 'taiwan-vps-dynamic': '动态 IP', 'taiwan-vps-fixed': '固定 IP' } },
+  highendnetwork: { currency: 'USD' },
+  boil: {
+    currency: 'USD',
+    pages: {
+      'hong-kong-shared-bandwidth': '共享带宽', 'hongkong-dedicated-bandwidth': '独享带宽', 'taiwan-home-broadband': '家宽线路', 'japan-shared-bandwidth': '共享带宽',
+      'canada-shared-bandwidth': 'Telus 共享带宽', 'usa-shared-bandwidth': '共享带宽',
+    },
+  },
+  hkcloudx: {},
+  lamhosting: {
+    currency: 'CNY',
+    pages: { 'hongkong-chinaroute': '大陆线路', 'taiwan-literoute': 'Lite 线路', 'germany-chinaroute': '大陆线路', 'united-states-chinaroute': '大陆线路', 'japan-chinaroute': '大陆线路', 'hinet-vds': 'HiNet VDS' },
+  },
+  ciallonetworks: { currency: 'CNY', pages: { frankfurt: '法兰克福', phoenix: '凤凰城', hongkong: '标准版', 'hong-kong-performance': '性能版' } },
+  zorocloud: { currency: 'CNY' },
+  cstonecloud: { currency: 'CNY' },
+  nosla: { pages: { 54: '洛杉矶 标准优化', 55: '法兰克福 精品优化', 56: '圣何塞 精品优化', 32: '东京 精品优化' } },
+  akko: { currency: 'CNY', skip: /\bold$/, pages: { 27: '伦敦 CN2', 7: '法兰克福 CN2', 17: '圣何塞 CN2' } },
+};
+/**
+ * 抓取结果里没有线路时，按优惠编号补上。只写商家明确写出的，只说“优化”“直连”的不算（2026-12-21 核对）。
+ * 不要并进 VENDORS：给没登记的商家加条目会改变优惠编号，导入后出现重复套餐。
+ */
+export const KNOWN_ROUTES: [RegExp, Route[]][] = [
+  [/^akko\|.*\|(?:27|7|17)$/, ['cn2gia']],
+  [/^lamhosting\|.*germany-chinaroute$/, ['as9929']],
+  // 还写了 AS4809，但没说是不是 GIA，不标 CN2 GIA
+  [/^lamhosting\|.*united-states-chinaroute$/, ['cmin2', 'as9929']],
+  [/^ciallonetworks\|.*frankfurt$/, ['as9929']],
+  // 写明家宽、住宅 ISP 或 Home broadband
+  [/^boil\||^lamhosting\|.*hinet-vds$|^highendnetwork\|台湾\|(?:hinet|so-net|seednet)$|^(?:666clouds|nmcloud)\|.*家宽/, ['isp']],
+  // 写明 BGP 国际网络，或列出多家国际上游
+  [/^bage\|.*-servers$|^lisahost\|(?:新加坡|台湾)\|原生 IP|^hhost\|香港\|HK Global BGP|^halocloud\|香港\|HK Standard IPv6/, ['bgp']],
+];
+/** 分类页的编号：gid、group_id，或网址最后一段 */
+export const pageKey = (url: string) => {
+  const u = decodeURIComponent(url);
+  return /[?&](?:gid|group_id)=(\d+)/.exec(u)?.[1] ?? u.replace(/[/?#]+$/, '').split('/').at(-1)!;
+};

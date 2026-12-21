@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#1d201d">
+  <title>VPS Catch</title>
+  <rect width="64" height="64" rx="15" fill="#ffda30"/>
+  <path d="M29 0h6v10h5v4l17 15v10l-5 5-4-4 3-4v-4L36 19h-8L13 32v5l4 4-4 4-6-6V29l17-15v-4h5z"/>
+  <g transform="rotate(-8 32 41)">
+    <rect x="18" y="29" width="28" height="24" rx="4"/>
+    <path stroke="#ffda30" stroke-width="3" d="M18 41h28"/>
+    <path stroke="#fffdf3" stroke-width="4" d="M22 35h4m-4 12h4m5-12h11M31 47h11"/>
+  </g>
+</svg>

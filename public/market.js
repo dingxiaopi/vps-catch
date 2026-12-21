@@ -1,0 +1,720 @@
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => document.querySelectorAll(s);
+  const read = (key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem('vps:' + key));
+      if (Array.isArray(v)) return v;
+    } catch {}
+    return [];
+  };
+  let timer;
+  function notify(message) {
+    const el = $('#toast');
+    clearTimeout(timer);
+    el.textContent = message;
+    el.hidden = false;
+    timer = setTimeout(() => (el.hidden = true), 2600);
+  }
+  function save(key, value) {
+    try {
+      localStorage.setItem('vps:' + key, JSON.stringify(value));
+      return true;
+    } catch {
+      notify('浏览器未能保存，请检查存储权限和可用空间');
+      return false;
+    }
+  }
+  async function copy(url) {
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('链接已复制');
+    } catch {
+      prompt('复制链接', url);
+    }
+  }
+
+  const active = location.pathname === '/compare';
+  const params = new URLSearchParams(location.search);
+  const unique = (list) => [...new Set(list.filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 4);
+  const current = () => unique(read('picks'));
+  const comparison = (ids) => '/compare?ids=' + ids.join(',');
+  if (active && !params.has('ids') && current().length) location.replace(comparison(current()));
+  const shared = unique((params.get('ids') || '').split(',').map(Number));
+  function sync() {
+    const ids = current();
+    $('#compare-link').href = comparison(ids);
+    $('#compare-link b').textContent = ids.length;
+    $('#compare-link').classList.toggle('has', ids.length > 0);
+    $('#tray').hidden = !ids.length || active;
+    $('#tray b').textContent = ids.length;
+    $('#tray a').href = comparison(ids);
+    $$('[data-pick]').forEach((b) => {
+      const on = ids.includes(+b.dataset.pick);
+      b.textContent = on ? '✓' : '+';
+      b.setAttribute('aria-pressed', String(on));
+      b.title = on ? '移出对比单' : '加入对比单';
+      b.setAttribute(
+        'aria-label',
+        b.title + ' · ' + (b.closest('tr,.offer')?.querySelector('a,b')?.textContent || b.dataset.pick),
+      );
+    });
+  }
+  $$('[data-pick]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = Number(b.dataset.pick),
+          ids = current(),
+          on = ids.includes(id);
+        if (!on && ids.length >= 4) return notify('最多对比 4 档，请先从对比单移除一档');
+        if (save('picks', on ? ids.filter((i) => i !== id) : [...ids, id])) {
+          sync();
+          if (on) notify('已移出对比单');
+        }
+      }),
+  );
+  $('#tray-clear').onclick = () => save('picks', []) && sync();
+  function replaceList(next) {
+    if (current().join() === shared.join() && !save('picks', next)) return;
+    location.replace(comparison(next));
+  }
+  $$('[data-remove]').forEach((b) => (b.onclick = () => replaceList(shared.filter((i) => i !== +b.dataset.remove))));
+  $('#clear-list')?.addEventListener('click', () => replaceList([]));
+  $('#share')?.addEventListener('click', () => copy(location.origin + comparison(shared)));
+  $('#different')?.addEventListener('change', (e) => $$('[data-equal=yes]').forEach((r) => (r.hidden = e.target.checked)));
+  window.addEventListener('pageshow', sync);
+  window.addEventListener('storage', sync);
+  sync();
+
+  // 收藏：记下当时的价格，回头能看出涨跌
+  const favs = () => read('favs').filter((f) => Number.isSafeInteger(f?.id) && typeof f.slug === 'string' && typeof f.label === 'string' && f.cents > 0);
+  function syncFavs() {
+    const ids = new Set(favs().map((f) => f.id));
+    $$('[data-fav]').forEach((b) => {
+      const on = ids.has(+b.dataset.fav);
+      b.setAttribute('aria-pressed', String(on));
+      b.title = on ? '取消收藏' : '收藏';
+    });
+  }
+  $$('[data-fav]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = +b.dataset.fav,
+          list = favs(),
+          on = list.some((f) => f.id === id);
+        if (!on && list.length >= 100) return notify('最多收藏 100 档');
+        const { name, deal, cents, currency, cycle } = b.dataset;
+        const next = on ? list.filter((f) => f.id !== id) : [...list, { id, slug: deal, label: name, cents: +cents, currency, cycle, at: Math.floor(Date.now() / 1000) }];
+        if (save('favs', next)) {
+          syncFavs();
+          notify(on ? '已取消收藏' : '已收藏，在「我的鸡窝」查看');
+        }
+      }),
+  );
+  window.addEventListener('pageshow', syncFavs);
+  window.addEventListener('storage', syncFavs);
+  syncFavs();
+
+  // 卡片或列表、年价或月价：只改样式，不重新请求，并记住选择
+  const root = document.documentElement;
+  const toggles = $$('[data-set]');
+  const fallback = { view: 'cards', unit: 'year' };
+  function showChoice() {
+    toggles.forEach((a) => a.setAttribute('aria-pressed', String((root.dataset[a.dataset.set] || fallback[a.dataset.set]) === a.dataset.value)));
+  }
+  toggles.forEach((a) => {
+    a.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      const { set, value } = a.dataset;
+      root.dataset[set] = value;
+      try {
+        localStorage.setItem(set, value);
+      } catch {}
+      // 网址里写死的选项优先于记住的选择，改过之后就去掉
+      const url = new URL(location.href);
+      url.searchParams.delete(set === 'view' ? 'view' : 'monthly');
+      history.replaceState(null, '', url);
+      $('#search-form')
+        ?.querySelector('input[type=hidden][name=' + (set === 'view' ? 'view' : 'monthly') + ']')
+        ?.remove();
+      showChoice();
+    };
+    a.onkeydown = (e) => {
+      if (e.key !== ' ') return;
+      e.preventDefault();
+      a.click();
+    };
+  });
+  showChoice();
+
+  // 筛选：桌面原地展开，手机是底部面板，改完再提交
+  const search = $('#search-form');
+  if (search) {
+    const expand = $('#expand'),
+      panel = $('#filters'),
+      phone = matchMedia('(max-width: 760px)');
+    const more = ['cycle', 'cpu', 'disk', 'tb', 'provider'].some((n) => search.elements[n].value) || ['same', 'fresh'].some((n) => search.elements[n].checked);
+    const closeSheet = () => {
+      root.classList.remove('sheet');
+      expand.setAttribute('aria-expanded', 'false');
+      panel.removeAttribute('role');
+      panel.removeAttribute('aria-modal');
+      expand.focus();
+    };
+    const open = (on) => {
+      panel.parentElement.classList.toggle('expanded', on);
+      expand.setAttribute('aria-expanded', String(on));
+    };
+    if (more && !phone.matches) open(true);
+    phone.onchange = () => {
+      root.classList.remove('sheet');
+      open(false);
+    };
+    expand.onclick = () => {
+      if (!phone.matches) return open(!panel.parentElement.classList.contains('expanded'));
+      root.classList.add('sheet');
+      expand.setAttribute('aria-expanded', 'true');
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      $('[data-close-filters]').focus();
+    };
+    $('[data-close-filters]').onclick = closeSheet;
+    // 遮罩是阴影画的，点击会落到下面的元素上：先记下点在面板外，再拦住这次点击并关闭
+    let outside = false;
+    document.addEventListener('pointerdown', (e) => (outside = root.classList.contains('sheet') && !panel.contains(e.target)), true);
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!outside) return;
+        outside = false;
+        e.preventDefault();
+        e.stopPropagation();
+        closeSheet();
+      },
+      true,
+    );
+    panel.addEventListener('keydown', (e) => {
+      if (!root.classList.contains('sheet')) return;
+      if (e.key === 'Escape') return closeSheet();
+      if (e.key !== 'Tab') return;
+      const all = [...panel.querySelectorAll('button,select,input,a')],
+        edge = e.shiftKey ? all[0] : all.at(-1);
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? all.at(-1) : all[0]).focus();
+      }
+    });
+    const query = () => new URLSearchParams([...new FormData(search)].filter(([, v]) => v !== ''));
+    let latest = 0;
+    async function preview() {
+      const turn = ++latest,
+        button = $('#apply');
+      try {
+        const { count } = await (await fetch('/api/count?' + query())).json();
+        if (turn === latest) button.textContent = count ? '查看 ' + count + ' 款' : '没有符合的套餐';
+      } catch {
+        if (turn === latest) button.textContent = '查看结果';
+      }
+    }
+    // 空着的选项不进网址。只有搜索框里的文字要服务器拆成条件，其余直接到结果页，少跳转一次
+    const go = () => {
+      const p = query();
+      if (p.get('sort') === 'price') p.delete('sort');
+      if (p.has('q')) return location.assign('/find?' + p);
+      const only = p.size === 1 && (p.get('region') || p.get('route'));
+      location.assign(only ? '/vps/' + only : p.size ? '/?' + p : '/');
+    };
+    search.onsubmit = (e) => {
+      e.preventDefault();
+      go();
+    };
+    $$('#search-form [data-submit]').forEach((s) => (s.onchange = () => (root.classList.contains('sheet') ? preview() : go())));
+  }
+  const hot = $('[data-hotkey]');
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea,select,dialog[open]') || !hot?.offsetParent) return;
+    e.preventDefault();
+    hot.focus();
+    hot.select();
+  });
+
+  const watch = $('[data-watch]');
+  if (watch) {
+    const refresh = () => {
+      const on = read('watches').some((w) => w.path === watch.dataset.watch);
+      watch.textContent = on ? '✓ 已保存条件' : '＋ 保存条件';
+      watch.setAttribute('aria-pressed', String(on));
+    };
+    refresh();
+    watch.onclick = () => {
+      const path = watch.dataset.watch,
+        label = watch.dataset.label;
+      const items = read('watches'),
+        on = items.some((w) => w.path === path);
+      if (!on && items.length >= 20) return notify('最多可保存 20 组条件');
+      if (save('watches', on ? items.filter((w) => w.path !== path) : [...items, { path, label }])) {
+        refresh();
+        notify(on ? '已取消保存' : '已保存，在「我的鸡窝」查看或订阅 RSS');
+      }
+    };
+  }
+
+  $('#extract')?.addEventListener('click', () => {
+    const t = $('#paste').value.trim(),
+      f = $('#valuation').elements;
+    const hit = [];
+    function set(name, value, label) {
+      f.namedItem(name).value = value;
+      hit.push(label);
+    }
+    const region = [...f.region.options].find((o) => o.value && t.includes(o.text));
+    if (region) set('region', region.value, '地区');
+    const ram = t.match(/(\d+(?:\.\d+)?)\s*(GB?|MB?)(?![a-z]|\s*(?:硬盘|流量|ssd|nvme|disk|hdd))/i);
+    const cpu = t.match(/(\d+(?:\.\d+)?)\s*(核|vcpu|cores?|c\b|c(?=\d))/i);
+    if (cpu) set('cpu', cpu[1], '核心');
+    if (ram) set('ram', Number(ram[1]) / (/^m/i.test(ram[2]) ? 1024 : 1), '内存');
+    const price = t.match(/(US\$|USD|CNY|EUR|[$¥￥€])\s*(\d+(?:\.\d{1,2})?)/i);
+    const yuan = t.match(/(\d+(?:\.\d{1,2})?)\s*(美元|元|块|欧元)/);
+    if (price || yuan) {
+      set('price', price?.[2] || yuan[1], '金额');
+      const unit = price?.[1] || yuan[2];
+      set('currency', /USD|\$|美元/i.test(unit) ? 'USD' : /€|EUR|欧元/i.test(unit) ? 'EUR' : 'CNY', '币种');
+    }
+    const cycles = [
+      ['triennial', /三年/],
+      ['biennial', /两年|二年/],
+      ['semiannual', /半年/],
+      ['quarterly', /季付|\/季|\/qtr/i],
+      ['monthly', /月付|每月|\/\s*(月|mo)/i],
+      ['yearly', /年付|每年|\/\s*(年|yr|y)/i],
+    ];
+    const cycle = cycles.find(([, re]) => re.test(t));
+    if (cycle) set('cycle', cycle[0], '周期');
+    $('#parsed').textContent = hit.length ? '识别到' + hit.join('、') + '，请核对其余字段。' : '未识别出配置，请手动填写。';
+  });
+
+  const dialog = $('#follow-dialog');
+  if (dialog) {
+    const form = $('#follow-form');
+    let selected;
+    const filterKey = (b) => '/deals/' + b.dataset.deal + '?plan=' + b.dataset.follow;
+    const refresh = () => {
+      const all = read('watches');
+      $$('[data-follow]').forEach((b) => {
+        const on = all.some((w) => w.path === filterKey(b));
+        if (!b.querySelector('svg')) b.textContent = on ? '已关注' : '关注';
+        b.setAttribute('aria-pressed', String(on));
+      });
+    };
+    refresh();
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', refresh);
+    $$('[data-follow]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          selected = b;
+          const existing = read('watches').find((w) => w.path === filterKey(b));
+          $('#follow-name').textContent = b.dataset.name + ' · 当前报价 ' + b.dataset.price;
+          $('#follow-unit').textContent = '实付金额上限（' + b.dataset.currency + '）';
+          form.elements.limit.value = existing?.limit || '';
+          $('#unfollow').hidden = !existing;
+          dialog.showModal();
+        }),
+    );
+    $('#cancel-follow').onclick = () => dialog.close();
+    function update(remove) {
+      const { name, currency, cycle } = selected.dataset;
+      const path = filterKey(selected);
+      const limit = form.elements.limit.value;
+      const list = read('watches').filter((w) => w.path !== path);
+      if (!remove) {
+        if (list.length >= 20) {
+          dialog.close();
+          notify('已达到 20 组关注上限，请先在「我的鸡窝」移除一些');
+          return;
+        }
+        list.push({ path, label: name + (limit ? ' · ≤ ' + limit + ' ' + currency : ''), currency, cycle, limit });
+      }
+      dialog.close();
+      if (save('watches', list)) {
+        refresh();
+        notify(remove ? '已取消关注' : '已关注，前往「我的鸡窝」查看');
+      }
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      update(false);
+    };
+    $('#unfollow').onclick = () => update(true);
+  }
+
+  if (!$('#machine')) return;
+  const form = $('#machine'),
+    watches = $('#watches'),
+    machines = $('#machines');
+  const node = (tag, text, cls = '') => {
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.textContent = text;
+    return el;
+  };
+  const action = (label, fn) => {
+    const b = node('button', label, 'btn small ghost');
+    b.onclick = fn;
+    return b;
+  };
+  const link = (label, url) => {
+    const a = node('a', label, 'btn small ghost');
+    a.href = url;
+    return a;
+  };
+  const download = (filename, body, type) => {
+    const url = URL.createObjectURL(new Blob([body], { type })),
+      a = link('', url);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const goodWatch = (w) =>
+    typeof w?.path === 'string' &&
+    typeof w.label === 'string' &&
+    (/^\/(?:\?|vps\/[a-z0-9_]+$|$)/.test(w.path) ||
+      (/^\/deals\/[a-z0-9-]+\?plan=\d+$/.test(w.path) &&
+        typeof w.currency === 'string' &&
+        typeof w.cycle === 'string' &&
+        (w.limit === '' || Number(w.limit) > 0)));
+  const goodMachine = (m) =>
+    typeof m?.label === 'string' &&
+    m.label.trim().length > 0 &&
+    m.label.length <= 80 &&
+    typeof m.cost === 'number' &&
+    m.cost > 0 &&
+    m.cost <= 1e7 &&
+    [1, 3, 6, 12, 24, 36].includes(m.months) &&
+    typeof m.due === 'string' &&
+    /^\d{4}-\d\d-\d\d$/.test(m.due) &&
+    Number.isFinite(Date.parse(m.due)) &&
+    [...form.elements.region.options].some((o) => o.value === m.region) &&
+    Number.isFinite(m.ram) &&
+    m.ram >= 0;
+  const entries = () => read('machines').filter(goodMachine);
+  const saved = () => read('watches').filter(goodWatch);
+  const money = (n) => '¥' + n.toFixed(2);
+  let editing = -1;
+  function edit(index = -1) {
+    form.reset();
+    editing = index;
+    const m = entries()[index];
+    if (m) for (const field of ['label', 'cost', 'months', 'due', 'ram', 'region']) form.elements.namedItem(field).value = m[field];
+    form.hidden = false;
+    form.elements.namedItem('label').focus();
+  }
+  $('#new-machine').onclick = () => edit();
+  $('#cancel').onclick = () => {
+    form.hidden = true;
+    editing = -1;
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const m = { ...data, label: data.label.trim(), cost: +data.cost, months: +data.months, ram: +data.ram };
+    if (!goodMachine(m)) return notify('请检查名称、金额和日期');
+    const list = entries();
+    if (editing < 0) list.push(m);
+    else list[editing] = m;
+    if (save('machines', list)) {
+      form.hidden = true;
+      editing = -1;
+      renderMachines();
+    }
+  };
+  function calendar(m) {
+    const day = m.due.replaceAll('-', '');
+    const stamp = new Date()
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d+Z/, 'Z');
+    const label = m.label.replace(/[\r\n]/g, ' ').replace(/[\\,;]/g, '\\$&');
+    download(
+      'vps-' + day + '.ics',
+      [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//VPS Deals//Renewal//ZH',
+        'BEGIN:VEVENT',
+        'UID:' + crypto.randomUUID() + '@vps-deals',
+        'DTSTAMP:' + stamp,
+        'DTSTART;VALUE=DATE:' + day,
+        'SUMMARY:VPS 到期 · ' + label,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'TRIGGER:-P7D',
+        'DESCRIPTION:VPS 将于一周后到期',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR',
+        '',
+      ].join('\r\n'),
+      'text/calendar',
+    );
+  }
+  const renewal = $('#renewal'),
+    costs = $('#cost-form'),
+    savings = $('#savings');
+  let selectedMachine, catalog, compareRenewal;
+  const closeRenewal = () => {
+    renewal.hidden = true;
+    selectedMachine = null;
+  };
+  $('#close-renewal').onclick = closeRenewal;
+
+  function recalculate() {
+    if (!selectedMachine || !catalog) return;
+    if (!costs.checkValidity()) {
+      savings.replaceChildren(node('p', '请检查费用与天数。', 'notice warn'));
+      return;
+    }
+    const inputs = Object.fromEntries(new FormData(costs));
+    const settings = Object.fromEntries(['fee', 'overlap', 'target', 'ram', 'cpu', 'disk'].map((key) => [key, Number(inputs[key])]));
+    settings.verified = !!inputs.verified;
+    const { baseline, rows } = compareRenewal(selectedMachine, catalog, settings);
+    const summary = node('div', '', 'nest-total');
+    summary.append(node('strong', '原机年均 ' + money(baseline / 100)));
+    if (!rows.length) {
+      const reason = !catalog.length ? '暂无近期核验的有货报价。' : '没有找到满足配置和节省目标的更便宜方案。';
+      summary.append(node('p', reason + ' 可以先保留原机，或调整条件后再比较。'));
+    } else {
+      summary.append(node('p', rows.length + ' 款达到目标，按当前报价最多预计省 ' + money(rows[0].saving / 100) + '。'));
+    }
+    savings.replaceChildren(summary);
+    for (const result of rows.slice(0, 5)) {
+      const info = node('div', ''),
+        line = node('div', '', 'nest-row');
+      info.append(node('strong', result.title));
+      const specs = [
+        result.cpu && result.cpu + ' 核',
+        result.ram && result.ram + 'G 内存',
+        result.disk && result.disk + 'G 硬盘',
+      ].filter(Boolean);
+      info.append(
+        node(
+          'small',
+          [...specs, '实付 ' + result.payment, result.estimated ? '续费未知，暂按首购价估算' : ''].filter(Boolean).join(' · '),
+        ),
+      );
+      const detail = node('details', '', 'history');
+      detail.append(
+        node('summary', '预计一年省 ' + money(result.saving / 100) + ' · 展开明细'),
+        node(
+          'p',
+          '新机年成本 ' +
+            money(result.runRate / 100) +
+            ' ＋ 搬迁 ' +
+            money(settings.fee) +
+            ' ＋ 重叠租金 ' +
+            money(result.duplicate / 100) +
+            ' ＝ ' +
+            money(result.cost / 100),
+        ),
+      );
+      info.append(detail);
+      line.append(info, link('查看报价', '/deals/' + result.slug + '?plan=' + result.id));
+      savings.append(line);
+    }
+  }
+  async function calculate(machine) {
+    selectedMachine = machine;
+    renewal.hidden = false;
+    costs.reset();
+    costs.elements.ram.value = machine.ram || '';
+    const region = [...form.elements.region.options].find((o) => o.value === machine.region)?.text;
+    $('#renewing').textContent = machine.label + ' · ' + region + ' · 现价 ' + money(machine.cost) + ' / ' + machine.months + ' 个月';
+    savings.textContent = '正在读取公开报价…';
+    renewal.scrollIntoView({ block: 'start' });
+    try {
+      const [module, r] = await Promise.all([import('/renewal.js'), fetch('/api/alternatives')]);
+      if (!r.ok) throw Error();
+      compareRenewal = module.compareRenewal;
+      catalog = await r.json();
+      recalculate();
+    } catch {
+      catalog = null;
+      savings.replaceChildren(
+        node('p', '读取报价失败，请稍后重试。'),
+        action('重试', () => calculate(machine)),
+      );
+    }
+  }
+  costs.oninput = recalculate;
+  costs.onsubmit = (e) => {
+    e.preventDefault();
+    recalculate();
+  };
+  function renderMachines() {
+    closeRenewal();
+    machines.replaceChildren();
+    const list = entries(),
+      year = list.reduce((sum, m) => sum + (m.cost * 12) / m.months, 0);
+    $('#total').textContent = list.length
+      ? list.length + ' 台　月均 ' + money(year / 12) + '　年均 ' + money(year)
+      : '添加第一台机器，计算年度续费预算。';
+    const today = new Date(),
+      day = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    list
+      .map((m, i) => ({ m, i }))
+      .sort((a, b) => a.m.due.localeCompare(b.m.due))
+      .forEach(({ m, i }) => {
+        const row = node('div', '', 'nest-row'),
+          info = node('div', ''),
+          days = (Date.parse(m.due) - day) / 86400000;
+        info.append(
+          node('strong', m.label + ' · ' + money(m.cost) + ' / ' + m.months + ' 个月'),
+          node('small', m.due + '　' + (days < 0 ? '已过期' : days === 0 ? '今天到期' : '还有 ' + days + ' 天')),
+        );
+        const search = new URLSearchParams({ cap: ((m.cost * 12) / m.months).toFixed(2), stock: '1' });
+        if (m.region) search.set('region', m.region);
+        if (m.ram) search.set('ram', String(m.ram));
+        row.append(
+          info,
+          action('续费还是换机', () => calculate(m)),
+          link('同预算找替代', '/?' + search),
+          action('导出日历', () => calendar(m)),
+          action('编辑', () => edit(i)),
+          action('删除', () => {
+            if (
+              confirm('删除 ' + m.label + '？') &&
+              save(
+                'machines',
+                list.filter((_, j) => i !== j),
+              )
+            ) {
+              form.hidden = true;
+              editing = -1;
+              renderMachines();
+            }
+          }),
+        );
+        machines.append(row);
+      });
+  }
+  function renderWatches() {
+    const list = saved();
+    watches.replaceChildren();
+    if (!list.length) watches.append(node('p', '还没有保存条件。', 'muted'));
+    const checks = [];
+    list.forEach((w, i) => {
+      const row = node('div', '', 'nest-row'),
+        info = node('div', ''),
+        status = node('small', '正在查看最近 24 小时的报价…');
+      info.append(node('strong', w.label), status);
+      const rss = new URL('/watch.rss', location.origin);
+      rss.search = new URL(w.path, location.origin).search;
+      const single = w.path.startsWith('/deals/');
+      if (single) {
+        rss.searchParams.set('slug', w.path.split('/')[2].split('?')[0]);
+        rss.searchParams.set('currency', w.currency);
+        rss.searchParams.set('cycle', w.cycle);
+        if (w.limit) rss.searchParams.set('limit', w.limit);
+      }
+      rss.searchParams.set('label', w.label);
+      const feed = rss.href;
+      row.append(
+        info,
+        link('查看', w.path),
+        action('复制 RSS', () => copy(feed)),
+        action('移除', () => {
+          if (
+            save(
+              'watches',
+              list.filter((_, j) => j !== i),
+            )
+          )
+            renderWatches();
+        }),
+      );
+      watches.append(row);
+      rss.searchParams.delete('label');
+      checks.push({ status, single, query: rss.searchParams.toString() });
+    });
+    if (!checks.length) return;
+    // 全部条件合成一次请求
+    fetch('/api/watch?' + new URLSearchParams(checks.map((c) => ['q', c.query])))
+      .then((r) => r.json())
+      .then((results) =>
+        checks.forEach(({ status, single }, i) => {
+          const { count, best, price } = results[i];
+          if (single) status.textContent = count ? '可下单 · ' + price + ' · 年均 ' + money(best) : '过去 24 小时未核验到符合条件的现货';
+          else status.textContent = count ? '24 小时内核验有货 ' + count + ' 档 · 年均 ' + money(best) + ' 起' : '24 小时内暂无匹配的有货报价';
+        }),
+      )
+      .catch(() => checks.forEach(({ status }) => (status.textContent = '暂时无法读取报价')));
+  }
+  const signs = { USD: '$', EUR: '€', GBP: '£', CNY: '¥', HKD: 'HK$', CAD: 'CA$', JPY: 'JP¥' };
+  const paid = (cents, currency) => (signs[currency] || '') + (cents % 100 ? (cents / 100).toFixed(2) : cents / 100);
+  async function renderFavs() {
+    const box = $('#favs'),
+      list = favs();
+    if (!list.length) return box.replaceChildren(node('p', '还没有收藏。', 'muted'));
+    let now = null;
+    try {
+      const r = await fetch('/api/plans?ids=' + list.map((f) => f.id).join(','));
+      if (r.ok) now = new Map((await r.json()).map((p) => [p.id, p]));
+    } catch {}
+    box.replaceChildren(
+      ...list.map((f) => {
+        const p = now?.get(f.id),
+          row = node('div', '', 'nest-row'),
+          info = node('div', '');
+        // 编号对得上、但商品或付款方式变了的，不拿来比价
+        const same = p && p.slug === f.slug && p.currency === f.currency && p.cycle === f.cycle;
+        const diff = same ? p.cents - f.cents : 0;
+        const text = !now
+          ? '暂时读不到最新报价，收藏时 ' + paid(f.cents, f.currency)
+          : !same
+            ? '这一档已经撤下，收藏时 ' + paid(f.cents, f.currency)
+            : [
+                '现价 ' + p.price,
+                '年均 ' + money(p.year),
+                { in_stock: '可下单', out_of_stock: '缺货', unknown: '库存待核验' }[p.stock],
+                diff ? '比收藏时' + (diff < 0 ? '便宜 ' : '贵 ') + paid(Math.abs(diff), f.currency) : '和收藏时同价',
+              ].join(' · ');
+        info.append(node('strong', f.label), node('small', text, diff < 0 ? 'good' : ''));
+        row.append(info);
+        if (same) row.append(link('查看', '/deals/' + f.slug + '?plan=' + f.id));
+        row.append(
+          action('移除', () => {
+            if (save('favs', favs().filter((x) => x.id !== f.id))) renderFavs();
+          }),
+        );
+        return row;
+      }),
+    );
+  }
+  $('#backup').onclick = () =>
+    download('vps-nest.json', JSON.stringify({ machines: entries(), watches: saved(), favs: favs() }, null, 2), 'application/json');
+  $('#restore').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    try {
+      if (file.size > 1000000) throw Error();
+      const data = JSON.parse(await file.text());
+      if (
+        !Array.isArray(data.machines) ||
+        !data.machines.every(goodMachine) ||
+        !Array.isArray(data.watches) ||
+        data.watches.length > 20 ||
+        !data.watches.every(goodWatch)
+      )
+        throw Error();
+      if (!confirm('用备份中的 ' + data.machines.length + ' 台机器和 ' + data.watches.length + ' 组条件替换当前记录？')) return;
+      if (save('machines', data.machines) && save('watches', data.watches) && (!Array.isArray(data.favs) || save('favs', data.favs.slice(0, 100)))) location.reload();
+    } catch {
+      notify('请使用本站导出的有效 JSON 备份');
+    }
+  };
+  renderMachines();
+  renderWatches();
+  renderFavs();
+})();

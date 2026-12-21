@@ -1,0 +1,82 @@
+import type { Change } from '../db';
+import { CYCLES } from '../lib/dict';
+import { ago, beijingTime, money, toCny, type Rates } from '../lib/format';
+import { Logo } from './parts';
+
+export const CHANGE_TYPES = { cut: ['降价', 'ok'], restock: ['补货', 'ok'], new: ['上新', 'ok'], rise: ['涨价', 'bad'] } as const;
+export type ChangeType = keyof typeof CHANGE_TYPES;
+const typeOf = (c: Change): ChangeType => (c.kind !== 'price' ? c.kind : c.new_cents < c.old_cents ? 'cut' : 'rise');
+/** 同一次抓取里，同一款的几档一起变动时合成一行 */
+const grouped = (list: Change[]) => [...Map.groupBy(list, (c) => [c.deal_id, typeOf(c), c.at, c.currency, c.cycle].join('|')).values()];
+export const ChangeRows = ({ list, limit = Infinity }: { list: Change[]; limit?: number }) => (
+  <ul class="changes">{grouped(list).slice(0, limit).map((g) => {
+        g.sort((a,b)=>a.new_cents-b.new_cents);
+        const c = g[0]!, t = typeOf(c), unit = CYCLES[c.cycle].label;
+        return (
+          <li>
+            <Logo name={c.provider_name} slug={c.provider_slug} />
+            <div><h3><a href={`/deals/${c.slug}?plan=${c.plan_id}`}>{c.provider_name} · {c.title}</a></h3><div class="sub">{g.length>1 ? <details class="history"><summary>查看全部 {g.length} 档</summary>
+              {g.map(x=><a class="event-link" href={`/deals/${x.slug}?plan=${x.plan_id}`}>{x.plan||'基础款'} · {money(x.new_cents,x.currency)}/{unit} ›</a>)}
+            </details> : <span>{c.plan}</span>}</div></div>
+            <span class={`event ${t}`}>{CHANGE_TYPES[t][0]}</span>
+            <span class="change-price">{c.kind === 'price' && <s>{money(c.old_cents, c.currency)}</s>}<b>{money(c.new_cents, c.currency)}</b>/{unit}{g.length>1 && '起'}</span>
+            <time class="muted" datetime={new Date(c.at * 1000).toISOString()} title={`北京时间 ${beijingTime(c.at)}`}>{ago(c.at)}</time>
+          </li>
+        );
+      })}</ul>
+);
+export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' }) {
+  const groups = grouped(list);
+  const total = (t: ChangeType) => groups.filter((g) => typeOf(g[0]!) === t).length;
+  const rows = groups.filter((g) => !type || typeOf(g[0]!) === type);
+  return (
+    <main id="main" class="page">
+      <div><h1>价格和库存动态</h1><p class="lead">近 30 天里，程序在商家官网上看到的变动。只比较同配置、同币种、同付款周期的原价，汇率波动不算降价。</p></div>
+      <nav class="row chips" aria-label="动态类型">
+        <a class="chip" href="/changes" aria-current={type ? undefined : 'true'}>全部 <i>{groups.length}</i></a>
+        {(Object.keys(CHANGE_TYPES) as ChangeType[]).map((t) => total(t) > 0 || t === type ? <a class="chip" rel="nofollow" href={`/changes?type=${t}`} aria-current={t === type ? 'true' : undefined}>{CHANGE_TYPES[t][0]} <i>{total(t)}</i></a> : null)}
+      </nav>
+      {rows.length ? <section class="panel list-wrap"><ChangeRows list={rows.flat()} /></section>
+        : <div class="empty"><p>{type ? `近 30 天没有${CHANGE_TYPES[type][0]}记录。` : '近 30 天没有发现价格或库存变动。'}</p><a class="btn" href="/">看全部套餐</a></div>}
+    </main>
+  );
+}
+
+export const Guide = ({ rates }: { rates: Rates }) => (
+  <main id="main" class="page prose panel">
+    <h1>VPS 选购指南</h1>
+    <h2>先看你用什么宽带</h2>
+    <p>从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>你的宽带</th><th>优先看</th><th>普通线路</th></tr></thead>
+      <tbody>
+        <tr><td>电信</td><td>CN2 GIA（AS4809）</td><td>163（AS4134），晚上容易堵</td></tr>
+        <tr><td>联通</td><td>AS9929</td><td>AS4837，价格低，多数时候够用</td></tr>
+        <tr><td>移动</td><td>CMIN2（AS58807）</td><td>CMI（AS58453）</td></tr>
+      </tbody>
+    </table></div>
+    <p>只写“CN2”不等于 CN2 GIA。只写“国际 BGP”的，通常没有为国内访问做优化，适合放面向海外的服务。</p>
+    <h2>再看用途</h2>
+    <ul>
+      <li><b>个人博客、小工具</b>：1 核 1 GB 内存够用，流量一般用不完。</li>
+      <li><b>数据库、自动化任务</b>：从 2 GB 内存起步，优先选 NVMe 硬盘。</li>
+      <li><b>备份、下载</b>：先看硬盘和月流量，CPU 不重要。</li>
+      <li><b>NAT 共享 IP</b>：便宜，但没有独立 IPv4，只能用分配的端口，不适合直接建站。</li>
+    </ul>
+    <h2>下单前检查</h2>
+    <ul>
+      <li>续费价格是不是和首年一样。结账页没写，就发工单问。</li>
+      <li>能不能退款，促销款经常不支持。</li>
+      <li>超出流量后是限速、停机还是加收费用。</li>
+      <li>欧元价格是否含税。</li>
+      <li>商家成立多久。小商家先买短周期，重要数据在别处留一份备份。</li>
+    </ul>
+    <h2>本站数据怎么来的</h2>
+    <p>多数套餐由程序从商家官网读取价格、配置和库存，论坛上的优惠由人工审核后发布。显示余量时，数字来自上次核验。仅有下单入口时标为“可下单”，不保证结账时仍有库存。超过 7 天没核验的标“可能已过期”，从没核验过的标“待核验”。标“未注明”表示来源里没有写，我们不会猜。</p>
+    <p>人民币价格按最近获取的汇率折算，约为 1 美元 = ¥{toCny(100, 'USD', rates).toFixed(2)}，不含支付手续费。年均和月均价用于比较，按标注的原币周期付款。</p>
+  </main>
+);
+
+export const Message = ({ title, text }: { title: string; text: string }) => (
+  <main id="main" class="page"><div class="empty"><h1>{title}</h1><p>{text}</p><a class="btn" href="/">看全部套餐</a></div></main>
+);

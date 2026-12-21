@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vps-deals",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-16",
+  "assets": { "directory": "./public" },
+  // 部署前先运行 npx wrangler d1 create vps-deals，把得到的 database_id 加到下面这一项里
+  "d1_databases": [{ "binding": "DB", "database_name": "vps-deals", "migrations_dir": "migrations" }],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "SITE_NAME": "VPS 捡漏",
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  },
+  "triggers": {
+    // 时间为 UTC：论坛采集、AI 补全和核验每小时 07 分；汇率每天 03:15。修改时同步改 src/index.tsx
+    "crons": ["7 * * * *", "15 3 * * *"]
+  },
+  // 付费版按 CPU 时间计费，默认单次最多 30 秒。正常请求几毫秒，设个上限防止出错时白白花钱。换回免费版要删掉这一项
+  "limits": { "cpu_ms": 5000 },
+  "observability": { "enabled": true }
+}

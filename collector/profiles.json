@@ -1,0 +1,85 @@
+[
+  {"slug": "bage", "facts": [
+    {"kind": "founded", "body": "2023 年", "source": "https://www.bagevm.com/about.php", "checked_on": "2026-12-21"},
+    {"kind": "refund", "body": "只有首单新购的 VPS 能申请：开通后 24 小时内、双向流量不超过 10 GB，需要审核。促销款、续费和升级一般不退。USDT 付款只退成账户余额。", "source": "https://www.bagevm.com/refund.php", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "商家可以调整以后账期的价格，新价从下次续费起生效。优惠码可能不适用于续费。", "source": "https://www.bagevm.com/tos.php", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "USDT（TRC20、BEP20、Polygon），其他方式见结算页", "source": "https://www.bagevm.com/tos.php", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "buyvm", "facts": [
+    {"kind": "founded", "body": "2010 年起经营", "source": "https://buyvm.net/about-buyvm/", "checked_on": "2026-12-21"},
+    {"kind": "refund", "body": "PayPal 和信用卡付款，首次付款后 3 天内可提交工单申请。支付宝和加密货币付款不退。", "source": "https://buyvm.net/terms-of-service/", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "PayPal、信用卡和借记卡、支付宝、加密货币", "source": "https://buyvm.net/terms-of-service/", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "bwh", "facts": [
+    {"kind": "refund", "body": "新订单 30 天内可申请全额退款，续费订单不行。要求当月流量用量低于 10%，IP 没有进黑名单，账户没有违规或付款争议。", "source": "https://bwh81.net/terms-of-service.php", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "racknerd", "facts": [
+    {"kind": "refund", "body": "默认不退款，个别情况单独审核。", "source": "https://www.racknerd.com/terms-of-service", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "不想续费，要在到期前 5 天在用户中心提交取消。", "source": "https://www.racknerd.com/terms-of-service", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "orangevps", "facts": [
+    {"kind": "founded", "body": "2023 年", "source": "https://portal.orangevps.com/knowledgebase/2/About-Us.html", "checked_on": "2026-12-21"},
+    {"kind": "refund", "body": "开通后不退款。只有无法按时开通，或停机超出承诺时例外。", "source": "https://portal.orangevps.com/knowledgebase/1/Terms-of-Services.html", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "支付宝、银联、PayPal、信用卡、加密货币等，各通道另收手续费", "source": "https://portal.orangevps.com/knowledgebase/6/Payment-Method.html", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "dedirock", "facts": [
+    {"kind": "refund", "body": "付款后默认不退款，是否破例由商家决定。", "source": "https://dedirock.com/refund-policy/", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "信用卡、PayPal、加密货币、银行转账，以结算页为准", "source": "https://dedirock.com/terms-of-services/", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "quicksrv", "facts": [
+    {"kind": "refund", "body": "VPS 开通后一般不退款。", "source": "https://quicksrv.io/tos", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "到期按当时的标价自动续费。涨价会先通知，再用于续费。", "source": "https://quicksrv.io/tos", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "信用卡和借记卡、SEPA 银行转账、加密货币（BTC、ETH、USDT）", "source": "https://quicksrv.io/", "checked_on": "2026-12-21"},
+    {"kind": "test", "body": "Looking Glass", "source": "https://lg.quicksrv.io/", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "boil", "facts": [
+    {"kind": "refund", "body": "所有付费服务购买后都不退款。", "source": "https://cloud.boil.network/tos.php", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "支付宝、微信支付、USDT、币安、转数快", "source": "https://cloud.boil.network/about.php", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "akko", "facts": [
+    {"kind": "test", "body": "网络测试页", "source": "https://www.akkocloud.com/speedtest.php", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "attvps", "facts": [
+    {"kind": "refund", "body": "开通后不退款。因商家原因没能开通的，全额退款。", "source": "https://attvps.com/knowledgebase/134/%E9%80%80%E6%AC%BE%E6%94%BF%E7%AD%96.html", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "到期按当时有效的价格自动扣款续费。不想续费要在扣款日之前取消。", "source": "https://attvps.com/knowledgebase/80/%E6%9C%8D%E5%8A%A1%E6%9D%A1%E6%AC%BE", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "hkcloudx", "facts": [
+    {"kind": "renewal", "body": "开启自动续费后，按当时的续费价扣款。续费涨价会在生效前通知。", "source": "https://my.hkcloudx.com/terms", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "支付宝、USDT", "source": "https://hkcloudx.com/", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "kfchost", "facts": [
+    {"kind": "refund", "body": "除特别说明的产品外，24 小时内可退，流量不能超过 20 GiB，扣 7% 手续费，每人限一次。", "source": "https://kfchost.com/center/terms", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "一个账期内，可以按购买价和最新价中较低的一个续费。促销价购买的不适用。", "source": "https://kfchost.com/center/terms", "checked_on": "2026-12-21"},
+    {"kind": "test", "body": "网络测试页", "source": "https://kfchost.com/center/lookingGlass", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "nosla", "facts": [
+    {"kind": "refund", "body": "条款页写：支付宝或微信付款，24 小时内、流量小于 5 GB、IP 没被封锁，可以原路退款，每人限一次。客户中心首页写：月付不可退，年付 24 小时内流量小于 10 GB 可退。两处不一致，下单前先问清楚。", "source": "https://nosla.cloud/tos.html", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "支付宝、微信支付、加密货币", "source": "https://nosla.cloud/tos.html", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "highendnetwork", "facts": [
+    {"kind": "refund", "body": "开通 72 小时内可申请，流量不能超过 15 GB，IP 不能因自己使用被封锁。扣除支付手续费，每个账号限一次。", "source": "https://billing.highendnetwork.com/announcements/1/Terms-of-Service.html", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "spartan", "facts": [
+    {"kind": "refund", "body": "新用户的首个订单，付款后 48 小时内可申请，扣除支付手续费。", "source": "https://spartanhost.org/tos", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "PayPal、信用卡和借记卡、支付宝、比特币等加密货币、银行转账（美国和欧洲）", "source": "https://spartanhost.org/faq", "checked_on": "2026-12-21"},
+    {"kind": "test", "body": "Looking Glass（西雅图）", "source": "http://lg.sea.spartanhost.net/", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "zorocloud", "facts": [
+    {"kind": "refund", "body": "原生 IP 和 ISP 云服务器开通后 24 小时内可申请，流量不超过 30 GB，原路退回扣 5%。家宽类不退。USDT 付款不能原路退回。", "source": "https://my.zorocloud.com/legal/terms-of-services", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "涉及费用的重大变更会在生效前通知，已生效的订单按下单时约定执行。", "source": "https://my.zorocloud.com/legal/terms-of-services", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "lamhosting", "facts": [
+    {"kind": "refund", "body": "72 小时内可退剩余价值，流量用量在 3% 以内，IP 正常。扣 5% 手续费和 5 元。部分产品不支持。", "source": "https://lamhosting.com/index.php/announcements/2/Lamhosting-%E4%BD%BF%E7%94%A8%E6%9D%A1%E4%BE%8B.html", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "cstonecloud", "facts": [
+    {"kind": "refund", "body": "24 小时内可退，原路退回扣 10% 手续费，退到余额不扣。续费后，或因自身原因 IP 被封锁的不退。", "source": "https://www.cstonecloud.com/index.php?rp=/announcements/1/TOSandAUP.html", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "到期前 5 天出账单，不会自动扣余额续费。", "source": "https://www.cstonecloud.com/index.php?rp=/announcements/1/TOSandAUP.html", "checked_on": "2026-12-21"},
+    {"kind": "payment", "body": "微信支付、支付宝、USDT、电汇", "source": "https://www.cstonecloud.com/index.php?rp=/announcements/1/TOSandAUP.html", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "ciallonetworks", "facts": [
+    {"kind": "refund", "body": "流量用量不超过 5%、IP 无异常时可退剩余价值。月付每天折旧 10%，年付每天折旧 5%。闪购套餐不退。", "source": "https://ciallonet.works/tos.html", "checked_on": "2026-12-21"}
+  ]},
+  {"slug": "lisahost", "facts": [
+    {"kind": "refund", "body": "首页写“48 小时不满意无条件退款”，没有找到更详细的条款。", "source": "https://lisahost.com/", "checked_on": "2026-12-21"}
+  ]}
+]
