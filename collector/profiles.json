@@ -68,7 +68,7 @@
     {"kind": "refund", "body": "新用户的首个订单，付款后 48 小时内可申请，扣除支付手续费。", "source": "https://spartanhost.org/tos", "checked_on": "2026-12-21"},
     {"kind": "payment", "body": "PayPal、信用卡和借记卡、支付宝、比特币等加密货币、银行转账（美国和欧洲）", "source": "https://spartanhost.org/faq", "checked_on": "2026-12-21"},
     {"kind": "test", "body": "Looking Glass（西雅图）", "source": "http://lg.sea.spartanhost.net/", "checked_on": "2026-12-21"},
-    {"kind": "renewal", "body": "逾期 2 天未付款会暂停服务。没有提交取消申请的，会继续产生续费账单。", "source": "https://spartanhost.org/faq", "checked_on": "2026-12-21"},
+    {"kind": "renewal", "body": "逾期 2 天未付款会暂停全部服务。赶不上付款的，到期前联系商家可以申请延期。", "source": "https://spartanhost.org/faq", "checked_on": "2026-12-21"},
     {"kind": "founded", "body": "2013 年 5 月 1 日", "source": "https://spartanhost.org/faq", "checked_on": "2026-12-21"}
   ]},
   {"slug": "zorocloud", "facts": [

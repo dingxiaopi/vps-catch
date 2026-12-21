@@ -146,3 +146,26 @@ export const suspects = async (db: D1Database) =>
     FROM plans pl JOIN deals d ON d.id = pl.deal_id JOIN providers v ON v.id = d.provider_id
     WHERE d.status = 'published' AND pl.replaced_by IS NULL AND (pl.pending_cents IS NOT NULL OR (pl.missed > 0 AND pl.stock = 'unknown')) ORDER BY pl.pending_cents IS NULL, pl.id LIMIT 100`)
     .all<{ id: number; name: string | null; price_cents: number; pending_cents: number | null; currency: Currency; cycle: Cycle; missed: number; deal_id: number; title: string; provider_name: string }>()).results;
+
+/** job 是出问题的任务编号，名称由页面去查 */
+export type Issue = { text: string; url: string; job?: string };
+/** 后台首页的“需要处理”。只列站长能动手解决的，没有就返回空数组 */
+export async function attention(db: D1Database, rows: Health[]): Promise<Issue[]> {
+  const [last, jobs] = await db.batch([
+    db.prepare('SELECT (SELECT max(at) FROM crawls) AS crawl, (SELECT max(updated_at) FROM fx) AS fx, unixepoch() AS now'),
+    // 每种任务只看最近一次，后来跑成功了就不再提
+    db.prepare("SELECT job, message FROM runs WHERE id IN (SELECT max(id) FROM runs WHERE at > unixepoch() - 7 * 86400 GROUP BY job) AND ok = 0"),
+  ]);
+  const { crawl, fx, now } = last!.results[0] as { crawl: number | null; fx: number | null; now: number };
+  const out: Issue[] = [];
+  const hours = (at: number) => Math.floor((now - at) / 3600);
+  // 定时抓取每 6 小时一轮，GitHub 偶尔会晚几个小时，连着缺两轮才提醒
+  if (crawl && now - crawl > 13 * 3600) out.push({ text: `已经 ${hours(crawl)} 小时没有抓取商家官网，检查定时任务是否还在运行。`, url: '/admin/health' });
+  const broken = rows.filter((r) => r.fails >= 2);
+  if (broken.length) out.push({ text: `${broken.length} 家连续抓取失败：${broken.slice(0, 5).map((r) => `${r.name}（${r.fails} 次）`).join('、')}${broken.length > 5 ? ' 等' : ''}。`, url: '/admin/health' });
+  const pending = rows.reduce((n, r) => n + r.pending, 0);
+  if (pending) out.push({ text: `${pending} 档价格突变，等待下一次抓取确认，也可以到官网核对。`, url: '/admin/health' });
+  if (fx && now - fx > 3 * 86400) out.push({ text: `汇率已经 ${Math.floor(hours(fx) / 24)} 天没有更新，折合价会不准。`, url: '/admin' });
+  for (const r of jobs!.results as { job: string; message: string }[]) out.push({ job: r.job, text: r.message, url: '/admin' });
+  return out;
+}

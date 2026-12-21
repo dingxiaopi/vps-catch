@@ -1,5 +1,5 @@
 import type { Child } from 'hono/jsx';
-import type { Deal, Fact, Health, InboxItem, Plan, Provider, suspects as loadSuspects } from '../db';
+import type { Deal, Fact, Health, InboxItem, Issue, Plan, Provider, suspects as loadSuspects } from '../db';
 import { JOBS, type JobName } from '../jobs';
 import { CURRENCIES, CYCLES, FACTS, REGIONS, RENEWALS, ROUTES, STOCKS, type FactKind } from '../lib/dict';
 import type { Extracted, ExtractedPlan } from '../lib/extract';
@@ -27,10 +27,13 @@ export const Login = ({ error }: { error?: string }) => (
 );
 
 type Run = { job: string; ok: number; message: string; at: number };
-export const Dashboard = ({ stats, runs, top, notice }: { stats: Record<string, number>; runs: Run[]; top: { title: string; slug: string; n: number }[]; notice?: string }) => (
+export const Dashboard = ({ issues, stats, runs, top, notice }: { issues: Issue[]; stats: Record<string, number>; runs: Run[]; top: { title: string; slug: string; n: number }[]; notice?: string }) => (
   <main id="main" class="page">
     <h1>概览</h1>
     {notice && <p class="notice ok" role="status">{notice}</p>}
+    {issues.length > 0 && <section class="panel"><h2>需要处理 <i>{issues.length} 项</i></h2>
+      <ul>{issues.map((x) => <li>{x.job && `${JOBS[x.job as JobName]?.label ?? x.job}失败：`}{x.text}{x.url !== '/admin' && <> <a href={x.url}>查看</a></>}</li>)}</ul>
+    </section>}
     <div class="stats">
       <a class="card" href="/admin/inbox"><span><b>{stats.inbox}</b>待审核</span></a>
       <a class="card" href="/admin/deals"><span><b>{stats.published}</b>已发布</span></a>

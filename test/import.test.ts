@@ -16,7 +16,7 @@ function fakeD1() {
   type Stmt = { sql: string; args: unknown[] };
   const exec = ({ sql, args }: Stmt) => {
     const s = db.prepare(sql);
-    if (/^\s*select|RETURNING id/i.test(sql)) return { results: s.all(...(args as never[])), meta: { changes: 0 } };
+    if (/^\s*(select|with)|RETURNING id/i.test(sql)) return { results: s.all(...(args as never[])), meta: { changes: 0 } };
     return { results: [], meta: { changes: Number(s.run(...(args as never[])).changes) } };
   };
   const stmt = (sql: string, args: unknown[] = []) => ({
@@ -314,6 +314,30 @@ it('随代码保存的商家资料格式正确，每条都有官网出处', () =
   const profiles = parseProfiles(JSON.parse(readFileSync('collector/profiles.json', 'utf8')));
   expect(new Set(profiles.map((p) => p.slug)).size).toBe(profiles.length);
   for (const p of profiles) expect(new Set(p.facts.map((f) => f.kind)).size).toBe(p.facts.length);
+});
+
+it('后台首页列出连续失败的商家、停掉的抓取和还没恢复的任务', async () => {
+  const { db, d1 } = fakeD1();
+  await importBatch(d1, batch([plan('a')]));
+  const env = { DB: d1, SITE_NAME: 'test', AI_MODEL: 'test', ADMIN_PASSWORD: 'test' } as never;
+  const issues = async () => {
+    const res = await worker.fetch(new Request('http://localhost/admin', { headers: { Cookie: 'session=' + await createSession('test', now()) } }), env, {} as ExecutionContext);
+    return /需要处理.*?<ul>(.*?)<\/ul>/s.exec(await res.text())?.[1]!.match(/<li>/g)?.length ?? 0;
+  };
+  const crawl = (ok: number, hours: number) => db.exec(`INSERT INTO crawls (at, provider, ok, complete) VALUES (unixepoch() - ${hours * 3600}, 'shop', ${ok}, ${ok})`);
+  expect(await issues()).toBe(0);
+  crawl(1, 8); crawl(0, 2);
+  expect(await issues()).toBe(0);
+  crawl(0, 1);
+  expect(await issues()).toBe(1);
+  crawl(1, 0);
+  expect(await issues()).toBe(0);
+  db.exec('UPDATE crawls SET at = at - 20 * 3600');
+  expect(await issues()).toBe(1);
+  db.exec("INSERT INTO runs (job, ok, message) VALUES ('fx', 0, 'HTTP 500')");
+  expect(await issues()).toBe(2);
+  db.exec("INSERT INTO runs (job, ok, message) VALUES ('fx', 1, '更新 7 种货币')");
+  expect(await issues()).toBe(1);
 });
 
 describe('打包好的全站数据', () => {

@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { csrf } from 'hono/csrf';
-import { allDeals, getDeal, health, providerFacts, providers, suspects, touch, type InboxItem, type Provider } from './db';
+import { allDeals, attention, getDeal, health, providerFacts, providers, suspects, touch, type InboxItem, type Provider } from './db';
 import type { AppEnv, Env } from './env';
 import { JOBS, runJob } from './jobs';
 import { SESSION_SECONDS, createSession, passwordMatches, sessionValid } from './lib/auth';
@@ -153,7 +153,8 @@ admin.get('/', async (c) => {
     db.prepare('SELECT job, ok, message, at FROM runs ORDER BY id DESC LIMIT 12'),
     db.prepare('SELECT d.title, d.slug, sum(c.n) AS n FROM clicks c JOIN deals d ON d.id=c.deal_id WHERE c.day >= ? GROUP BY d.id ORDER BY n DESC LIMIT 10').bind(since),
   ]);
-  return page(c, '概览', <Dashboard stats={stats!.results[0] as never} runs={runs!.results as never} top={top!.results as never} notice={notice(c)} />);
+  const issues = await attention(db, await health(db, STALE_AFTER));
+  return page(c, '概览', <Dashboard issues={issues} stats={stats!.results[0] as never} runs={runs!.results as never} top={top!.results as never} notice={notice(c)} />);
 });
 admin.post('/jobs/:job', async (c) => {
   const job = c.req.param('job');
