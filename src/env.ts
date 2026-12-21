@@ -2,6 +2,7 @@ export type Env = {
   DB: D1Database;
   AI?: Ai;
   SITE_NAME: string;
+  DEMO_MODE?: string;
   AI_MODEL: string;
   ADMIN_PASSWORD?: string;
   /** 抓取程序导入数据用的密钥 */

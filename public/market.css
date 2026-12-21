@@ -22,6 +22,9 @@
 .ico { flex: none; display: block; }
 
 /* 顶栏 */
+.demo-bar { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: center; background: var(--tint); border-bottom: 1px solid var(--line); padding: 7px 8px; font-size: 12px; }
+.demo-bar strong { background: var(--tag); color: var(--tag-text); padding: 1px 5px; border-radius: 3px; }
+.demo-bar a { text-decoration: underline; text-underline-offset: 2px; }
 .store .top { background: var(--bg); }
 .store .brand { gap: 6px; font-weight: 800; letter-spacing: -0.4px; font-size: 19px; }
 .store .brand img { width: 31px; height: 31px; }

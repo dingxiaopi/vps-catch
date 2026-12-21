@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vps-catch-demo",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "vps-catch-demo",
+    "database_id": "REPLACE_WITH_DEMO_DATABASE_ID",
+    "migrations_dir": "migrations"
+  }],
+  "vars": { "SITE_NAME": "VPS 捡漏", "DEMO_MODE": "1" },
+  "triggers": { "crons": ["25 */12 * * *"] }
+}

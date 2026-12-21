@@ -9,6 +9,13 @@
   A self-hosted VPS price and stock tracker built with Cloudflare Workers and D1.
 </p>
 
+<p align="center">
+  <a href="https://vps-catch-demo.pet-img-lab.workers.dev/"><strong>在线体验</strong></a> ·
+  <a href="https://vps-catch-demo.pet-img-lab.workers.dev/deals/demo-la">查看价格走势</a> ·
+  <a href="https://github.com/dingxiaopi/vps-catch/releases">版本发布</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
+
 ![VPS Catch 卡片视图，使用虚构的商家和报价](docs/preview.png)
 
 - **选机器**　按地区、线路和硬件筛选，最多并排比较 4 档。试试搜索「日本或者香港 2 核 2G 每月 30 元」。
@@ -17,6 +24,8 @@
 - **自己运营**　用后台维护套餐，也可按需启用商家采集、论坛线索和数据健康检查。
 
 ## 快速体验
+
+[在线演示](https://vps-catch-demo.pet-img-lab.workers.dev/) 无需登录。报价、历史和库存均为虚构数据。演示站关闭了后台、数据导入和购买跳转，每 12 小时更新一次示例日期。
 
 准备 Git、Node.js 24 或更高版本和 npm。已有源码可以跳过前两步。
 
@@ -57,6 +66,21 @@ npx wrangler secret put IMPORT_TOKEN    # 自动抓取导入用的密钥
 
 然后在 Cloudflare 控制台给这个 Worker 绑定自己的域名（`workers.dev` 在国内基本打不开）。
 加了 `database_id` 后本地会换一个新库，需要重新运行 `npm run db:local`。
+
+### 单独部署演示站
+
+如需复现在线演示，请在全新克隆的项目中运行 `npm ci` 并登录 Wrangler。使用独立的 D1 数据库，避免与正式站共用。以下步骤只适用于演示环境，部署正式站请使用上方的配置。
+
+```sh
+cp -n wrangler.demo.example.jsonc wrangler.demo.jsonc
+npx wrangler d1 create vps-catch-demo --config wrangler.demo.jsonc --no-update-config
+# 把新建库的 database_id 填入 wrangler.demo.jsonc
+npx wrangler d1 migrations apply DB --config wrangler.demo.jsonc --remote
+npx wrangler d1 execute DB --config wrangler.demo.jsonc --remote --file scripts/demo.sql
+npx wrangler deploy --config wrangler.demo.jsonc
+```
+
+保持 `DEMO_MODE` 为 `"1"`。定时任务仅平移示例日期，不执行商家核验、论坛采集或 AI 任务。无需配置后台密码、导入密钥或采集工作流。
 
 ## 自动抓取
 

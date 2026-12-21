@@ -1,3 +1,4 @@
+import { refreshDemo } from '../src/demo';
 import { createSession } from '../src/lib/auth';
 import worker from '../src/index';
 import { watchFeed, watched } from '../src/lib/watch';
@@ -361,5 +362,36 @@ describe('打包好的全站数据', () => {
     const q = new URLSearchParams([['q', 'region=japan'], ['q', 'region=hongkong']]);
     const res = await worker.fetch(new Request('http://localhost/api/watch?' + q), { DB: d1, SITE_NAME: 'test', AI_MODEL: 'test' } as never, {} as ExecutionContext);
     expect((await res.json<{ count: number }[]>()).map((r) => r.count)).toEqual([0, 2]);
+  });
+});
+
+describe('演示站', () => {
+  it('标注虚构报价并关闭后台、导入和购买跳转', async () => {
+    const { db, d1 } = fakeD1();
+    db.exec(readFileSync('scripts/demo.sql', 'utf8'));
+    const env = { DB: d1, DEMO_MODE: '1', SITE_NAME: 'VPS 捡漏', AI_MODEL: 'test', ADMIN_PASSWORD: 'test', IMPORT_TOKEN: 'test' };
+    const request = (path: string, method = 'GET') =>
+      worker.fetch(new Request('http://localhost' + path, { method }), env, {} as ExecutionContext);
+    const home = await request('/');
+    expect(home.headers.get('X-Robots-Tag')).toBe('noindex');
+    expect(await home.text()).toContain('报价和库存均为虚构');
+    expect((await request('/admin/login')).status).toBe(404);
+    expect((await request('/api/import', 'POST')).status).toBe(404);
+    expect((await request('/go/1')).status).toBe(404);
+  });
+  it('跨日刷新不重复添加历史记录，也不改变计划编号或真实数据', async () => {
+    const { db, d1 } = fakeD1();
+    await importBatch(d1, batch([plan('live')]));
+    db.exec(readFileSync('scripts/demo.sql', 'utf8'));
+    const rows = () => db.prepare('SELECT id,price_cents FROM quotes ORDER BY id').all();
+    const before = rows();
+    const original = db.prepare("SELECT checked_at FROM plans WHERE ext_id='live'").all();
+    const at = now() + 3 * 86400;
+    await refreshDemo(d1, at);
+    await refreshDemo(d1, at);
+    expect(rows()).toEqual(before);
+    expect(db.prepare("SELECT checked_at FROM plans WHERE ext_id='live'").all()).toEqual(original);
+    expect(db.prepare('SELECT DISTINCT at FROM events').all()).toEqual([{ at }]);
+    expect(db.prepare("SELECT min(at) AS first FROM quotes JOIN plans ON plan_id=plans.id WHERE plans.name='Demo'").all()).toEqual([{ first: at - 6 * 86400 }]);
   });
 });

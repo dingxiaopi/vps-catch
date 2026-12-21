@@ -2,7 +2,7 @@ import type { Child } from 'hono/jsx';
 import { beijingTime } from '../lib/format';
 import { Icon } from './parts';
 
-type Props = { site: string; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; children?: Child };
+type Props = { site: string; demo?: boolean; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; children?: Child };
 const NAV = [['/', '套餐比价'], ['/changes', '动态'], ['/rank', '榜单'], ['/tools', '估价'], ['/providers', '商家'], ['/guide', '指南']] as const;
 const ADMIN_NAV = [['/admin', '概览'], ['/admin/inbox', '待审核'], ['/admin/deals', '优惠'], ['/admin/providers', '商家'], ['/admin/health', '数据健康']] as const;
 
@@ -38,6 +38,7 @@ export function Layout(p: Props) {
       </head>
       <body class={p.admin?undefined:"store"}>
         <a class="skip" href="#main">跳到主要内容</a>
+        {p.demo && <div class="demo-bar"><strong>演示站</strong>报价和库存均为虚构，仅供体验<a href="https://github.com/dingxiaopi/vps-catch">GitHub ↗</a></div>}
         <header class="top"><div class="top-in">
           <a class="brand" href={p.admin ? '/admin' : '/'}><img src="/favicon.svg" alt="" width="28" height="28" />{p.site}{p.admin && <small>后台</small>}</a>
           <nav aria-label="主导航">{nav.map(([h, t]) => <a href={h} aria-current={active(h) ? 'page' : undefined}>{t}</a>)}</nav>
@@ -55,7 +56,7 @@ export function Layout(p: Props) {
           <><FollowDialog /><div id="toast" role="status" hidden></div>
           <div id="tray" role="region" aria-label="对比单" hidden><span>已选 <b>0</b> 档，最多比 4 档</span><button type="button" class="btn small ghost" id="tray-clear">清空</button><a class="btn small" href="/compare">开始对比</a></div>
           <footer>
-            <p>部分链接含推广返佣，不增加你的购买成本。价格、库存和续费规则以商家结账页为准。</p>
+            <p>{p.demo ? '演示数据定时重置，收藏和关注只保存在当前浏览器。' : '部分链接含推广返佣，不增加你的购买成本。价格、库存和续费规则以商家结账页为准。'}</p>
           </footer></>
         )}
       </body>

@@ -1,5 +1,6 @@
 node_modules/
 .wrangler/
+/wrangler.demo.jsonc
 .collector/
 .dev.vars*
 !.dev.vars.example

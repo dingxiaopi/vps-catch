@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { admin } from './admin';
+import { refreshDemo } from './demo';
 import { getDeal, isLive, loadSnapshot, logRun, planEvents, providerFacts, providers, quoteHistory, recentChanges, type Deal, type Plan, type Snapshot } from './db';
 import type { AppEnv, Env } from './env';
 import { importBatch, parseBatch, parseProfiles, parseReports, saveProfiles, saveReports } from './import';
@@ -27,6 +28,15 @@ app.use(secureHeaders({
   contentSecurityPolicy: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], frameAncestors: ["'none'"], formAction: ["'self'"] },
   referrerPolicy: 'strict-origin-when-cross-origin',
 }));
+app.use(async (c, next) => {
+  if (c.env.DEMO_MODE !== '1') return next();
+  c.header('X-Robots-Tag', 'noindex');
+  if (!['GET', 'HEAD'].includes(c.req.method) || /^\/(admin|go)(\/|$)/.test(c.req.path)) {
+    return c.text('演示站未开放此功能', 404);
+  }
+  if (c.req.path === '/robots.txt') return c.text('User-agent: *\nDisallow: /\n');
+  return next();
+});
 app.route('/admin', admin);
 
 const isLocal = (c: C) => ['localhost', '127.0.0.1'].includes(new URL(c.req.url).hostname);
@@ -68,7 +78,7 @@ app.use(async (c, next) => {
 
 const render = (c: C, meta: { title?: string; description?: string; noindex?: boolean; data?: object; view?: string; unit?: string }, body: unknown, status: 200 | 404 | 500 = 200) => {
   const { origin, pathname } = new URL(c.req.url);
-  return c.html(`<!DOCTYPE html>${<Layout site={c.env.SITE_NAME} path={pathname} canonical={status === 200 && !meta.noindex ? origin + pathname : undefined} noindex={status !== 200} offline={c.get('offline')} {...meta}>{body as never}</Layout>}`, status);
+  return c.html(`<!DOCTYPE html>${<Layout demo={c.env.DEMO_MODE === '1'} site={c.env.SITE_NAME} path={pathname} canonical={status === 200 && !meta.noindex ? origin + pathname : undefined} noindex={status !== 200} offline={c.get('offline')} {...meta}>{body as never}</Layout>}`, status);
 };
 const none = parseFilters({});
 /** 给搜索引擎看的价格信息。只写近 7 天核验过、确认有货的档位，没有就不写 */
@@ -261,6 +271,7 @@ const SCHEDULE: Record<string, JobName[]> = {
 export default {
   fetch: app.fetch,
   async scheduled(event, env) {
+    if (env.DEMO_MODE === '1') return refreshDemo(env.DB, now() - 300);
     for (const job of SCHEDULE[event.cron] ?? []) await runJob(env, job);
   },
 } satisfies ExportedHandler<Env>;
