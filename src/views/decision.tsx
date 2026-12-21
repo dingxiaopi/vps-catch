@@ -23,6 +23,7 @@ export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
       const total = totalCny(d, p, 2, rates);
       return total == null ? '续费金额未知' : '¥' + total.toFixed(2) + (p.cycle === 'triennial' ? '（需付三年）' : '');
     }),
+    一次性设置费: items.map(({ p }) => (p.setup_cents ? money(p.setup_cents, p.currency) : null)),
     '核心 / 内存': items.map(({ p }) => cpuRam(p)),
     硬盘: items.map(({ p }) => disk(p)),
     月流量: items.map(({ p }) => traffic(p.traffic_gb)),

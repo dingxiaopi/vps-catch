@@ -53,7 +53,7 @@ async function saveDeal(env: Env, f: Form, dealId: number | null): Promise<{ id:
   const [ids, names, prices, currencies, cycles, cpus, rams, disks, types, traffics, ports, stocks, urls, texts, buyUrls] =
     ['plan_id', 'plan_name', 'price', 'currency', 'cycle', 'cpu', 'ram_mb', 'disk_gb', 'disk_type', 'traffic_gb', 'port_mbps', 'stock', 'check_url', 'check_text', 'plan_url'].map(col) as string[][];
   if (prices!.length === 0) return { error: '至少保留一档规格。' };
-  const renewals = col('renewal_price'), sources = col('renewal_source'), dates = col('renewal_date');
+  const setups = col('setup_price'), renewals = col('renewal_price'), sources = col('renewal_source'), dates = col('renewal_date');
   const rows = [];
   for (let i = 0; i < prices!.length; i++) {
     const cents = Math.round(Number(prices![i]) * 100);
@@ -64,12 +64,15 @@ async function saveDeal(env: Env, f: Form, dealId: number | null): Promise<{ id:
     if (buyUrl && !httpUrl(buyUrl)) return { error: `第 ${i + 1} 档的购买链接格式不对。` };
     if (status === 'published' && !buyUrl && !links.url && !links.aff_url) return { error: `第 ${i + 1} 档没有商家链接。请填官网购买链接、返佣链接，或这一档自己的购买链接。` };
     const renewalCents = Math.round(Number(renewals[i]) * 100);
+    const setup = Math.round(Number(setups[i]) * 100);
+    if (setups[i] && !(Number.isSafeInteger(setup) && setup >= 0)) return { error: `第 ${i + 1} 档的设置费不对。` };
     const source = httpUrl(sources[i]), date = dates[i];
     const setRenewal = !!(renewals[i] || sources[i] || date);
     if (setRenewal && (!source || !date || !/^\d{4}-\d\d-\d\d$/.test(date) || date > beijingDay()
       || !Number.isSafeInteger(renewalCents) || renewalCents <= 0)) return { error: `第 ${i+1} 档请填写有效的续费金额、来源网址和核验日期，或同时留空。` };
     rows.push({
       id: Number(ids![i]) || null,
+      setup: setup || null,
       values: [i, names![i] || null, numOrNull(cpus![i]), numOrNull(rams![i]), numOrNull(disks![i]), types![i] || null,
         numOrNull(traffics![i]), numOrNull(ports![i]), cents, currency, cycle, stock, httpUrl(checkUrl), texts![i] || null, httpUrl(buyUrl), setRenewal ? renewalCents : null, source, date || null],
     });
@@ -109,9 +112,9 @@ async function saveDeal(env: Env, f: Form, dealId: number | null): Promise<{ id:
           check_error = CASE WHEN check_url IS ?13 AND check_text IS ?14 AND ?19 IS NULL THEN check_error ELSE NULL END,
           stock_count = CASE WHEN stock=?12 AND ?19 IS NULL THEN stock_count ELSE NULL END,
           price_cents=?9, currency=?10, cycle=?11, stock=?12, check_url=?13, check_text=?14, url=?15,
-          renewal_cents=?16, renewal_source=?17, renewal_date=?18 WHERE id=?20`).bind(...r.values, verified, r.id)
-      : db.prepare(`INSERT INTO plans (sort, name, cpu, ram_mb, disk_gb, disk_type, traffic_gb, port_mbps, price_cents, currency, cycle, stock, check_url, check_text, url, renewal_cents, renewal_source, renewal_date, checked_at, deal_id)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...r.values, verified, dealId)),
+          renewal_cents=?16, renewal_source=?17, renewal_date=?18, setup_cents=?21 WHERE id=?20`).bind(...r.values, verified, r.id, r.setup)
+      : db.prepare(`INSERT INTO plans (sort, name, cpu, ram_mb, disk_gb, disk_type, traffic_gb, port_mbps, price_cents, currency, cycle, stock, check_url, check_text, url, renewal_cents, renewal_source, renewal_date, checked_at, deal_id, setup_cents)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...r.values, verified, dealId, r.setup)),
     touch(db),
   ]);
   return { id: dealId };

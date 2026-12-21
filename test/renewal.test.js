@@ -11,6 +11,9 @@ it('把迁移与重叠费用计入第一年，按分比较最低净节省', () =
   expect(run([entry], { target: 205.01 }).rows).toHaveLength(0);
   expect(run([entry], { fee: 225, target: 0 }).rows).toHaveLength(0);
 });
+it('一次性设置费计入第一年，不影响年均成本', () => {
+  expect(run([{ ...entry, setup: 30 }]).rows[0]).toMatchObject({ saving: 17500, setup: 3000, runRate: 36500 });
+});
 it('按首购加后续周期核算，跳过已知涨价却缺少续费金额的档位', () => {
   const monthly = { ...entry, months: 1, first: 10 };
   expect(run([monthly]).rows[0]).toMatchObject({ estimated: true, runRate: 12000 });

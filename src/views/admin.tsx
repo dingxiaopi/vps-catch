@@ -106,6 +106,7 @@ const PlanRow = ({ p }: { p?: Plan }) => (
       <Text label="价格 *" name="price[]" type="number" step="0.01" required value={p ? p.price_cents / 100 : ''} />
       <Select label="货币" name="currency[]" value={p?.currency ?? 'USD'} options={Object.keys(CURRENCIES).map((c) => [c, c])} />
       <Select label="付款周期" name="cycle[]" value={p?.cycle ?? 'yearly'} options={Object.entries(CYCLES).map(([k, v]) => [k, `每${v.label}`])} />
+      <Text label="一次性设置费（同币种）" name="setup_price[]" type="number" step="0.01" value={p?.setup_cents ? p.setup_cents / 100 : ''} />
       <Text label="CPU 核数" name="cpu[]" type="number" step="0.1" value={p?.cpu} />
       <Text label="内存 MB" name="ram_mb[]" type="number" value={p?.ram_mb} />
       <Text label="硬盘 GB" name="disk_gb[]" type="number" value={p?.disk_gb} />

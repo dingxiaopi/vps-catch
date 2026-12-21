@@ -541,6 +541,7 @@
             money(result.runRate / 100) +
             ' ＋ 搬迁 ' +
             money(settings.fee) +
+            (result.setup ? ' ＋ 设置费 ' + money(result.setup / 100) : '') +
             ' ＋ 重叠租金 ' +
             money(result.duplicate / 100) +
             ' ＝ ' +

@@ -7,6 +7,8 @@ export type Plan = {
   disk_gb: number | null; disk_type: string | null; traffic_gb: number | null; port_mbps: number | null;
   price_cents: number; currency: Currency; cycle: Cycle; stock: Stock; stock_count?: number | null; checked_at: number | null;
   check_url: string | null; check_text: string | null; tried_at: number | null; check_error: string | null; url: string | null; ext_id: string | null;
+  /** 首次购买另收一次的设置费，和价格同币种。空表示没写明 */
+  setup_cents?: number | null;
   renewal_cents?: number | null; renewal_date?: string | null; renewal_source?: string | null;
   /** 连续几次完整抓取没看到；第一次看到的时间；突变后等待确认的新价；被哪一档取代 */
   missed?: number; first_seen?: number | null; pending_cents?: number | null; replaced_by?: number | null;
@@ -66,7 +68,7 @@ export async function liveDeals(db: D1Database): Promise<{ deals: Deal[]; rates:
 /** 前台要用的内容有变动时调用，下次访问会重新打包 */
 export const touch = (db: D1Database) => db.prepare('UPDATE snapshot SET version = version + 1');
 /** 打包内容的格式。改了 Deal 或 Plan 的字段就加一，免得部署后读到旧格式 */
-const FORMAT = 1;
+const FORMAT = 2;
 /** D1 单行上限 2 MB，留一点余量。超过就不存，每次现查 */
 const MAX_BODY = 1_900_000;
 export type Snapshot = Awaited<ReturnType<typeof liveDeals>> & { key: string };

@@ -4,9 +4,10 @@ import type { Currency, Route } from '../src/lib/dict.ts';
  * 逐家核对过的商家设置。
  * currency：官网只写“$”“¥”时到底是哪种货币。没登记的一律跳过，不猜。
  * pages：官网的分类页（网址最后一段，或 gid）对应的中文名，同一分类的套餐归成一款。
+ * setup：分类页写明的一次性设置费，和套餐同币种，单位是分。
  * title：整家只有一款时的标题。 skip：不是套餐的条目。
  */
-export type Vendor = { currency?: Currency; pages?: Record<string, string>; title?: string; skip?: RegExp };
+export type Vendor = { currency?: Currency; pages?: Record<string, string>; title?: string; skip?: RegExp; setup?: Record<string, number> };
 export const VENDORS: Record<string, Vendor> = {
   racknerd: { currency: 'USD', title: '多机房可选 KVM VPS' },
   dedirock: { currency: 'USD', title: '年付特价 VPS' },
@@ -39,7 +40,8 @@ export const VENDORS: Record<string, Vendor> = {
   ciallonetworks: { currency: 'CNY', pages: { frankfurt: '法兰克福', phoenix: '凤凰城', hongkong: '标准版', 'hong-kong-performance': '性能版' } },
   zorocloud: { currency: 'CNY' },
   cstonecloud: { currency: 'CNY' },
-  nosla: { pages: { 54: '洛杉矶 标准优化', 55: '法兰克福 精品优化', 56: '圣何塞 精品优化', 32: '东京 精品优化' } },
+  // 设置费只在首次购买时收，续费不收（2026-12-21 核对四个分类页）
+  nosla: { setup: { 54: 1000, 55: 2000, 56: 2000, 32: 3000 }, pages: { 54: '洛杉矶 标准优化', 55: '法兰克福 精品优化', 56: '圣何塞 精品优化', 32: '东京 精品优化' } },
   akko: { currency: 'CNY', skip: /\bold$/, pages: { 27: '伦敦 CN2', 7: '法兰克福 CN2', 17: '圣何塞 CN2' } },
 };
 /**

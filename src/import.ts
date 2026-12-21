@@ -29,6 +29,7 @@ export function parseBatch(raw: unknown): Batch {
     currency: need(isKey(CURRENCIES, p.currency) && p.currency, '货币'), cycle: need(isKey(CYCLES, p.cycle) && p.cycle, '付款周期'),
     stock_count: Number.isSafeInteger(p.stock_count) && p.stock_count!>=0?p.stock_count:null,
     stock: need(isKey(STOCKS, p.stock) && p.stock, '库存'), checked_at: Math.min(need(num(p.checked_at), '核验时间'), now()), url: need(httpUrl(p.url), '购买链接'),
+    setup_cents: Number.isSafeInteger(p.setup_cents) && p.setup_cents! > 0 ? p.setup_cents : null,
   }));
   return { provider: { slug, name: need(text(b.provider.name, 60), '商家名称'), website: need(httpUrl(b.provider.website), '商家官网') }, complete: b.complete === true, deals, plans };
 }
@@ -102,13 +103,13 @@ export async function importBatch(db: D1Database, b: Batch): Promise<string> {
         AND p.disk_type IS (v ->> 'disk_type') AND p.traffic_gb IS (v ->> 'traffic_gb') AND p.port_mbps IS (v ->> 'port_mbps')
         AND p.currency = v ->> 'currency' AND p.cycle = v ->> 'cycle'
         AND (p.price_cents <> v ->> 'price_cents' OR (p.stock = 'out_of_stock' AND p.missed = 0 AND v ->> 'stock' = 'in_stock'))`).bind(plans));
-  add(db.prepare(`INSERT INTO plans (ext_id, deal_id, sort, name, cpu, ram_mb, disk_gb, disk_type, traffic_gb, port_mbps, price_cents, currency, cycle, stock, stock_count, checked_at, url, pending_cents, first_seen)
+  add(db.prepare(`INSERT INTO plans (ext_id, deal_id, sort, name, cpu, ram_mb, disk_gb, disk_type, traffic_gb, port_mbps, price_cents, currency, cycle, stock, stock_count, checked_at, url, setup_cents, pending_cents, first_seen)
       SELECT v ->> 'ext_id', (SELECT id FROM deals WHERE ext_id = v ->> 'deal'), v ->> 'sort', v ->> 'name', v ->> 'cpu', v ->> 'ram_mb', v ->> 'disk_gb', v ->> 'disk_type',
-        v ->> 'traffic_gb', v ->> 'port_mbps', v ->> 'price_cents', v ->> 'currency', v ->> 'cycle', v ->> 'stock', v ->> 'stock_count', v ->> 'checked_at', v ->> 'url', v ->> 'pending_cents', v ->> 'checked_at'
+        v ->> 'traffic_gb', v ->> 'port_mbps', v ->> 'price_cents', v ->> 'currency', v ->> 'cycle', v ->> 'stock', v ->> 'stock_count', v ->> 'checked_at', v ->> 'url', v ->> 'setup_cents', v ->> 'pending_cents', v ->> 'checked_at'
       FROM (SELECT value AS v FROM json_each(?1)) WHERE true
       ON CONFLICT (ext_id) DO UPDATE SET deal_id = excluded.deal_id, sort = excluded.sort, name = excluded.name, cpu = excluded.cpu, ram_mb = excluded.ram_mb,
         disk_gb = excluded.disk_gb, disk_type = excluded.disk_type, traffic_gb = excluded.traffic_gb, port_mbps = excluded.port_mbps, price_cents = excluded.price_cents,
-        currency = excluded.currency, cycle = excluded.cycle, stock = excluded.stock, stock_count=excluded.stock_count, checked_at = excluded.checked_at, url = excluded.url,
+        currency = excluded.currency, cycle = excluded.cycle, stock = excluded.stock, stock_count=excluded.stock_count, checked_at = excluded.checked_at, url = excluded.url, setup_cents = excluded.setup_cents,
         pending_cents = excluded.pending_cents, missed = 0, replaced_by = iif(plans.replaced_by = plans.id, plans.id, NULL)`).bind(plans));
   let gone = -1;
   if (trusted) {

@@ -11,12 +11,13 @@ export function compareRenewal(machine, offers, { fee, overlap, target, ram, cpu
     if (estimated && (verified || offer.increase)) continue;
     const runRate = cycles > 1 ? offer.first + (cycles - 1) * (offer.renewal ?? offer.first) : offer.first * cycles;
     const duplicate = cents((runRate * overlap) / 365);
-    const cost = cents(runRate) + duplicate + cents(fee);
+    const setup = cents(offer.setup ?? 0);
+    const cost = cents(runRate) + setup + duplicate + cents(fee);
     const saving = baseline - cost;
     if (saving <= 0 || saving < cents(target)) continue;
     const prior = candidates.get(offer.deal);
     if (!prior || prior.cost > cost || (prior.cost === cost && prior.estimated && !estimated)) {
-      candidates.set(offer.deal, { ...offer, estimated, saving, cost, duplicate, runRate: cents(runRate) });
+      candidates.set(offer.deal, { ...offer, estimated, saving, cost, setup, duplicate, runRate: cents(runRate) });
     }
   }
   return { baseline, rows: [...candidates.values()].sort((a, b) => a.cost - b.cost || a.first - b.first) };

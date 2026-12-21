@@ -119,7 +119,7 @@ app.get('/api/alternatives', async c=>{
     const renewal=p.renewal_cents ?? (d.renewal==='same'?p.price_cents:null);
     return {
       deal:d.id, id:p.id, slug:d.slug, title:d.provider_name+' · '+d.title, regions:d.regions,
-      months:12/CYCLES[p.cycle].perYear, first:toCny(p.price_cents,p.currency,rates),
+      months:12/CYCLES[p.cycle].perYear, first:toCny(p.price_cents,p.currency,rates), setup:toCny(p.setup_cents??0,p.currency,rates),
       payment:money(p.price_cents,p.currency)+'/'+CYCLES[p.cycle].label,
       renewal:renewal==null?null:toCny(renewal,p.currency,rates), increase:d.renewal==='higher',
       ram:p.ram_mb==null?null:p.ram_mb/1024, cpu:p.cpu, disk:p.disk_gb,
@@ -221,7 +221,8 @@ app.get('/go/:id{[0-9]+}', async (c) => {
   const deal = plan && (await getDeal(c.env.DB, 'id', plan.deal_id));
   const target = deal && isLive(deal) && buyTarget(deal, plan);
   if (!target) return c.notFound();
-  c.executionCtx.waitUntil(c.env.DB.prepare('INSERT INTO clicks VALUES (?, ?, ?, 1) ON CONFLICT (day, plan_id) DO UPDATE SET n = n + 1').bind(beijingDay(), deal.id, plan.id).run());
+  // 只记真人点的。浏览器在用户点击时会带这个标记，爬虫逐个打开跳转链接时没有
+  if (c.req.header('sec-fetch-user') === '?1') c.executionCtx.waitUntil(c.env.DB.prepare('INSERT INTO clicks VALUES (?, ?, ?, 1) ON CONFLICT (day, plan_id) DO UPDATE SET n = n + 1').bind(beijingDay(), deal.id, plan.id).run());
   c.header('X-Robots-Tag', 'noindex');
   c.header('Cache-Control', 'no-store');
   return c.redirect(target, 302);

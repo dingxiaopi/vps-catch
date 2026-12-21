@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Batch, CrawledPlan } from '../collector/convert';
 import { liveDeals, loadSnapshot, planEvents, quoteHistory, recentChanges, touch } from '../src/db';
 import { importBatch, parseBatch, parseProfiles } from '../src/import';
+import type { Plan } from '../src/db';
+import { totalCny } from '../src/lib/cost';
 
 /** 用 Node 自带的 SQLite 顶替 D1，跑真实的建表语句和 SQL */
 function fakeD1() {
@@ -314,6 +316,40 @@ it('随代码保存的商家资料格式正确，每条都有官网出处', () =
   const profiles = parseProfiles(JSON.parse(readFileSync('collector/profiles.json', 'utf8')));
   expect(new Set(profiles.map((p) => p.slug)).size).toBe(profiles.length);
   for (const p of profiles) expect(new Set(p.facts.map((f) => f.kind)).size).toBe(p.facts.length);
+});
+
+it('一次性设置费随抓取写入，算进两年总价，后台保存不丢', async () => {
+  const { db, d1 } = fakeD1();
+  await importBatch(d1, batch([plan('a', { currency: 'CNY', price_cents: 4000, setup_cents: 1000 }), plan('b', { setup_cents: -5 }), plan('c')]));
+  const row = (id: string) => db.prepare('SELECT * FROM plans WHERE ext_id = ?').all(id as never)[0] as Plan;
+  expect([row('a').setup_cents, row('b').setup_cents, row('c').setup_cents]).toEqual([1000, null, null]);
+  expect(totalCny({ renewal: 'same' }, row('a'), 2, { USD: 1, CNY: 7 })).toBeCloseTo(970);
+  const env = { DB: d1, SITE_NAME: 'test', AI_MODEL: 'test', ADMIN_PASSWORD: 'test' } as never;
+  const page = await (await worker.fetch(new Request('http://localhost/deals/shop-hk?plan=' + row('a').id), env, {} as ExecutionContext)).text();
+  expect(page).toContain('¥50，含一次性设置费 ¥10');
+  const save = async (price: string) => {
+    const form = new URLSearchParams({ title: '香港 VPS', provider_id: '1', action: 'published', url: 'https://shop.test/' });
+    for (const [k, v] of Object.entries({ plan_id: String(row('a').id), plan_name: 'a', price: '40', currency: 'CNY', cycle: 'monthly', stock: 'in_stock', setup_price: price })) form.append(k + '[]', v);
+    for (const k of ['cpu', 'ram_mb', 'disk_gb', 'disk_type', 'traffic_gb', 'port_mbps', 'check_url', 'check_text', 'plan_url', 'renewal_price', 'renewal_source', 'renewal_date']) form.append(k + '[]', '');
+    return worker.fetch(new Request('http://localhost/admin/deals/1', { method: 'POST', headers: { Origin: 'http://localhost', Cookie: 'session=' + await createSession('test', now()) }, body: form }), env, {} as ExecutionContext);
+  };
+  expect((await save('12.5')).status).toBe(303);
+  expect(row('a').setup_cents).toBe(1250);
+  expect((await save('-1')).status).toBe(400);
+  expect((await save('')).status).toBe(303);
+  expect(row('a').setup_cents).toBeNull();
+});
+it('只统计真人点击，爬虫打开跳转链接不算', async () => {
+  const { db, d1 } = fakeD1();
+  await importBatch(d1, batch([plan('a')]));
+  const jobs: Promise<unknown>[] = [];
+  const open = async (headers: Record<string, string>) => {
+    const res = await worker.fetch(new Request('http://localhost/go/1', { headers }), { DB: d1, SITE_NAME: 'test', AI_MODEL: 'test' } as never, { waitUntil: (p: Promise<unknown>) => jobs.push(p) } as never);
+    await Promise.all(jobs);
+    return [res.status, (db.prepare('SELECT coalesce(sum(n), 0) n FROM clicks').all()[0] as { n: number }).n];
+  };
+  expect(await open({})).toEqual([302, 0]);
+  expect(await open({ 'sec-fetch-user': '?1' })).toEqual([302, 1]);
 });
 
 it('后台首页列出连续失败的商家、停掉的抓取和还没恢复的任务', async () => {

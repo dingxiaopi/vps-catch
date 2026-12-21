@@ -10,7 +10,7 @@ export type Raw = {
 export type CrawledDeal = { ext_id: string; slug: string; title: string; regions: Region[]; location: string | null; routes: Route[]; source_url: string };
 export type CrawledPlan = {
   ext_id: string; deal: string; sort: number; name: string; cpu: number | null; ram_mb: number | null; disk_gb: number | null; disk_type: string | null;
-  traffic_gb: number | null; port_mbps: number | null; price_cents: number; currency: Currency; cycle: Cycle; stock: Stock; stock_count?: number | null; checked_at: number; url: string;
+  traffic_gb: number | null; port_mbps: number | null; price_cents: number; currency: Currency; cycle: Cycle; stock: Stock; stock_count?: number | null; checked_at: number; url: string; setup_cents?: number | null;
 };
 export type Batch = { provider: { slug: string; name: string; website: string }; complete: boolean; deals: CrawledDeal[]; plans: CrawledPlan[] };
 
@@ -151,6 +151,7 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
         price_cents: cents, currency, cycle, stock: r.stockCount===0?'out_of_stock':STOCK[r.status] ?? 'unknown',
         stock_count: Number.isSafeInteger(r.stockCount) && r.stockCount!>=0?r.stockCount:null,
         checked_at: Math.floor(Date.parse(r.observedAt ?? r.fetchedAt) / 1000), url,
+        setup_cents: vendor?.setup?.[pageKey(r.sourceUrl)] ?? null,
       };
       plans.push(plan);
       // 搬瓦工的年付价写在备注里，比月付便宜，单独算一种付法

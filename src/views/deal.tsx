@@ -132,6 +132,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
         <aside aria-label="价格和购买">
           <p class="pay"><i>实付</i><b>{money(chosen.price_cents, chosen.currency)}</b><span>/ {unit}</span>{chosen.was_cents && <s>{money(chosen.was_cents, chosen.currency)}</s>}</p>
           <dl>
+            {!!chosen.setup_cents && <><dt>首次付款</dt><dd>{money(chosen.price_cents + chosen.setup_cents, chosen.currency)}，含一次性设置费 {money(chosen.setup_cents, chosen.currency)}</dd></>}
             <dt>折合每月</dt><dd>{yuan(year / 12)}</dd>
             <dt>折合每年</dt><dd>{yuan(year)}</dd>
             <dt>续费</dt><dd>{renewal != null ? `${money(renewal, chosen.currency)} / ${unit}` : RENEWALS[deal.renewal]}{chosen.renewal_source && <a href={chosen.renewal_source} target="_blank" rel="noopener nofollow">{chosen.renewal_date} 核验 ↗</a>}</dd>

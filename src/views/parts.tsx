@@ -88,6 +88,7 @@ export function Estimates({ plan, rates }: { plan: Plan; rates: Rates }) {
         <span class="month-cost">{cost(year / 12, '月', exact('monthly'))}</span>
       </b>
       <small>实付 <span class="paid">{money(plan.price_cents, plan.currency)} / {CYCLES[plan.cycle].label}</span>{plan.was_cents && <s>{money(plan.was_cents, plan.currency)}</s>}</small>
+      {!!plan.setup_cents && <small>首次另收设置费 {money(plan.setup_cents, plan.currency)}</small>}
     </div>
   );
 }
