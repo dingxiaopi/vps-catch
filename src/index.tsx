@@ -35,8 +35,8 @@ app.use(async (c, next) => {
 app.use((c, next) => secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'self'"],
-    // 只有开了访问统计，才放行 Cloudflare 的统计脚本
-    ...(c.env.ANALYTICS_TOKEN && { scriptSrc: ["'self'", 'https://static.cloudflareinsights.com'], connectSrc: ["'self'", 'https://cloudflareinsights.com'] }),
+    // 只有开了访问统计，才放行 Cloudflare 的统计脚本。后台一律不放行
+    ...(c.env.ANALYTICS_TOKEN && !/^\/admin(\/|$)/.test(c.req.path) && { scriptSrc: ["'self'", 'https://static.cloudflareinsights.com'], connectSrc: ["'self'", 'https://cloudflareinsights.com'] }),
     imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], frameAncestors: ["'none'"], formAction: ["'self'"],
   },
   referrerPolicy: 'strict-origin-when-cross-origin',

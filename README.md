@@ -154,7 +154,9 @@ npm run profiles                                     # 只更新商家的退款�
 
 ## 访问统计
 
-默认不统计。要用免费的 Cloudflare Web Analytics：在 Cloudflare 控制台的 Web Analytics 里添加站点，选手动安装，把代码里的 `token` 填到 `wrangler.jsonc` 的 `vars.ANALYTICS_TOKEN`，再部署。这个令牌会出现在网页里，不是密钥。后台和演示站不统计。不要同时开启自动注入，否则会重复计数。
+默认不统计。要用免费的 Cloudflare Web Analytics：在 Cloudflare 控制台的 Web Analytics 里添加站点，选手动安装，把代码里的 `token` 填到 `wrangler.jsonc` 的 `vars.ANALYTICS_TOKEN`，再部署。这个令牌会出现在网页里，不是密钥。后台和演示站不统计。
+
+如果 Cloudflare 控制台里已经开了自动注入，把 `ANALYTICS_TOKEN` 填成 `auto`：只放行它插入的脚本，不再插第二份，避免重复计数。
 
 ## Cloudflare 用量
 

@@ -78,5 +78,9 @@ describe('写入续费证据', () => {
     expect(b.html).toContain('推广返佣');
     expect(b.html).toContain('data-cf-beacon="{&quot;token&quot;:&quot;abc&quot;}"');
     expect(b.csp).toContain('https://static.cloudflareinsights.com');
+    // Cloudflare 自动插入时只放行，不插第二份
+    const auto = await open({ ANALYTICS_TOKEN: 'auto' });
+    expect(auto.html).not.toContain('cloudflareinsights');
+    expect(auto.csp).toContain('https://static.cloudflareinsights.com');
   });
 });

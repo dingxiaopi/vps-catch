@@ -35,7 +35,7 @@ export function Layout(p: Props) {
         {!p.admin && <><link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous" /><link rel="stylesheet" href="/market.css"/><script src="/market.js" defer></script></>}
         <script src="/theme.js"></script>
         <script src="/app.js" defer></script>
-        {p.analytics && !p.admin && !p.demo && <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: p.analytics })}></script>}
+        {p.analytics && p.analytics !== 'auto' && !p.admin && !p.demo && <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: p.analytics })}></script>}
       </head>
       <body class={p.admin?undefined:"store"}>
         <a class="skip" href="#main">跳到主要内容</a>
