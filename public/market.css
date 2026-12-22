@@ -33,6 +33,26 @@
 .store footer { margin-top: 24px; }
 .ico { flex: none; display: block; }
 
+/* 下拉框。点开的列表用浏览器自带的可定制下拉（appearance: base-select），不加脚本，键盘和读屏照常；
+   不支持的浏览器和触屏仍用系统列表 */
+.store select { appearance: none; padding: 0 30px 0 12px; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2388888f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; font-size: 14px; text-overflow: ellipsis; cursor: pointer; }
+.store select option { background: var(--panel); color: var(--text); }
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .store select, .store select::picker(select) { appearance: base-select; }
+    .store select { align-items: center; overflow: hidden; white-space: nowrap; }
+    .store select::picker-icon { display: none; }
+    .store select:open { box-shadow: 0 0 0 1.5px var(--ink) !important; outline: none; }
+    .store select::picker(select) { min-width: max(anchor-size(width), 148px); max-height: min(340px, 60vh); position-try-order: normal; margin: 6px 0; padding: 6px; border: 0; border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: var(--float); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; opacity: 0; transform: translateY(-4px); transition: opacity .14s, transform .14s, overlay .14s allow-discrete, display .14s allow-discrete; }
+    .store select:open::picker(select) { opacity: 1; transform: none; }
+    @starting-style { .store select:open::picker(select) { opacity: 0; transform: translateY(-4px); } }
+    .store select option { display: flex; align-items: center; gap: 16px; min-height: 36px; padding: 0 12px; border-radius: 9px; background: none; font-size: 14px; font-weight: 400; white-space: nowrap; cursor: pointer; }
+    .store select option:is(:hover, :focus-visible) { background: var(--soft); outline: none; }
+    .store select option:checked { font-weight: 600; }
+    .store select option::checkmark { order: 1; margin-left: auto; content: ''; width: 14px; height: 14px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.4 3 3 6-6.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+  }
+}
+
 /* 顶栏 */
 .demo-bar { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: center; background: var(--tint); padding: 8px; font-size: 13px; }
 .demo-bar strong { background: var(--tag); color: var(--tag-text); padding: 1px 6px; border-radius: 5px; }
@@ -123,11 +143,10 @@ kbd { padding: 0 7px; border-radius: 5px; background: var(--soft); color: var(--
 .pills input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
 .pulls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
 .pull { display: grid; gap: 5px; min-width: 0; }
-.store :is(.pull, .display) select { appearance: none; width: 100%; min-height: 38px; padding: 0 28px 0 12px; border: 0; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2388888f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 11px center; box-shadow: var(--lift); font-size: 14px; text-overflow: ellipsis; cursor: pointer; }
+.store :is(.pull, .display) select { min-height: 38px; border: 0; box-shadow: var(--lift); }
 .store .pull select:hover { box-shadow: var(--float); }
 .store .pull.on select { box-shadow: 0 0 0 1.5px var(--ink); font-weight: 500; }
 .store .display select { width: auto; background-color: transparent; box-shadow: none; color: var(--muted); }
-.market select option { background: var(--panel); color: var(--text); }
 .toggle { position: relative; display: flex; cursor: pointer; }
 .toggle input { position: absolute; opacity: 0; width: 1px; }
 .toggle span { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; white-space: nowrap; }
@@ -480,7 +499,7 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
   .pick::before, .tool::before { content: ''; position: absolute; inset: -6px; }
   .offer:hover { transform: none; box-shadow: none; }
 }
-@media (prefers-reduced-motion: reduce) { .store *, .store *::before { transition: none !important; } .offer:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .store *, .store *::before, .store select::picker(select) { transition: none !important; } .offer:hover { transform: none; } }
 #renewal {
   scroll-margin-top: 112px;
 }
