@@ -131,26 +131,23 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
         </div>
         <aside aria-label="价格和购买">
           <p class="pay"><i>实付</i><b>{money(chosen.price_cents, chosen.currency)}</b><span>/ {unit}</span>{chosen.was_cents && <s>{money(chosen.was_cents, chosen.currency)}</s>}</p>
+          <p class={two == null ? 'two-years' : 'two-years known'}><span>用两年共付</span>{two == null ? <span class="muted">续费价未知，算不出</span> : <b>{yuan(two)}{chosen.cycle === 'triennial' && <small>（需付三年）</small>}</b>}</p>
           <dl>
             {!!chosen.setup_cents && <><dt>首次付款</dt><dd>{money(chosen.price_cents + chosen.setup_cents, chosen.currency)}，含一次性设置费 {money(chosen.setup_cents, chosen.currency)}</dd></>}
             <dt>折合每月</dt><dd>{yuan(year / 12)}</dd>
             <dt>折合每年</dt><dd>{yuan(year)}</dd>
             <dt>续费</dt><dd>{renewal != null ? `${money(renewal, chosen.currency)} / ${unit}` : RENEWALS[deal.renewal]}{chosen.renewal_source && <a href={chosen.renewal_source} target="_blank" rel="noopener nofollow">{chosen.renewal_date} 核验 ↗</a>}</dd>
-            <dt>用两年共付</dt><dd class={two == null ? 'muted' : undefined}>{two == null ? '续费价未知，算不出' : `${yuan(two)}${chosen.cycle === 'triennial' ? '（需付三年）' : ''}`}</dd>
             {deal.ends_on && <><dt>活动截止</dt><dd>{deal.ends_on}</dd></>}
           </dl>
           <div class="row-meta"><StockBadge plan={chosen} /><Checked plan={chosen} /></div>
           {live && <><BuyButton deal={deal} plan={chosen} /><div class="acts"><Fav deal={deal} plan={chosen} /><Follow deal={deal} plan={chosen} /><Pick plan={chosen} /></div></>}
         </aside>
-      </section>
-      <div class="cols wide-first">
         <div class="stack">
           <History deal={deal} plan={chosen} quotes={quotes} events={events} live={live} />
           {rules.length > 0 && <section class="panel">
             <div><h2>{deal.provider_name} 的付款、退款和续费</h2><p class="muted">从官网摘要，下单前以官网为准。<a href={`/providers/${deal.provider_slug}`}>看商家档案</a></p></div>
             <dl class="facts">{rules.map((f) => <><dt>{FACTS[f.kind]}</dt><dd><FactLine fact={f} /></dd></>)}</dl>
           </section>}
-        </div>
         <section class="panel">
           <h2>下单前核对</h2>
           <dl class="facts">
@@ -164,7 +161,8 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
           <p>{deal.test_ip || test ? '用你自己的宽带测上面的地址，' : '向商家要一个测试 IP，用你自己的宽带去测，'}白天和晚上 8–11 点各测一次。电信、联通、移动的结果可能差很多。</p>
           <p><a href="/guide">线路怎么选，看选购指南</a></p>
         </section>
-      </div>
+        </div>
+      </section>
       {deal.plans.length > 1 && (
         <section class="panel">
           <h2>全部档位</h2>

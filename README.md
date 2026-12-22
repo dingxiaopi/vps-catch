@@ -174,7 +174,7 @@ npm run profiles                                     # 只更新商家的退款�
 - 论坛来源：`src/jobs.ts` 的 `FEEDS`
 - 地区、线路、货币选项：`src/lib/dict.ts`
 - 线路说明：`src/lib/dict.ts` 的 `ROUTE_NOTES`
-- 颜色：`public/style.css` 开头的变量
+- 颜色和字体：前台在 `public/market.css` 开头的变量，后台在 `public/style.css`。拉丁字符和数字用 Geist（OFL 协议，`public/fonts/`），中文用系统字体
 - 商家图标：80×80 的 PNG 放到 `public/logos/<商家编号>.png`，重新启动开发服务或执行 `npm run deploy` 时自动生成索引。请只添加有权使用的图标。
 
 检查：`npm run check`，`npm test`，`npm run smoke`（启动演示站，把站内每一页打开一遍）

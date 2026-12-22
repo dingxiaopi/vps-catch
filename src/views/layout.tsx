@@ -32,7 +32,7 @@ export function Layout(p: Props) {
         {(p.noindex || p.admin) && <meta name="robots" content="noindex" />}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/style.css" />
-        {!p.admin && <><link rel="stylesheet" href="/market.css"/><script src="/market.js" defer></script></>}
+        {!p.admin && <><link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous" /><link rel="stylesheet" href="/market.css"/><script src="/market.js" defer></script></>}
         <script src="/theme.js"></script>
         <script src="/app.js" defer></script>
         {p.analytics && !p.admin && !p.demo && <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: p.analytics })}></script>}

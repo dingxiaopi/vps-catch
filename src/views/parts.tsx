@@ -79,15 +79,15 @@ export const Follow = ({ deal, plan, text }: { deal: Deal; plan: Plan; text?: bo
 
 /** 卡片上取整数方便扫读，精确金额放在提示和详情页。十块以内保留一位小数 */
 const rounded = (n: number) => (n < 10 ? n.toFixed(1).replace(/\.0$/, '') : String(Math.round(n)));
-/** 折合价写在价签上，实付价写在下面。本来就是人民币并且周期一致时，折合价就是实付价，不加“约” */
-function PriceTag({ plan, rates, hot }: { plan: Plan; rates: Rates; hot: boolean }) {
+/** 折合价用大字，实付价写在下面。本来就是人民币并且周期一致时，折合价就是实付价，不加“约” */
+function PriceTag({ plan, rates }: { plan: Plan; rates: Rates }) {
   const year = annualCny(plan, rates);
   const cost = (value: number, unit: string, cycle: 'yearly' | 'monthly') => (
     <span class={cycle === 'yearly' ? 'year-cost' : 'month-cost'} title={`折合 ¥${value.toFixed(2)} / ${unit}`}>
       {!(plan.currency === 'CNY' && plan.cycle === cycle) && <i>约</i>}¥{rounded(value)}<i>/{unit}</i>
     </span>
   );
-  return <b class={hot ? 'label hot' : 'label'}>{cost(year, '年', 'yearly')}{cost(year / 12, '月', 'monthly')}</b>;
+  return <b class="label">{cost(year, '年', 'yearly')}{cost(year / 12, '月', 'monthly')}</b>;
 }
 
 type Items = { items: { deal: Deal; plan: Plan }[]; rates: Rates };
@@ -141,7 +141,7 @@ function Where({ deal }: { deal: Deal }) {
   const names = [...new Set(regions.map((r) => REGIONS[r].replace('其他', '')))].join(' · ') || (deal.location?.startsWith('多机房') ? '多机房可选' : deal.location) || '地区未注明';
   return (
     <div class="where">
-      <span class="place" title={names}><i aria-hidden="true">{regions[0] ? REGION_CODES[regions[0]] : '··'}</i>{names}</span>
+      <span class={regions.length && regions.every((r) => deal.title.includes(REGIONS[r].replace('其他', ''))) ? 'place dup' : 'place'} title={names}><i aria-hidden="true">{regions[0] ? REGION_CODES[regions[0]] : '··'}</i>{names}</span>
       {deal.routes.slice(0, 3).map((r) => <span class={`tag route ${r}`}>{ROUTES[r]}</span>)}
       {deal.promo_code && <button class="code" type="button" data-copy={deal.promo_code} title="点击复制优惠码">{deal.promo_code}</button>}
     </div>
@@ -169,7 +169,6 @@ export const DealCards = ({ items, rates, mode, best }: Items & { mode?: 'list' 
         const n = variants(deal.plans, rates).length;
         const same = sameRenewal(deal, plan), renewal = renewalCents(deal, plan), two = renewal == null ? null : totalCny(deal, plan, 2, rates);
         const why = best?.get(plan.id), out = plan.stock === 'out_of_stock';
-        const cut = !!plan.was_cents && (plan.cut_at ?? 0) > Date.now() / 1000 - RECENT;
         return (
           <li class={out ? 'offer off' : 'offer'}>
             <div class="who">
@@ -182,10 +181,10 @@ export const DealCards = ({ items, rates, mode, best }: Items & { mode?: 'list' 
             <Where deal={deal} />
             <SpecLines plan={plan} />
             <div class="priced">
-              <PriceTag plan={plan} rates={rates} hot={!out && (cut || same || !!why)} />
+              <PriceTag plan={plan} rates={rates} />
               {(same || renewal != null || why) && <div class="flags">
                 {why && <span title={why}>同档最低</span>}
-                {same ? <span class="good">{RENEWALS.same}</span> : renewal != null && <span>续费 {money(renewal, plan.currency)}</span>}
+                {same ? <span>{RENEWALS.same}</span> : renewal != null && <span class="plain">续费 {money(renewal, plan.currency)}</span>}
                 {two != null && <span class="muted" title="按实际扣款次数算，含一次性设置费">两年 ¥{rounded(two)}</span>}
               </div>}
               <small>实付 <span class="paid">{money(plan.price_cents, plan.currency)} / {CYCLES[plan.cycle].label}</span>{plan.was_cents && <s>{money(plan.was_cents, plan.currency)}</s>}{!!plan.setup_cents && ` + 首次设置费 ${money(plan.setup_cents, plan.currency)}`}</small>
