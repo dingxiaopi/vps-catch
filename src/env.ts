@@ -4,9 +4,11 @@ export type Env = {
   SITE_NAME: string;
   DEMO_MODE?: string;
   FORCE_HTTPS?: string;
+  /** Cloudflare Web Analytics 的站点令牌，会出现在网页里，不是密钥。不填就不统计 */
+  ANALYTICS_TOKEN?: string;
   AI_MODEL: string;
   ADMIN_PASSWORD?: string;
   /** 抓取程序导入数据用的密钥 */
   IMPORT_TOKEN?: string;
 };
-export type AppEnv = { Bindings: Env; Variables: { /** 数据库读不到、正在用旧数据时，那份数据的时间（毫秒） */ offline?: number } };
+export type AppEnv = { Bindings: Env; Variables: { /** 数据库读不到、正在用旧数据时，那份数据的时间（毫秒） */ offline?: number; /** 有没有配置过返佣链接，决定页脚写不写返佣说明 */ affiliate?: boolean } };

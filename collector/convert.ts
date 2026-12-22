@@ -1,16 +1,20 @@
 import type { Currency, Cycle, Region, Route, Stock } from '../src/lib/dict.ts';
-import { KNOWN_ROUTES, VENDORS, pageKey } from './vendors.ts';
+import { KNOWN_ROUTES, SAME_RENEWAL, VENDORS, pageKey } from './vendors.ts';
 
 /** resnode-radar 输出里我们用到的字段 */
 export type Raw = {
   id: string; sourceId: string; providerId: string; provider: string; sourceUrl: string; observedAt?: string; fetchedAt: string;
   region?: string | null; route?: string | null; name: string; note?: string | null; hardware?: string | null; bandwidth?: string | null;
   price?: string | null; priceValue?: number | null; currency?: string | null; status: string; stockCount?: number | null; orderUrl?: string | null; diagnostic?: boolean; error?: string | null;
+  /** 自己写的来源可以直接给出标题，并说明官网这次有没有承诺续费同价 */
+  title?: string; sameRenewal?: boolean;
 };
 export type CrawledDeal = { ext_id: string; slug: string; title: string; regions: Region[]; location: string | null; routes: Route[]; source_url: string };
+/** 续费证据。cents 为空表示这次在 source 上没再看到承诺，要撤掉从那里来的旧证据 */
+export type RenewalEvidence = { cents: number | null; source: string; date: string };
 export type CrawledPlan = {
   ext_id: string; deal: string; sort: number; name: string; cpu: number | null; ram_mb: number | null; disk_gb: number | null; disk_type: string | null;
-  traffic_gb: number | null; port_mbps: number | null; price_cents: number; currency: Currency; cycle: Cycle; stock: Stock; stock_count?: number | null; checked_at: number; url: string; setup_cents?: number | null;
+  traffic_gb: number | null; port_mbps: number | null; price_cents: number; currency: Currency; cycle: Cycle; stock: Stock; stock_count?: number | null; checked_at: number; url: string; setup_cents?: number | null; renewal?: RenewalEvidence | null;
 };
 export type Batch = { provider: { slug: string; name: string; website: string }; complete: boolean; deals: CrawledDeal[]; plans: CrawledPlan[] };
 
@@ -33,6 +37,8 @@ const CURRENCY: Record<string, Currency> = { USD: 'USD', EUR: 'EUR', GBP: 'GBP',
 const CODES: [Currency, RegExp][] = [['CNY', /CNY|RMB|元/], ['HKD', /HKD|HK\$/], ['USD', /USD|US\$/], ['EUR', /EUR|€/], ['GBP', /GBP|£/], ['CAD', /CAD|CA\$/], ['JPY', /JPY/]];
 const currencyOf = (r: Raw) => CURRENCY[r.currency ?? ''] ?? (r.currency || /NT\$|TWD|AUD|A\$/.test(r.price ?? '') ? undefined : CODES.find(([, re]) => re.test(r.price ?? ''))?.[0] ?? VENDORS[r.providerId]?.currency);
 const STOCK: Record<string, Stock> = { available: 'in_stock', unavailable: 'out_of_stock' };
+
+const beijingDay = (seconds: number) => new Date((seconds + 28800) * 1000).toISOString().slice(0, 10);
 
 /** FNV-1a，只用来给中文分组生成固定的短网址 */
 const shortHash = (s: string) => {
@@ -118,7 +124,7 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
       const route = unstable ? [...new Map((r.route ?? '').split(' / ').map((x) => x.replace(/\s+/g, '')).map((x) => [fold(x), x])).values()].join(' / ') : r.route ?? '';
       const page = vendor?.pages ? pageKey(r.sourceUrl) : null;
       const label = page == null ? null : vendor!.pages![page] ?? null;
-      const ext = (vendor?.title ? [slug, 'all'] : label != null ? [slug, place, page] : [slug, place, fold(route), series]).filter(Boolean).join('|');
+      const ext = (r.title ? [slug, r.title] : vendor?.title ? [slug, 'all'] : label != null ? [slug, place, page] : [slug, place, fold(route), series]).filter(Boolean).join('|');
       const many = /多地区/.test(place) || !!vendor?.title || (!!vendor && !place);
       // 美国要分东西部，城市常写在套餐名或说明里
       const region = REGION.find(([, re]) => re.test(/美国/.test(place) ? `${place} ${label ?? ''} ${r.name} ${r.note ?? ''}` : place || r.name))?.[0] ?? 'other';
@@ -132,7 +138,7 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
       } else {
         deals.set(ext, {
           ext_id: ext, slug: `${slug}-${shortHash(ext)}`,
-          title: vendor?.title ?? (label != null ? tidy(`${many ? '' : place} ${label} VPS`) : titleOf(many ? '多机房可选' : place, route, series, /ipv6/i.test(r.bandwidth ?? '') && !/ipv4/i.test(r.bandwidth ?? ''))),
+          title: r.title ?? vendor?.title ?? (label != null ? tidy(`${many ? '' : place} ${label} VPS`) : titleOf(many ? '多机房可选' : place, route, series, /ipv6/i.test(r.bandwidth ?? '') && !/ipv4/i.test(r.bandwidth ?? ''))),
           regions: many ? [] : [region], location: many ? '多机房，下单时选择' : region === 'other' ? place || null : null,
           routes, source_url: r.sourceUrl,
         });
@@ -146,17 +152,21 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
       if (ids.has(id)) id += `|${pageKey(url)}`;
       if (ids.has(id)) { skipped.push(`${r.provider} ${r.name}：和另一档重名，分不清`); continue; }
       ids.add(id);
+      const known = SAME_RENEWAL[id];
+      const checked = Math.floor(Date.parse(r.observedAt ?? r.fetchedAt) / 1000);
       const plan: CrawledPlan = {
         ext_id: id, deal: ext, sort: 0, name: variant, ...specs(r.hardware ?? '', r.bandwidth ?? ''),
         price_cents: cents, currency, cycle, stock: r.stockCount===0?'out_of_stock':STOCK[r.status] ?? 'unknown',
         stock_count: Number.isSafeInteger(r.stockCount) && r.stockCount!>=0?r.stockCount:null,
-        checked_at: Math.floor(Date.parse(r.observedAt ?? r.fetchedAt) / 1000), url,
+        checked_at: checked, url,
         setup_cents: vendor?.setup?.[pageKey(r.sourceUrl)] ?? null,
+        renewal: r.sameRenewal != null ? { cents: r.sameRenewal ? cents : null, source: r.sourceUrl, date: beijingDay(checked) }
+          : known?.cents === cents ? known : null,
       };
       plans.push(plan);
       // 搬瓦工的年付价写在备注里，比月付便宜，单独算一种付法
       const yearly = cycle === 'yearly' ? null : /年付 USD (\d+(?:\.\d+)?)/.exec(r.note ?? '');
-      if (yearly && currency === 'USD') plans.push({ ...plan, ext_id: `${plan.ext_id}|yearly`, price_cents: Math.round(Number(yearly[1]) * 100), cycle: 'yearly' });
+      if (yearly && currency === 'USD') plans.push({ ...plan, ext_id: `${plan.ext_id}|yearly`, price_cents: Math.round(Number(yearly[1]) * 100), cycle: 'yearly', renewal: null });
     }
     for (const d of deals.values()) if (!d.routes.length) d.routes = [...(KNOWN_ROUTES.find(([re]) => re.test(d.ext_id))?.[1] ?? [])];
     plans.sort((a, b) => a.price_cents - b.price_cents).forEach((p, i) => { p.sort = i; });

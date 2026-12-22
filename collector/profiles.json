@@ -17,7 +17,7 @@
   ]},
   {"slug": "racknerd", "facts": [
     {"kind": "refund", "body": "默认不退款，个别情况单独审核。", "source": "https://www.racknerd.com/terms-of-service", "checked_on": "2026-12-21"},
-    {"kind": "renewal", "body": "不想续费，要在到期前 5 天在用户中心提交取消。", "source": "https://www.racknerd.com/terms-of-service", "checked_on": "2026-12-21"}
+    {"kind": "renewal", "body": "年付特价款写明可以一直按同样的价格续费，普通款没有这项承诺。不想续费，要在到期前 5 天在用户中心提交取消。", "source": "https://www.racknerd.com/specials/", "checked_on": "2026-12-22"}
   ]},
   {"slug": "orangevps", "facts": [
     {"kind": "founded", "body": "2023 年", "source": "https://portal.orangevps.com/knowledgebase/2/About-Us.html", "checked_on": "2026-12-21"},

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { convert } from './convert.ts';
+import { racknerdSpecials } from './racknerd.ts';
 
 const REPO = 'https://github.com/Mr-HRJ/resnode-radar.git';
 const COMMIT = 'e329f0d8952599b56d9ef8279272eb74caef78bb';
@@ -80,6 +81,7 @@ if (broken.length) {
   writeFileSync(output, JSON.stringify({ products }));
 }
 
+if (sources.includes('racknerd-kvm')) products.push(...await racknerdSpecials(AGENT));
 const { batches, skipped } = convert(products);
 const missing = [...new Set(products.map((p) => p.provider))].filter((name) => !batches.some((b) => b.provider.name === name));
 if (missing.length) console.log(`这次没抓到，网站保留上次的数据：${missing.join('、')}`);

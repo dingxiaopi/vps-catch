@@ -5,6 +5,10 @@ import { httpUrl, now } from './lib/format';
 
 const text = (v: unknown, max = 200) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const renewal = (v: Batch['plans'][number]['renewal']) => v && {
+  cents: v.cents == null ? null : need(Number.isSafeInteger(v.cents) && v.cents > 0 && v.cents, '续费价格'),
+  source: need(httpUrl(v.source), '续费出处'), date: need(/^\d{4}-\d\d-\d\d$/.test(v.date) && v.date, '续费核对日期'),
+};
 const need = <T>(v: T | null | undefined | false, what: string): T => {
   if (v == null || v === false) throw new Error(`导入数据不对：${what}`);
   return v;
@@ -29,7 +33,7 @@ export function parseBatch(raw: unknown): Batch {
     currency: need(isKey(CURRENCIES, p.currency) && p.currency, '货币'), cycle: need(isKey(CYCLES, p.cycle) && p.cycle, '付款周期'),
     stock_count: Number.isSafeInteger(p.stock_count) && p.stock_count!>=0?p.stock_count:null,
     stock: need(isKey(STOCKS, p.stock) && p.stock, '库存'), checked_at: Math.min(need(num(p.checked_at), '核验时间'), now()), url: need(httpUrl(p.url), '购买链接'),
-    setup_cents: Number.isSafeInteger(p.setup_cents) && p.setup_cents! > 0 ? p.setup_cents : null,
+    setup_cents: Number.isSafeInteger(p.setup_cents) && p.setup_cents! > 0 ? p.setup_cents : null, renewal: renewal(p.renewal) ?? null,
   }));
   return { provider: { slug, name: need(text(b.provider.name, 60), '商家名称'), website: need(httpUrl(b.provider.website), '商家官网') }, complete: b.complete === true, deals, plans };
 }
@@ -66,7 +70,7 @@ export function reconcile(rows: Row[], plans: Batch['plans']) {
     orphans.delete(sameProduct(p));
     const confirmed = old?.pending_cents === p.price_cents && p.checked_at - (old.checked_at ?? 0) >= AGAIN;
     if (!old || old.currency !== p.currency || old.cycle !== p.cycle || !priceJump(old.price_cents, p.price_cents) || confirmed) return { ...p, pending_cents: null };
-    return { ...p, price_cents: old.price_cents, pending_cents: p.price_cents, stock: 'unknown', stock_count: null };
+    return { ...p, price_cents: old.price_cents, pending_cents: p.price_cents, stock: 'unknown', stock_count: null, renewal: null };
   });
   return { plans: out, renamed, replaced, held: out.filter((p) => p.pending_cents != null).length };
 }
@@ -111,6 +115,10 @@ export async function importBatch(db: D1Database, b: Batch): Promise<string> {
         disk_gb = excluded.disk_gb, disk_type = excluded.disk_type, traffic_gb = excluded.traffic_gb, port_mbps = excluded.port_mbps, price_cents = excluded.price_cents,
         currency = excluded.currency, cycle = excluded.cycle, stock = excluded.stock, stock_count=excluded.stock_count, checked_at = excluded.checked_at, url = excluded.url, setup_cents = excluded.setup_cents,
         pending_cents = excluded.pending_cents, missed = 0, replaced_by = iif(plans.replaced_by = plans.id, plans.id, NULL)`).bind(plans));
+  // 续费证据：日期更新的才覆盖，后台填的较新记录不动；官网撤掉承诺时，只撤从同一页来的
+  add(db.prepare(`UPDATE plans SET renewal_cents = r ->> 'cents', renewal_source = iif(r ->> 'cents' IS NULL, NULL, r ->> 'source'), renewal_date = iif(r ->> 'cents' IS NULL, NULL, r ->> 'date')
+      FROM (SELECT value ->> 'ext_id' AS ext, value -> 'renewal' AS r FROM json_each(?1) WHERE value ->> 'renewal' IS NOT NULL)
+      WHERE plans.ext_id = ext AND iif(r ->> 'cents' IS NULL, plans.renewal_source = r ->> 'source', plans.renewal_date IS NULL OR plans.renewal_date < r ->> 'date')`).bind(plans));
   let gone = -1;
   if (trusted) {
     const absent = `ext_id IS NOT NULL AND replaced_by IS NULL AND deal_id IN (${mine}) AND ext_id NOT IN (SELECT value ->> 'ext_id' FROM json_each(?2))`;

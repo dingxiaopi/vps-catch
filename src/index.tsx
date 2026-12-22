@@ -32,10 +32,15 @@ app.use(async (c, next) => {
   }
   return next();
 });
-app.use(secureHeaders({
-  contentSecurityPolicy: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], frameAncestors: ["'none'"], formAction: ["'self'"] },
+app.use((c, next) => secureHeaders({
+  contentSecurityPolicy: {
+    defaultSrc: ["'self'"],
+    // 只有开了访问统计，才放行 Cloudflare 的统计脚本
+    ...(c.env.ANALYTICS_TOKEN && { scriptSrc: ["'self'", 'https://static.cloudflareinsights.com'], connectSrc: ["'self'", 'https://cloudflareinsights.com'] }),
+    imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], frameAncestors: ["'none'"], formAction: ["'self'"],
+  },
   referrerPolicy: 'strict-origin-when-cross-origin',
-}));
+})(c, next));
 app.use(async (c, next) => {
   if (c.env.DEMO_MODE !== '1') return next();
   c.header('X-Robots-Tag', 'noindex');
@@ -51,6 +56,12 @@ const isLocal = (c: C) => ['localhost', '127.0.0.1'].includes(new URL(c.req.url)
 /** 全部在售套餐。内存里留一份，每分钟问一次数据库有没有变，没变就接着用。只读，不要改里面的内容 */
 let cached: { at: number; data: Snapshot } | null = null;
 async function snapshot(c: C) {
+  const data = await readSnapshot(c);
+  // 手工录入的购买链接也可能带返佣参数，一并算上
+  c.set('affiliate', data.deals.some((d) => d.aff_template || d.aff_url || d.plans.some((p) => !p.ext_id && p.url)));
+  return data;
+}
+async function readSnapshot(c: C) {
   // 本地开发时常手动换数据库，不留内存
   if (isLocal(c)) return loadSnapshot(c.env.DB);
   if (cached && Date.now() - cached.at < 60_000) return cached.data;
@@ -86,7 +97,7 @@ app.use(async (c, next) => {
 
 const render = (c: C, meta: { title?: string; description?: string; noindex?: boolean; data?: object; view?: string; unit?: string }, body: unknown, status: 200 | 404 | 500 = 200) => {
   const { origin, pathname } = new URL(c.req.url);
-  return c.html(`<!DOCTYPE html>${<Layout demo={c.env.DEMO_MODE === '1'} site={c.env.SITE_NAME} path={pathname} canonical={status === 200 && !meta.noindex ? origin + pathname : undefined} noindex={status !== 200} offline={c.get('offline')} {...meta}>{body as never}</Layout>}`, status);
+  return c.html(`<!DOCTYPE html>${<Layout demo={c.env.DEMO_MODE === '1'} site={c.env.SITE_NAME} path={pathname} canonical={status === 200 && !meta.noindex ? origin + pathname : undefined} noindex={status !== 200} offline={c.get('offline')} affiliate={c.get('affiliate')} analytics={c.env.ANALYTICS_TOKEN} {...meta}>{body as never}</Layout>}`, status);
 };
 const none = parseFilters({});
 /** 给搜索引擎看的价格信息。只写近 7 天核验过、确认有货的档位，没有就不写 */

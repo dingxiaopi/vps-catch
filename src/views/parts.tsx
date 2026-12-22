@@ -150,7 +150,8 @@ function Where({ deal }: { deal: Deal }) {
     </div>
   );
 }
-const renewalText = (d: Deal, p: Plan) => (p.renewal_cents ? `续费 ${money(p.renewal_cents, p.currency)}` : RENEWALS[d.renewal]);
+const sameRenewal = (d: Deal, p: Plan) => (p.renewal_cents ? p.renewal_cents === p.price_cents : d.renewal === 'same');
+const renewalText = (d: Deal, p: Plan) => (sameRenewal(d, p) ? RENEWALS.same : p.renewal_cents ? `续费 ${money(p.renewal_cents, p.currency)}` : RENEWALS[d.renewal]);
 
 /**
  * 套餐卡片。同一份结构兼作列表：html 上的 data-view=list 或 mode="list" 会把它排成一行一款。
@@ -182,7 +183,7 @@ export const DealCards = ({ items, rates, mode }: Items & { mode?: 'list' | 'car
             <div class="state">
               <StockBadge plan={plan} />
               {plan.checked_at != null && <small title={`北京时间 ${beijingTime(plan.checked_at)} 核验`}>{ago(plan.checked_at)}<span class="word">核验</span></small>}
-              <small class={deal.renewal === 'same' ? 'renewal good' : 'renewal'}>{renewalText(deal, plan)}</small>
+              <small class={sameRenewal(deal, plan) ? 'renewal good' : 'renewal'}>{renewalText(deal, plan)}</small>
             </div>
           </li>
         );

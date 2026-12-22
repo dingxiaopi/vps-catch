@@ -59,6 +59,14 @@ export const KNOWN_ROUTES: [RegExp, Route[]][] = [
   // 写明 BGP 国际网络，或列出多家国际上游
   [/^bage\|.*-servers$|^lisahost\|(?:新加坡|台湾)\|原生 IP|^hhost\|香港\|HK Global BGP|^halocloud\|香港\|HK Standard IPv6/, ['bgp']],
 ];
+/**
+ * 官网写明续费同价的套餐（按套餐编号）。只写看得到原文的，条款里笼统的“可以调价”“按当时价格”都不算。
+ * cents 是核对时的价格，抓到的价格变了就不再套用，要重新核对。
+ */
+export const SAME_RENEWAL: Record<string, { cents: number; source: string; date: string }> = {
+  // “年付特价499元，续费同价，限量33份”
+  'catalog-666clouds:sku:231:67': { cents: 49900, source: 'https://www.666clouds.com/shop/231', date: '2026-12-22' },
+};
 /** 分类页的编号：gid、group_id，或网址最后一段 */
 export const pageKey = (url: string) => {
   const u = decodeURIComponent(url);

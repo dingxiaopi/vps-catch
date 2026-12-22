@@ -111,6 +111,7 @@ npm run profiles                                     # 只更新商家的退款�
 - 密钥：`.dev.vars` 里的 `IMPORT_TOKEN`。线上用 `npx wrangler secret put IMPORT_TOKEN` 设置同样的值。
 - 新套餐直接发布。已有的只更新价格、配置和库存；后台改过的标题、说明、标签、上下架状态会保留。
 - 首次购买另收一次的设置费，在 `collector/vendors.ts` 里按分类页登记（`setup`），会显示在价格旁边，并算进两年总价、对比和换机计算。折合价和预算筛选不含设置费。
+- 续费价只收官网写明的。RackNerd 年付特价页由 `collector/racknerd.ts` 读取，每次都重新确认“同价续费”的承诺还在，承诺没了就撤掉。其他逐款核对过的写在 `collector/vendors.ts` 的 `SAME_RENEWAL`，价格一变就不再套用，需要重新核对。条款里笼统的“按当时价格续费”不算。
 - 官网写明了线路、但采集程序没读到的，在 `collector/vendors.ts` 的 `KNOWN_ROUTES` 里补。只说“优化”“直连”的不填。
 - 官网没再看到的套餐，第一次标“库存待核验”，隔 10 分钟以上再次完整抓取仍没看到才标缺货。来源没读全，或数量突然少了一半以上，不做这个判断。这样推断出来的缺货，再次看到时不算补货。
 - 价格一下子跌到三成以下或涨到三倍以上，先保留旧价并显示“价格待确认”，下次抓到同样的价格才采用。
@@ -150,6 +151,10 @@ npm run profiles                                     # 只更新商家的退款�
 - 每个地区、每条线路都有独立页面，例如 `/vps/hongkong`、`/vps/cn2gia`。没有套餐的不会生成。
 - `/sitemap.xml` 自动列出全部页面。绑定域名后，把它提交到 Google Search Console 和 Bing Webmaster。
 - 带筛选条件的网址不让收录，避免重复内容。
+
+## 访问统计
+
+默认不统计。要用免费的 Cloudflare Web Analytics：在 Cloudflare 控制台的 Web Analytics 里添加站点，选手动安装，把代码里的 `token` 填到 `wrangler.jsonc` 的 `vars.ANALYTICS_TOKEN`，再部署。这个令牌会出现在网页里，不是密钥。后台和演示站不统计。不要同时开启自动注入，否则会重复计数。
 
 ## Cloudflare 用量
 
