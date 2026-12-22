@@ -178,13 +178,12 @@
   });
   showChoice();
 
-  // 筛选：桌面原地展开，手机是底部面板，改完再提交
+  // 筛选：宽屏固定在左栏，改了就生效；窄屏是底部面板，改完再提交
   const search = $('#search-form');
   if (search) {
     const expand = $('#expand'),
       panel = $('#filters'),
-      phone = matchMedia('(max-width: 760px)');
-    const more = ['cycle', 'cpu', 'disk', 'tb', 'port', 'provider'].some((n) => search.elements[n].value) || ['same', 'fresh'].some((n) => search.elements[n].checked);
+      narrow = matchMedia('(max-width: 1099px)');
     const closeSheet = () => {
       root.classList.remove('sheet');
       expand.setAttribute('aria-expanded', 'false');
@@ -192,17 +191,12 @@
       panel.removeAttribute('aria-modal');
       expand.focus();
     };
-    const open = (on) => {
-      panel.parentElement.classList.toggle('expanded', on);
-      expand.setAttribute('aria-expanded', String(on));
-    };
-    if (more && !phone.matches) open(true);
-    phone.onchange = () => {
-      root.classList.remove('sheet');
-      open(false);
-    };
+    narrow.onchange = () => root.classList.contains('sheet') && closeSheet();
+    // 左栏自己能滚动，选完刷新后回到原来的位置
+    const list = $('.filters-scroll');
+    if (!narrow.matches) list.scrollTop = Number(sessionStorage.getItem('filters-top')) || 0;
+    sessionStorage.removeItem('filters-top');
     expand.onclick = () => {
-      if (!phone.matches) return open(!panel.parentElement.classList.contains('expanded'));
       root.classList.add('sheet');
       expand.setAttribute('aria-expanded', 'true');
       panel.setAttribute('role', 'dialog');
@@ -249,6 +243,7 @@
     }
     // 空着的选项不进网址。只有搜索框里的文字要服务器拆成条件，其余直接到结果页，少跳转一次
     const go = () => {
+      if (!narrow.matches) sessionStorage.setItem('filters-top', list.scrollTop);
       const p = query();
       if (p.get('sort') === 'price') p.delete('sort');
       if (p.has('q')) return location.assign('/find?' + p);
@@ -259,7 +254,11 @@
       e.preventDefault();
       go();
     };
-    $$('#search-form [data-submit]').forEach((s) => (s.onchange = () => (root.classList.contains('sheet') ? preview() : go())));
+    // 用方向键在单选里移动时先不跳转，按回车再筛
+    let arrow = false;
+    search.addEventListener('keydown', (e) => (arrow = e.key.startsWith('Arrow')));
+    search.addEventListener('pointerdown', () => (arrow = false));
+    $$('#search-form [data-submit]').forEach((s) => (s.onchange = () => (root.classList.contains('sheet') ? preview() : s.type === 'radio' && arrow || go())));
   }
   const hot = $('[data-hotkey]');
   document.addEventListener('keydown', (e) => {
