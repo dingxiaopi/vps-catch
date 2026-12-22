@@ -30,7 +30,7 @@ const AREAS: Region[] = ['hongkong', 'japan', 'singapore', 'us', 'taiwan', 'kore
 /** 优化线路、住宅 IP 和普通线路价格差好几倍，只在同类里比 */
 export const lineOf = (d: Deal) => (d.routes.some((r) => r === 'cn2gia' || r === 'as9929' || r === 'cmin2') ? '优化线路' : d.routes.includes('isp') ? '住宅 IP' : '');
 /** 同地区、同类线路、同内存门槛里，最低价比第二家低 15% 以上，并且至少有 4 家可比 */
-function bargains(deals: Deal[], rates: Rates, at: number) {
+export function bargains(deals: Deal[], rates: Rates, at: number) {
   const found: (Highlight & { score: number; area: Region })[] = [];
   for (const area of AREAS) for (const line of ['', '优化线路', '住宅 IP']) for (const gb of [1, 2, 4]) {
     const best = new Map<number, { deal: Deal; plan: Plan; year: number }>();

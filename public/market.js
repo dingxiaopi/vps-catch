@@ -60,6 +60,18 @@
       );
     });
   }
+  // 触屏上卡片的“更多”：展开关注和对比，点别处收起
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest?.('[data-menu]')?.closest('.offer');
+    $$('.offer.open').forEach((o) => {
+      if (o !== card && !(e.target.closest?.('.acts') && o.contains(e.target))) toggle(o, false);
+    });
+    if (card) toggle(card, !card.classList.contains('open'));
+  });
+  function toggle(card, on) {
+    card.classList.toggle('open', on);
+    card.querySelector('[data-menu]').setAttribute('aria-expanded', String(on));
+  }
   $$('[data-pick]').forEach(
     (b) =>
       (b.onclick = () => {

@@ -70,7 +70,7 @@ describe('写入续费证据', () => {
     await load('21.99');
     const open = async (env = {}) => { const r = await worker.fetch(new Request('http://localhost/?same=1'), { DB: d1, SITE_NAME: 't', AI_MODEL: 't', ...env }, {} as ExecutionContext); return { html: await r.text(), csp: r.headers.get('content-security-policy')! }; };
     const a = await open();
-    expect(a.html).toMatch(/class="renewal good">续费同价/);
+    expect(a.html).toMatch(/class="label hot"[\s\S]*class="good">续费同价/);
     expect(a.html).not.toContain('推广返佣');
     expect(a.html + a.csp).not.toContain('cloudflareinsights');
     db.exec("UPDATE providers SET aff_template = 'https://r.test/?pid={pid}'; UPDATE snapshot SET version = version + 1");

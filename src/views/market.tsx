@@ -2,14 +2,14 @@ import type { Deal } from '../db';
 import { CYCLES, REGIONS, ROUTES } from '../lib/dict';
 import { PRESETS, activeFilters, UNLIMITED_TB, applyFilters, href, variants, parseFilters, ramLabel, type Filters, type Match } from '../lib/filter';
 import { ago, annualCny, beijingTime, freshness, money, now, port, type Rates } from '../lib/format';
-import { highlights, lastUpdate, type Highlight } from '../lib/highlights';
+import { bargains, highlights, lastUpdate, type Highlight } from '../lib/highlights';
 import { Claw } from './claw';
-import { DealCards, Icon, Logo } from './parts';
+import { DealCards, Icon } from './parts';
 
 const none = parseFilters({});
 
 /** 首页固定要算的几样东西，同一份数据只算一次 */
-const memo = new WeakMap<Deal[], { shops: Map<string, string>; total: number; count: number; updated: number; picks: Highlight[]; presets: { name: string; tip: string; url: string; n: number }[] }>();
+const memo = new WeakMap<Deal[], { shops: Map<string, string>; total: number; count: number; updated: number; picks: Highlight[]; best: Map<number, string>; presets: { name: string; tip: string; url: string; n: number }[] }>();
 function overview(deals: Deal[], rates: Rates) {
   const hit = memo.get(deals);
   if (hit) return hit;
@@ -20,6 +20,7 @@ function overview(deals: Deal[], rates: Rates) {
     count: all.filter((g) => g.some((p) => p.stock === 'in_stock' && freshness(p.checked_at) === 'fresh')).length,
     updated: lastUpdate(deals),
     picks: highlights(deals, rates),
+    best: new Map(bargains(deals, rates, now()).map((x) => [x.plan.id, x.why])),
     presets: PRESETS.map((p) => {
       const f = { ...none, ...p.set };
       return { name: p.name, tip: p.tip, url: href(f), n: applyFilters(deals, f, rates).length };
@@ -33,24 +34,13 @@ const KIND = { cut: '降价', restock: '补货', new: '上新', best: '同档最
 function Today({ items, rates }: { items: Highlight[]; rates: Rates }) {
   return (
     <section class="today" aria-labelledby="today">
-      <header>
-        <h2 id="today">今日值得看</h2>
-        <p>近 24 小时的真实变动，和同地区同内存里明显更便宜的一档</p>
-        <a href="/changes">全部动态 →</a>
-      </header>
+      <header><h2 id="today" title="近 24 小时的真实变动，和同地区同内存里明显更便宜的一档">今日值得看</h2><a href="/changes">全部动态 →</a></header>
       <ul>
         {items.map(({ kind, deal, plan, why, at }) => (
           <li>
-            <h3>
-              <Logo name={deal.provider_name} slug={deal.provider_slug} />
-              <a class="primary-link" href={`/deals/${deal.slug}?plan=${plan.id}`}>{deal.provider_name}<small>{deal.title}</small></a>
-              <span class={`event ${kind}`}>{KIND[kind]}</span>
-            </h3>
-            <p class="today-price">
-              <b>¥{annualCny(plan, rates).toFixed(annualCny(plan, rates) < 1000 ? 2 : 0)}</b> / 年
-              <span>实付 {money(plan.price_cents, plan.currency)} / {CYCLES[plan.cycle].label}</span>
-            </p>
-            <p class="why">{why}{at && <time datetime={new Date(at * 1000).toISOString()}> · {ago(at)}</time>}</p>
+            <h3><span class={`event ${kind}`}>{KIND[kind]}</span><a class="primary-link" href={`/deals/${deal.slug}?plan=${plan.id}`} title={deal.title}>{deal.provider_name}</a>
+              <b title={`实付 ${money(plan.price_cents, plan.currency)} / ${CYCLES[plan.cycle].label}`}>¥{Math.round(annualCny(plan, rates))}<i>/年</i></b></h3>
+            <p title={why}>{kind === 'best' ? why : <>{why} · {deal.title}</>}{at && <time datetime={new Date(at * 1000).toISOString()}> · {ago(at)}</time>}</p>
           </li>
         ))}
       </ul>
@@ -116,7 +106,7 @@ function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: 
 }
 
 export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; matches: Match[]; f: Filters; rates: Rates; landing?: { name: string; note?: string } }) {
-  const { shops, total, count, updated, picks, presets } = overview(deals, rates);
+  const { shops, total, count, updated, picks, best, presets } = overview(deals, rates);
   const pages = Math.max(1, Math.ceil(matches.length / 48)), page = Math.min(f.page, pages);
   const items = matches.slice((page - 1) * 48, page * 48);
   const active = activeFilters(f, shops);
@@ -183,7 +173,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
           </div>
         )}
       </div>
-      {items.length ? <DealCards items={items} rates={rates} /> : <Empty deals={deals} f={f} rates={rates} active={active} />}
+      {items.length ? <DealCards items={items} rates={rates} best={best} /> : <Empty deals={deals} f={f} rates={rates} active={active} />}
       {pages > 1 && (
         <nav class="pager" aria-label="分页">
           {page > 1 ? <a class="btn ghost" href={href(f, { page: page - 1 })}>上一页</a> : <span />}

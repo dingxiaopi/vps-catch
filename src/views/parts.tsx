@@ -1,6 +1,7 @@
 import type { Deal, Plan } from '../db';
 import { CYCLES, REGION_CODES, RENEWALS, REGIONS, ROUTES, STOCKS } from '../lib/dict';
 import { affLink, annualCny, ago, annualUsd, beijingTime, freshness, money, port, ram, size, toCny, traffic, type Rates } from '../lib/format';
+import { renewalCents, totalCny } from '../lib/cost';
 import { variants } from '../lib/filter';
 import { LOGOS } from '../lib/logos';
 
@@ -76,21 +77,17 @@ export const Follow = ({ deal, plan, text }: { deal: Deal; plan: Plan; text?: bo
   return <button class={text ? 'btn small ghost' : 'tool'} type="button" data-follow={plan.id} {...about(deal, plan)} title={label} aria-label={`${label} ${deal.provider_name}`} aria-pressed="false">{text ? '关注' : <Icon id="bell" />}</button>;
 };
 
-/** 折合价和实付价分开写。本来就是人民币并且周期一致时，折合价就是实付价 */
-export function Estimates({ plan, rates }: { plan: Plan; rates: Rates }) {
+/** 卡片上取整数方便扫读，精确金额放在提示和详情页。十块以内保留一位小数 */
+const rounded = (n: number) => (n < 10 ? n.toFixed(1).replace(/\.0$/, '') : String(Math.round(n)));
+/** 折合价写在价签上，实付价写在下面。本来就是人民币并且周期一致时，折合价就是实付价，不加“约” */
+function PriceTag({ plan, rates, hot }: { plan: Plan; rates: Rates; hot: boolean }) {
   const year = annualCny(plan, rates);
-  const exact = (cycle: 'yearly' | 'monthly') => plan.currency === 'CNY' && plan.cycle === cycle;
-  const cost = (value: number, unit: string, same: boolean) => <>{same ? <i class="kind">实付</i> : <i class="kind">折合</i>}¥{value.toFixed(value < 1000 ? 2 : 0)}<span class="estimate-unit"> / {unit}</span></>;
-  return (
-    <div class="estimate">
-      <b>
-        <span class="year-cost">{cost(year, '年', exact('yearly'))}</span>
-        <span class="month-cost">{cost(year / 12, '月', exact('monthly'))}</span>
-      </b>
-      <small>实付 <span class="paid">{money(plan.price_cents, plan.currency)} / {CYCLES[plan.cycle].label}</span>{plan.was_cents && <s>{money(plan.was_cents, plan.currency)}</s>}</small>
-      {!!plan.setup_cents && <small>首次另收设置费 {money(plan.setup_cents, plan.currency)}</small>}
-    </div>
+  const cost = (value: number, unit: string, cycle: 'yearly' | 'monthly') => (
+    <span class={cycle === 'yearly' ? 'year-cost' : 'month-cost'} title={`折合 ¥${value.toFixed(2)} / ${unit}`}>
+      {!(plan.currency === 'CNY' && plan.cycle === cycle) && <i>约</i>}¥{rounded(value)}<i>/{unit}</i>
+    </span>
   );
+  return <b class={hot ? 'label hot' : 'label'}>{cost(year, '年', 'yearly')}{cost(year / 12, '月', 'monthly')}</b>;
 }
 
 type Items = { items: { deal: Deal; plan: Plan }[]; rates: Rates };
@@ -145,45 +142,64 @@ function Where({ deal }: { deal: Deal }) {
   return (
     <div class="where">
       <span class="place" title={names}><i aria-hidden="true">{regions[0] ? REGION_CODES[regions[0]] : '··'}</i>{names}</span>
-      {deal.routes.length ? deal.routes.slice(0, 3).map((r) => <span class={`tag route ${r}`}>{ROUTES[r]}</span>) : <span class="muted">线路未注明</span>}
+      {deal.routes.slice(0, 3).map((r) => <span class={`tag route ${r}`}>{ROUTES[r]}</span>)}
       {deal.promo_code && <button class="code" type="button" data-copy={deal.promo_code} title="点击复制优惠码">{deal.promo_code}</button>}
     </div>
   );
 }
 const sameRenewal = (d: Deal, p: Plan) => (p.renewal_cents ? p.renewal_cents === p.price_cents : d.renewal === 'same');
-const renewalText = (d: Deal, p: Plan) => (sameRenewal(d, p) ? RENEWALS.same : p.renewal_cents ? `续费 ${money(p.renewal_cents, p.currency)}` : RENEWALS[d.renewal]);
+
+/** 配置写成两行字，没写明的不占位置，详情页会注明 */
+export function SpecLines({ plan: p }: { plan: Specs }) {
+  const hard = [p.cpu != null && `${p.cpu} 核`, ram(p.ram_mb)?.replace(/([MG])$/, ' $1B'), p.disk_gb != null && [size(p.disk_gb), p.disk_type ?? '硬盘'].join(' ')].filter(Boolean);
+  const net = [p.traffic_gb != null && (p.traffic_gb === -1 ? '不限流量' : `${traffic(p.traffic_gb)} 流量`), port(p.port_mbps)].filter(Boolean);
+  if (!hard.length && !net.length) return <p class="brief muted">配置未写明，请看官网</p>;
+  return <div class="brief"><p>{hard.join(' · ')}</p><p>{net.join(' · ')}</p></div>;
+}
 
 /**
  * 套餐卡片。同一份结构兼作列表：html 上的 data-view=list 或 mode="list" 会把它排成一行一款。
  * 切换视图只改样式，不用重新请求。
  */
-export const DealCards = ({ items, rates, mode }: Items & { mode?: 'list' | 'cards' }) => (
+export const DealCards = ({ items, rates, mode, best }: Items & { mode?: 'list' | 'cards'; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => (
   <div class={`deals${mode ? ` as-${mode}` : ''}`}>
-    <div class="columns" aria-hidden="true"><span>商家 / 套餐</span><span>地区 / 线路</span><span>配置</span><span>月流量 / 带宽</span><span>价格</span><span>库存 / 续费</span><span /></div>
+    <div class="columns" aria-hidden="true"><span>商家 / 套餐</span><span>地区 / 线路</span><span>配置</span><span>流量 / 带宽</span><span>价格</span><span>库存 / 续费</span><span /></div>
     <ul class="cards">
       {items.map(({ deal, plan }) => {
         const n = variants(deal.plans, rates).length;
-        const link = `/deals/${deal.slug}?plan=${plan.id}`;
+        const same = sameRenewal(deal, plan), renewal = renewalCents(deal, plan), two = renewal == null ? null : totalCny(deal, plan, 2, rates);
+        const why = best?.get(plan.id), out = plan.stock === 'out_of_stock';
+        const cut = !!plan.was_cents && (plan.cut_at ?? 0) > Date.now() / 1000 - RECENT;
         return (
-          <li class={plan.stock === 'out_of_stock' ? 'offer off' : 'offer'}>
+          <li class={out ? 'offer off' : 'offer'}>
             <div class="who">
               <Logo name={deal.provider_name} slug={deal.provider_slug} />
               <div>
-                <div class="name-line"><h3><a class="primary-link" href={link} aria-label={`${deal.provider_name} · ${deal.title}`}>{deal.provider_name}</a></h3><EventTag plan={plan} /></div>
+                <div class="name-line"><h3><a class="primary-link" href={`/deals/${deal.slug}?plan=${plan.id}`} aria-label={`${deal.provider_name} · ${deal.title}`}>{deal.provider_name}</a></h3><EventTag plan={plan} /></div>
                 <p title={plan.name ?? undefined}>{deal.title}</p>
               </div>
             </div>
             <Where deal={deal} />
-            <CardSpecs plan={plan} />
-            <Estimates plan={plan} rates={rates} />
-            <div class="acts">
-              <Fav deal={deal} plan={plan} /><Follow deal={deal} plan={plan} /><Pick plan={plan} />
-              {n > 1 ? <a class="btn small go" href={link}>看 {n} 档</a> : <BuyButton deal={deal} plan={plan} small />}
+            <SpecLines plan={plan} />
+            <div class="priced">
+              <PriceTag plan={plan} rates={rates} hot={!out && (cut || same || !!why)} />
+              {(same || renewal != null || why) && <div class="flags">
+                {why && <span title={why}>同档最低</span>}
+                {same ? <span class="good">{RENEWALS.same}</span> : renewal != null && <span>续费 {money(renewal, plan.currency)}</span>}
+                {two != null && <span class="muted" title="按实际扣款次数算，含一次性设置费">两年 ¥{rounded(two)}</span>}
+              </div>}
+              <small>实付 <span class="paid">{money(plan.price_cents, plan.currency)} / {CYCLES[plan.cycle].label}</span>{plan.was_cents && <s>{money(plan.was_cents, plan.currency)}</s>}{!!plan.setup_cents && ` + 首次设置费 ${money(plan.setup_cents, plan.currency)}`}</small>
             </div>
             <div class="state">
               <StockBadge plan={plan} />
-              {plan.checked_at != null && <small title={`北京时间 ${beijingTime(plan.checked_at)} 核验`}>{ago(plan.checked_at)}<span class="word">核验</span></small>}
-              <small class={sameRenewal(deal, plan) ? 'renewal good' : 'renewal'}>{renewalText(deal, plan)}</small>
+              {plan.checked_at != null && plan.checked_at < Date.now() / 1000 - 43200 && <small title={`北京时间 ${beijingTime(plan.checked_at)} 核验`}>{ago(plan.checked_at)}核验</small>}
+              {renewal == null && (deal.renewal === 'higher' ? <small class="renewal">{RENEWALS.higher}</small>
+                : <small class="renewal" title="续费价待确认：官网没有写明，可能会涨，下单前先问清楚"><span aria-hidden="true">续费 ?</span><span class="sr-only">{RENEWALS.unknown}</span></small>)}
+              <span class="more" aria-hidden="true">{n > 1 ? `${n} 档可选` : '看详情'} →</span>
+            </div>
+            <div class="acts">
+              <button class="tool menu" type="button" data-menu aria-label={`${deal.provider_name} 的更多操作`} aria-expanded="false"><Icon id="more" /></button>
+              <Pick plan={plan} /><Follow deal={deal} plan={plan} /><Fav deal={deal} plan={plan} />
             </div>
           </li>
         );
