@@ -1,6 +1,6 @@
 import type { Deal } from '../db';
 import { totalCny } from '../lib/cost';
-import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
+import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES } from '../lib/dict';
 import { annualCny, beijingTime, money, traffic, port, type Rates, toCny } from '../lib/format';
 import { applyFilters, parseFilters } from '../lib/filter';
 import { evaluate, readQuote, yearOf } from '../lib/valuation';

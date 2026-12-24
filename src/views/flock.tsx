@@ -1,11 +1,9 @@
 import type { Deal } from '../db';
-import { CYCLES, REGIONS, isKey, type Region } from '../lib/dict';
+import { REGIONS, isKey, type Region } from '../lib/dict';
 import { MOST, flock } from '../lib/flock';
-import { money, ram, traffic, type Rates } from '../lib/format';
+import { ram, traffic, type Rates } from '../lib/format';
 import { LINES, offers, type Line } from '../lib/market';
-import { Logo, cpuRam, disk } from './parts';
-
-const yuan = (n: number) => `¥${Math.round(n).toLocaleString('en-US')}`;
+import { Logo, cpuRam, disk, paid, yuan } from './parts';
 
 export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: Rates; areas: string[]; lineKey?: string }) {
   const line: Line | '' = isKey(LINES, lineKey) ? lineKey : '';
@@ -33,7 +31,7 @@ export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: 
             <h3>每台至少 {ram(x.ram)} 内存</h3>
             <p class="cost"><b>{yuan(x.year)}</b>/年 <small class="muted">{last ? `比上一级多 ${yuan(x.year - last.year)}` : `平均每台每月 ${yuan(x.year / x.picks.length / 12)}`}</small></p>
             <ul class="nestlings">{x.picks.map((o, k) => <li><Logo name={o.deal.provider_name} slug={o.deal.provider_slug} />
-              <div><a href={`/deals/${o.deal.slug}?plan=${o.plan.id}`}>{REGIONS[chosen[k]!]} · {o.deal.provider_name}</a><small class="muted">{[cpuRam(o.plan), disk(o.plan), traffic(o.plan.traffic_gb)].filter(Boolean).join(' · ')}</small><small class="muted">实付 {money(o.plan.price_cents, o.plan.currency)}/{CYCLES[o.plan.cycle].label}</small></div><b>{yuan(o.year)}</b></li>)}</ul>
+              <div><a href={`/deals/${o.deal.slug}?plan=${o.plan.id}`}>{REGIONS[chosen[k]!]} · {o.deal.provider_name}</a><small class="muted">{[cpuRam(o.plan), disk(o.plan), traffic(o.plan.traffic_gb)].filter(Boolean).join(' · ')}</small><small class="muted">实付 {paid(o.plan)}</small></div><b>{yuan(o.year)}</b></li>)}</ul>
             {x.year - x.loose > 1 && <p class="muted">不要求分散的话可以省 {yuan(x.year - x.loose)}。</p>}
             <a class="btn ghost small" rel="nofollow" href={`/compare?ids=${x.picks.map((o) => o.plan.id).join(',')}`}>放在一起对比</a>
           </li>); })}</ul>

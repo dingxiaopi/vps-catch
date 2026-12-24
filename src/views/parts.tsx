@@ -11,6 +11,10 @@ export const Logo = ({ name, slug }: { name: string; slug: string }) =>
 
 export const cpuRam = (p: Plan) => [p.cpu != null && `${p.cpu} 核`, ram(p.ram_mb)].filter(Boolean).join(' ') || null;
 export const disk = (p: Plan) => (p.disk_gb == null ? null : [size(p.disk_gb)!.replace(/ ([GT])B$/, '$1'), p.disk_type].filter(Boolean).join(' '));
+/** 一行写完配置，没注明的略过 */
+export const spec = (p: Plan) => [cpuRam(p), disk(p), traffic(p.traffic_gb), port(p.port_mbps)].filter(Boolean).join(' · ');
+export const paid = (p: Plan) => `${money(p.price_cents, p.currency)}/${CYCLES[p.cycle].label}`;
+export const yuan = (n: number) => `¥${Math.round(n).toLocaleString('en-US')}`;
 /** 不同周期和货币统一折成每月人民币，方便横向比较 */
 const perMonth = (p: Plan, rates: Rates) => {
   const cny = toCny(annualUsd(p.price_cents, p.currency, p.cycle, rates) * 100, 'USD', rates) / 12;

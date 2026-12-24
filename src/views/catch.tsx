@@ -1,13 +1,11 @@
 import type { Deal } from '../db';
-import { CYCLES, REGIONS, REGION_CODES, RENEWALS, isKey, type Region } from '../lib/dict';
+import { REGIONS, REGION_CODES, RENEWALS, isKey, type Region } from '../lib/dict';
 import { applyFilters, parseFilters } from '../lib/filter';
-import { money, port, traffic, type Rates } from '../lib/format';
+import { money, type Rates } from '../lib/format';
 import { renewalCents } from '../lib/cost';
 import { CAPS, NETS, USES, choose, spread, type Found } from '../lib/picker';
-import { Logo, Pick, cpuRam, disk } from './parts';
+import { Logo, Pick, paid, spec } from './parts';
 
-const spec = ({ plan: p }: Found) => [cpuRam(p), disk(p), traffic(p.traffic_gb), port(p.port_mbps)].filter(Boolean).join(' · ');
-const paid = ({ plan: p }: Found) => `${money(p.price_cents, p.currency)}/${CYCLES[p.cycle].label}`;
 const renew = ({ deal, plan }: Found) => { const c = renewalCents(deal, plan); return c == null ? RENEWALS[deal.renewal] : c === plan.price_cents ? RENEWALS.same : `续费 ${money(c, plan.currency)}`; };
 
 const Choice = ({ legend, name, value, options }: { legend: string; name: string; value: string; options: [string, string, string?][] }) => (
@@ -36,7 +34,7 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
   const areas = (Object.keys(REGIONS) as Region[]).filter((r) => r !== 'other').map((r) => [r, applyFilters(deals, { ...none, region: r }, rates).length] as const).filter(([r, n]) => n > 0 || r === region).sort((a, b) => b[1] - a[1]);
   const prizes = spread(pool, 40).map((x) => ({
     id: x.plan.id, url: `/deals/${x.deal.slug}?plan=${x.plan.id}`, code: x.deal.regions[0] && x.deal.regions[0] !== 'other' ? REGION_CODES[x.deal.regions[0]] : '?',
-    name: x.deal.provider_name, title: x.deal.title, spec: spec(x), year: `¥${Math.round(x.year)}`, pay: `实付 ${paid(x)}，${renew(x)}`,
+    name: x.deal.provider_name, title: x.deal.title, spec: spec(x.plan), year: `¥${Math.round(x.year)}`, pay: `实付 ${paid(x.plan)}，${renew(x)}`,
   }));
   return (
     <main class="page catch" id="main">
@@ -54,8 +52,8 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
           <ul class="picks">{picks.map((x) => <li class="panel">
             <span class="event best">{x.label}</span>
             <div class="who"><Logo name={x.deal.provider_name} slug={x.deal.provider_slug} /><div><h3><a class="primary-link" href={`/deals/${x.deal.slug}?plan=${x.plan.id}`}>{x.deal.provider_name}</a></h3><p>{x.deal.title}</p></div></div>
-            <p>{spec(x)}</p>
-            <p class="cost"><b>¥{Math.round(x.year)}</b>/年 <small class="muted">实付 {paid(x)}，{renew(x)}</small></p>
+            <p>{spec(x.plan)}</p>
+            <p class="cost"><b>¥{Math.round(x.year)}</b>/年 <small class="muted">实付 {paid(x.plan)}，{renew(x)}</small></p>
             <p class="why">{x.why}</p><Pick plan={x.plan} />
           </li>)}</ul>
         </section>
