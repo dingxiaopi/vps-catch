@@ -18,9 +18,9 @@ The interface is in Simplified Chinese. The demo uses fictional providers and pr
 - **Compare plans.** Filter by region, route, specs, bandwidth and budget, or type a request such as `日本 2G $20/年`. Prices in different currencies and billing cycles are converted to one yearly or monthly figure, and the amount you actually pay is always shown.
 - **See the market.** `/map` plots every offer in stock by memory and yearly cost, with a line marking the lowest price at each memory size. `/catch` suggests up to three servers for a use case and budget, and has a playable claw machine.
 - **Ask an AI assistant.** Point any MCP client at `/mcp` to search offers and check prices. It is read-only and needs no login.
-- **Track prices.** Each plan keeps its own price history. Follow a plan or a saved filter over RSS for price drops and restocks.
-- **Check an offer.** Enter a quote to see how it ranks against similar plans currently in stock.
-- **Plan renewals.** Record the servers you own, get a reminder in the site header when one is due within a week, and compare renewing with switching. These records stay in your browser.
+- **Track prices.** Each plan keeps its own price history. Follow a plan, a saved filter or the whole site (`/changes.rss`) over RSS for price drops and restocks.
+- **Check an offer.** Paste a whole promotion and every plan in it is read in your browser and rated against similar plans in stock. You can also enter a single quote by hand.
+- **Plan renewals.** Record the servers you own (one click from a plan page), get a reminder in the site header when one is due within a week, and compare renewing with switching. These records stay in your browser.
 - **Run your own site.** Manage plans in the admin area, import provider catalogues, and see failing sources on the admin home page.
 
 ## Try it locally

@@ -173,6 +173,12 @@ export async function attention(db: D1Database, rows: Health[]): Promise<Issue[]
 }
 
 export type FloorDay = { day: string; ram: number; cny: number };
-/** 近 90 天每天的捡漏线，region 为空表示不限地区 */
-export const floorHistory = async (db: D1Database, region: string) =>
-  (await db.prepare('SELECT day, ram, cny FROM floors WHERE region = ? AND day >= ? ORDER BY ram, day').bind(region, beijingDay(Math.floor(Date.now() / 1000) - 90 * 86400)).all<FloorDay>()).results;
+/** 近 90 天每天的捡漏线，region 为空表示不限地区。走势只是附带的，查不到（比如还没跑 0012 迁移）时不影响行情图 */
+export async function floorHistory(db: D1Database, region: string): Promise<FloorDay[]> {
+  try {
+    return (await db.prepare('SELECT day, ram, cny FROM floors WHERE region = ? AND day >= ? ORDER BY ram, day').bind(region, beijingDay(Math.floor(Date.now() / 1000) - 90 * 86400)).all<FloorDay>()).results;
+  } catch (e) {
+    console.error('底价走势没有读到', e);
+    return [];
+  }
+}

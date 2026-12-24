@@ -384,7 +384,12 @@
 
   $('#extract')?.addEventListener('click', async () => {
     const f = $('#valuation').elements, out = $('#parsed'), box = $('#offers');
-    const { parseOffers } = await import('/offers.js');
+    let parseOffers;
+    try {
+      ({ parseOffers } = await import('/offers.js'));
+    } catch {
+      return (out.textContent = '识别功能没有加载成功，请刷新后再试，或手动填写。');
+    }
     const found = parseOffers($('#paste').value), text = (name, key) => [...f.namedItem(name).options].find((o) => o.value === key)?.text ?? '';
     if (box) box.hidden = true;
     if (!found.length) return (out.textContent = '没有认出价格，请手动填写。');
@@ -408,7 +413,7 @@
     const rows = ready.map((o, i) => ({ o, w: worth[i] })).filter((x) => x.w).sort((a, b) => a.w.year - b.w.year);
     const make = (tag, content, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(content); return e; };
     const table = make('table', ''), head = make('tr', ''), body = make('tbody', '');
-    head.append(...['配置', '和在售的比', '折合年价', '报价', ''].map((t) => make('th', t)));
+    head.append(...['配置', '和在售的比', '折合年价', '报价', '对照'].map((t) => make('th', t)));
     for (const { o, w } of rows) {
       const tr = make('tr', ''), a = make('a', '看可比套餐');
       a.href = '/tools?' + query(o);
@@ -424,7 +429,7 @@
     table.replaceChildren(top, body);
     box.replaceChildren(table);
     box.hidden = false;
-    out.textContent = `认出 ${rows.length} 档，按年价从低到高。${found.length === 24 ? "最多取 24 档，后面的没有比。" : ""}请和原文核对。`;
+    out.textContent = `认出 ${rows.length} 档，按年价从低到高。${found.length === 24 ? '最多取 24 档，后面的没有比。' : ''}请和原文核对。`;
   });
 
   const dialog = $('#follow-dialog');
@@ -799,7 +804,7 @@
         if (m.ram) search.set('ram', String(m.ram));
         if (m.plan) {
           const now = node('small', '');
-          now.dataset.plan = m.plan;
+          now.dataset.plan = i;
           info.append(now);
         }
         if (days <= 30) info.append(action('已续费，顺延 ' + m.months + ' 个月', () => renew(i)));
@@ -840,13 +845,15 @@
       return;
     }
     $$('[data-plan]').forEach((el) => {
-      const m = linked.find((x) => x.plan === +el.dataset.plan),
+      const m = list[+el.dataset.plan],
         p = now.get(m?.plan);
       if (!m) return;
-      if (!p || p.slug !== m.slug) return (el.textContent = '这款已经不在售，续不上时要早点找替代');
+      if (!p) return (el.textContent = '站内已经没有这一档，可能下架了');
+      // 编号对不上原来那款，可能是站点重建过数据，不拿来比
+      if (p.slug !== m.slug) return;
       const mine = (yuan(m) * 12) / m.months,
         diff = mine - p.year;
-      el.textContent = '同款现在新购 ' + p.price + (p.stock === 'out_of_stock' ? '（缺货）' : '') + (diff > 1 ? '，折合一年比你付的便宜 ' + money(diff) : diff < -1 ? '，折合一年比你付的贵 ' + money(-diff) : '，和你付的一样');
+      el.textContent = (p.stock === 'in_stock' ? '同款现在新购 ' : '同款最近的报价 ') + p.price + ({ out_of_stock: '（缺货）', unknown: '（库存待核验）' }[p.stock] ?? '') + (diff > 1 ? '，折合一年比你付的便宜 ' + money(diff) : diff < -1 ? '，折合一年比你付的贵 ' + money(-diff) : '，和你付的一样');
       el.className = diff > 1 && p.stock === 'in_stock' ? 'good' : '';
     });
   }
