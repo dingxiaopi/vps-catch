@@ -497,6 +497,8 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
   .offer .acts > :not(.menu) { order: 1; } .offer .acts > .menu { order: 2; }
 }
 @media (pointer: coarse) {
+  /* 热区以按钮自己为界。少了定位会铺满外层，挡住整个筛选面板 */
+  :where(.pick, .tool) { position: relative; }
   .pick::before, .tool::before { content: ''; position: absolute; inset: -6px; }
   .offer:hover { transform: none; box-shadow: none; }
 }
