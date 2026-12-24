@@ -574,3 +574,11 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .months em { font-style: normal; }
 .agenda .history p { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; } .agenda .history b { color: var(--text); min-width: 170px; } .agenda .history > div { display: grid; gap: 6px; }
 @media (max-width: 760px) { .months em { display: none; } .months b { font-size: 10px; } .months span { font-size: 10px; } .agenda .history b { flex: 1 0 100%; } }
+
+/* 搜索框下面的即时结果 */
+.hints { position: absolute; z-index: 9; top: calc(100% + 8px); left: 0; right: 0; min-width: min(420px, 90vw); display: grid; padding: 8px; border-radius: 14px; background: var(--panel); box-shadow: var(--float); font-size: 14px; }
+.top-search .hints { left: auto; }
+.hints p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px 8px; } .hints p b { margin-right: 4px; } .hints p span { padding: 0 9px; border-radius: 99px; background: var(--soft); font-size: 13px; line-height: 24px; }
+.hints a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 10px; border-radius: 9px; } .hints a:is(:hover, :focus-visible) { background: var(--soft); }
+.hints a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); } .hints a i { font-weight: 600; }
+.hints small { padding: 8px 10px 4px; color: var(--muted); font-size: 13px; }

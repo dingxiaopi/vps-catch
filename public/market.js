@@ -268,6 +268,81 @@
     hot.select();
   });
 
+  // 边打字边说明识别成了什么条件、有几款，不用提交了才发现理解错
+  if (hot) {
+    const box = document.createElement('div'),
+      make = (tag, text, cls) => {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        el.textContent = text;
+        return el;
+      };
+    box.className = 'hints';
+    box.hidden = true;
+    hot.parentElement.append(box);
+    hot.setAttribute('autocomplete', 'off');
+    let wait, turn = 0, shown = '';
+    const close = () => {
+      clearTimeout(wait);
+      turn++;
+      box.hidden = true;
+    };
+    async function look() {
+      const q = hot.value.trim(),
+        mine = ++turn;
+      if (!q) return close();
+      if (q === shown) return (box.hidden = false);
+      let r;
+      try {
+        r = await (await fetch('/api/count?' + new URLSearchParams({ q }))).json();
+      } catch {
+        return close();
+      }
+      if (mine !== turn || !r.labels) return;
+      shown = q;
+      const head = make('p', '');
+      head.setAttribute('role', 'status');
+      head.append(make('b', r.count ? r.count + ' 款' : '没有找到'), ...r.labels.map((t) => make('span', t)));
+      box.replaceChildren(
+        head,
+        ...r.top.map((t) => {
+          const a = make('a', '');
+          a.href = t.url;
+          a.append(make('b', t.name), make('span', t.title + (t.spec ? ' · ' + t.spec : '')), make('i', t.out ? '缺货' : '¥' + t.year + '/年'));
+          return a;
+        }),
+        make('small', r.count > r.top.length ? '回车看全部 ' + r.count + ' 款' : r.count ? '回车按这些条件筛选' : '回车后可以逐个去掉条件再试'),
+      );
+      box.hidden = false;
+    }
+    const later = () => {
+      clearTimeout(wait);
+      turn++;
+      wait = setTimeout(look, 300);
+    };
+    // 拼音还没选字时不查
+    hot.addEventListener('input', (e) => !e.isComposing && later());
+    hot.addEventListener('compositionend', later);
+    hot.form.addEventListener('submit', close);
+    hot.parentElement.addEventListener('focusout', (e) => !hot.parentElement.contains(e.relatedTarget) && close());
+    hot.parentElement.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !box.hidden) {
+        e.preventDefault();
+        close();
+        hot.focus();
+      }
+      if (!['ArrowDown', 'ArrowUp'].includes(e.key) || box.hidden) return;
+      const stops = [hot, ...box.querySelectorAll('a')],
+        next = stops[stops.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (next) {
+        e.preventDefault();
+        next.focus();
+      }
+    });
+    // Safari 点链接时不会给它焦点，先拦住失焦，免得面板在点击生效前就收起
+    box.addEventListener('mousedown', (e) => e.preventDefault());
+  }
+
   const watch = $('[data-watch]');
   if (watch) {
     const refresh = () => {

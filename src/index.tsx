@@ -7,7 +7,7 @@ import type { AppEnv, Env } from './env';
 import { importBatch, parseBatch, parseProfiles, parseReports, saveProfiles, saveReports } from './import';
 import { runJob, type JobName } from './jobs';
 import { passwordMatches } from './lib/auth';
-import { applyFilters, href, parseFilters, variants } from './lib/filter';
+import { activeFilters, applyFilters, href, parseFilters, variants } from './lib/filter';
 import { searchFilters } from './lib/search';
 import { arrivals } from './lib/highlights';
 import { CYCLES, REGIONS, ROUTES, ROUTE_NOTES, isKey, type Route } from './lib/dict';
@@ -163,7 +163,13 @@ app.get('/api/watch',async c=>{
 /** 筛选面板改动时，先告诉用户会剩几款 */
 app.get('/api/count', async (c) => {
   const { deals, rates } = await snapshot(c);
-  return c.json({ count: applyFilters(deals, searchFilters(parseFilters(c.req.query()), rates), rates).length });
+  const f = searchFilters(parseFilters(c.req.query()), rates), list = applyFilters(deals, f, rates);
+  if (!f.q && !c.req.query('q')) return c.json({ count: list.length });
+  // 在搜索框里打字时，顺便说明识别出了什么，并给出最便宜的三款
+  return c.json({
+    count: list.length, labels: activeFilters(f, new Map()).map((t) => t.label),
+    top: list.slice(0, 3).map(({ deal: d, plan: p }) => ({ name: d.provider_name, title: d.title, spec: [cpuRam(p), disk(p)].filter(Boolean).join(' · '), year: Math.round(annualCny(p, rates)), out: p.stock === 'out_of_stock', url: `/deals/${d.slug}?plan=${p.id}` })),
+  });
 });
 /** “我的收藏”取最新报价。只返回公开信息 */
 app.get('/api/plans', async (c) => {

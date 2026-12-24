@@ -1,5 +1,6 @@
 /* 行情图和抓娃娃机。只在这两页加载 */
 .map-filters { display: grid; gap: 10px; }
+.map-filters .seg { justify-self: start; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 0; list-style: none; font-size: 14px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
