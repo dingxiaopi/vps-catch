@@ -56,7 +56,7 @@
       b.title = on ? '移出对比单' : '加入对比单';
       b.setAttribute(
         'aria-label',
-        b.title + ' · ' + (b.closest('tr,.offer')?.querySelector('a,b')?.textContent || b.dataset.pick),
+        b.title + ' · ' + (b.closest('tr,.offer,.picks li,#prize')?.querySelector('a,b,h3')?.textContent || b.dataset.pick),
       );
     });
   }
@@ -72,19 +72,19 @@
     card.classList.toggle('open', on);
     card.querySelector('[data-menu]').setAttribute('aria-expanded', String(on));
   }
-  $$('[data-pick]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const id = Number(b.dataset.pick),
-          ids = current(),
-          on = ids.includes(id);
-        if (!on && ids.length >= 4) return notify('最多对比 4 档，请先从对比单移除一档');
-        if (save('picks', on ? ids.filter((i) => i !== id) : [...ids, id])) {
-          sync();
-          if (on) notify('已移出对比单');
-        }
-      }),
-  );
+  // 抓娃娃机的结果是后来才加进页面的，所以统一在这里接点击
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-pick]');
+    if (!b) return;
+    const id = Number(b.dataset.pick),
+      ids = current(),
+      on = ids.includes(id);
+    if (!on && ids.length >= 4) return notify('最多对比 4 档，请先从对比单移除一档');
+    if (save('picks', on ? ids.filter((i) => i !== id) : [...ids, id])) {
+      sync();
+      if (on) notify('已移出对比单');
+    }
+  });
   $('#tray-clear').onclick = () => save('picks', []) && sync();
   function replaceList(next) {
     if (current().join() === shared.join() && !save('picks', next)) return;

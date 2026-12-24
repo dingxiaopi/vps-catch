@@ -2,8 +2,8 @@ import type { Child } from 'hono/jsx';
 import { beijingTime } from '../lib/format';
 import { Icon } from './parts';
 
-type Props = { site: string; demo?: boolean; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; affiliate?: boolean; analytics?: string; children?: Child };
-const NAV = [['/', '套餐比价'], ['/changes', '动态'], ['/rank', '榜单'], ['/tools', '估价'], ['/providers', '商家'], ['/guide', '指南']] as const;
+type Props = { site: string; demo?: boolean; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; affiliate?: boolean; analytics?: string; /** 行情图和抓娃娃机用的脚本和样式 */ play?: boolean; children?: Child };
+const NAV = [['/', '套餐比价'], ['/catch', '抓一台'], ['/map', '行情图'], ['/changes', '动态'], ['/rank', '榜单'], ['/tools', '估价'], ['/providers', '商家'], ['/guide', '指南']] as const;
 const ADMIN_NAV = [['/admin', '概览'], ['/admin/inbox', '待审核'], ['/admin/deals', '优惠'], ['/admin/providers', '商家'], ['/admin/health', '数据健康']] as const;
 
 export function Layout(p: Props) {
@@ -33,6 +33,7 @@ export function Layout(p: Props) {
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/style.css" />
         {!p.admin && <><link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous" /><link rel="stylesheet" href="/market.css"/><script src="/market.js" defer></script></>}
+        {p.play && <><link rel="stylesheet" href="/play.css" /><script src="/play.js" defer></script></>}
         <script src="/theme.js"></script>
         <script src="/app.js" defer></script>
         {p.analytics && p.analytics !== 'auto' && !p.admin && !p.demo && <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: p.analytics })}></script>}

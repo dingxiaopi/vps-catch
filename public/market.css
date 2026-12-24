@@ -425,6 +425,7 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 @media (min-width: 961px) and (max-width: 1180px) {
   :root[data-view=list] .deals:not(.as-cards), .deals.as-list { .columns, .offer { gap: 14px; } .offer .logo { display: none; } }
 }
+@media (min-width: 761px) and (max-width: 1100px) { .top-search { display: none; } }
 /* 窄屏：工具条吸顶，筛选收进底部面板 */
 @media (max-width: 1099px) {
   .toolbar { position: sticky; top: 68px; z-index: 6; margin: 10px -4px 0; padding: 10px 4px; background: var(--bg); }
@@ -558,3 +559,7 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .valuation .nest-total p { margin: 4px 0 0; font-size: 14px; font-weight: 400; }
 /* 手机筛选面板打开时收起对比浮条，免得挡住底部按钮 */
 .sheet #tray { display: none; }
+/* 详情页：在同类里的价格位置 */
+.standing { display: grid; gap: 4px; font-size: 14px; } .standing p { display: flex; justify-content: space-between; gap: 12px; } .standing a { color: var(--link); white-space: nowrap; } .standing a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.standing svg { display: block; width: 100%; height: auto; } .standing .grid { stroke: var(--line); } .standing .rival { stroke: var(--muted); stroke-width: 1.5; opacity: .55; } .standing circle { fill: var(--tag); stroke: var(--ink); stroke-width: 2; } .standing small { font-size: 12px; }
+.prose .code { max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: left; }

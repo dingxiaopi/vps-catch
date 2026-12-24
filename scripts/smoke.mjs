@@ -25,7 +25,7 @@ for (let i = 0; i < 60 && !ready; i++) ready = await get('/robots.txt').then((r)
 if (!ready) throw new Error(`网站没有启动：${base}`);
 
 const problems = [];
-const seen = new Set(['/', '/nest', '/compare', '/sitemap.xml', '/watch.rss', '/api/alternatives', '/tools?ram=1&price=30&currency=USD&cycle=yearly', '/find?q=' + encodeURIComponent('日本 2G 每月100元')]);
+const seen = new Set(['/', '/nest', '/compare', '/sitemap.xml', '/watch.rss', '/api/alternatives', '/map?region=japan&line=plain', '/catch?use=flow&cap=1000&net=cm', '/catch?use=store&cap=50&net=x&region=x', '/tools?ram=1&price=30&currency=USD&cycle=yearly', '/find?q=' + encodeURIComponent('日本 2G 每月100元')]);
 const queue = [...seen];
 async function visit(path) {
   const res = await get(path);
@@ -48,6 +48,12 @@ async function visit(path) {
   }
 }
 while (queue.length) await Promise.all(queue.splice(0, 8).map((p) => visit(p).catch((e) => problems.push(`${p}：${e.message}`))));
+// 给 AI 助手用的接口只收 POST，单独问一次
+const rpc = await fetch(base + '/mcp', {
+  method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_vps', arguments: { query: '日本' } } }), signal: AbortSignal.timeout(20_000),
+}).then(async (r) => `${r.status} ${await r.text()}`, (e) => e.message);
+if (!rpc.startsWith('200') || !rpc.includes('/deals/')) problems.push(`/mcp 没有返回套餐：${rpc.slice(0, 200)}`);
 const missing = await get('/no-such-page');
 if (missing.status !== 404) problems.push(`不存在的页面应返回 404，实际是 ${missing.status}`);
 

@@ -42,7 +42,7 @@ export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' 
   );
 }
 
-export const Guide = ({ rates }: { rates: Rates }) => (
+export const Guide = ({ rates, origin }: { rates: Rates; origin: string }) => (
   <main id="main" class="page prose panel">
     <h1>VPS 选购指南</h1>
     <h2>先看你用什么宽带</h2>
@@ -74,6 +74,10 @@ export const Guide = ({ rates }: { rates: Rates }) => (
     <h2>本站数据怎么来的</h2>
     <p>多数套餐由程序从商家官网读取价格、配置和库存，论坛上的优惠由人工审核后发布。显示余量时，数字来自上次核验。仅有下单入口时标为“可下单”，不保证结账时仍有库存。超过 7 天没核验的标“可能已过期”，从没核验过的标“待核验”。标“未注明”表示来源里没有写，我们不会猜。</p>
     <p>人民币价格按最近获取的汇率折算，约为 1 美元 = ¥{toCny(100, 'USD', rates).toFixed(2)}，不含支付手续费。年均和月均价用于比较，按标注的原币周期付款。</p>
+    <h2 id="ai">在 AI 助手里直接问</h2>
+    <p>支持 MCP 的 AI 助手可以接上本站数据，然后直接问“日本 2G 内存，一年 200 元以内有什么”或“这台 $39.99 一年值吗”。在助手里添加一个远程 MCP 服务，地址填：</p>
+    <p><button class="code" type="button" data-copy={`${origin}/mcp`} title="点击复制">{origin}/mcp</button></p>
+    <p>不用登录，只能查询公开报价，看不到你的鸡窝、收藏和关注。</p>
   </main>
 );
 

@@ -113,7 +113,7 @@ function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: 
       <h2>爪子抓空了</h2>
       <p>{ways.length && active.length > 1 ? '没有同时满足这些条件的套餐，去掉其中一个试试：' : f.same ? '目前还没有核实过续费同价的套餐。续费规则需要逐家查证，没查到的都写“续费待确认”。' : '没有符合条件的套餐。'}</p>
       {ways.length > 0 && active.length > 1 && <div class="row chips">{ways.map((t) => <a class="chip" rel="nofollow" href={href(f, t.off)}>去掉 {t.label} <i>{t.n}</i></a>)}</div>}
-      <a class="btn" href="/">看全部套餐</a>
+      <div class="row"><a class="btn" href="/">看全部套餐</a><a class="btn ghost" href="/catch">按用途抓一台</a></div>
     </div>
   );
 }

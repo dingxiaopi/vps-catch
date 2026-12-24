@@ -19,6 +19,9 @@ import { ProviderPage, Providers, summarize } from './views/provider';
 import { buyTarget, cpuRam, disk } from './views/parts';
 import { CHANGE_TYPES, Changes, Guide, Message } from './views/public';
 
+import { MarketMap } from './views/chart';
+import { Catch } from './views/catch';
+import { standing } from './lib/market';
 import { Compare, Rankings, Nest, Tools } from './views/decision';
 import { watched, watchFeed } from './lib/watch';
 import { annualCny, money, toCny } from './lib/format';
@@ -44,7 +47,8 @@ app.use((c, next) => secureHeaders({
 app.use(async (c, next) => {
   if (c.env.DEMO_MODE !== '1') return next();
   c.header('X-Robots-Tag', 'noindex');
-  if (!['GET', 'HEAD'].includes(c.req.method) || /^\/(admin|go)(\/|$)/.test(c.req.path)) {
+  // /mcp 虽然用 POST，但只查询公开数据
+  if ((!['GET', 'HEAD'].includes(c.req.method) && c.req.path !== '/mcp') || /^\/(admin|go)(\/|$)/.test(c.req.path)) {
     return c.text('演示站未开放此功能', 404);
   }
   if (c.req.path === '/robots.txt') return c.text('User-agent: *\nDisallow: /\n');
@@ -95,7 +99,7 @@ app.use(async (c, next) => {
   }
 });
 
-const render = (c: C, meta: { title?: string; description?: string; noindex?: boolean; data?: object; view?: string; unit?: string }, body: unknown, status: 200 | 404 | 500 = 200) => {
+const render = (c: C, meta: { title?: string; description?: string; noindex?: boolean; data?: object; view?: string; unit?: string; play?: boolean }, body: unknown, status: 200 | 404 | 500 = 200) => {
   const { origin, pathname } = new URL(c.req.url);
   return c.html(`<!DOCTYPE html>${<Layout demo={c.env.DEMO_MODE === '1'} site={c.env.SITE_NAME} path={pathname} canonical={status === 200 && !meta.noindex ? origin + pathname : undefined} noindex={status !== 200} offline={c.get('offline')} affiliate={c.get('affiliate')} analytics={c.env.ANALYTICS_TOKEN} {...meta}>{body as never}</Layout>}`, status);
 };
@@ -119,6 +123,14 @@ app.get('/compare', async c => {
 app.get('/nest',async c=>render(c,{title:'我的鸡窝',noindex:true},<Nest rates={(await snapshot(c)).rates}/>));
 app.get('/rank',async c=>render(c,{title:'VPS 低价榜',noindex:!!c.req.query('tab')},<Rankings {...await snapshot(c)} tab={c.req.query('tab')??''}/>));
 app.get('/tools',async c=>render(c,{title:'VPS 估价',noindex:!!c.req.query('price')},<Tools {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/map',async c=>render(c,{title:'VPS 行情图',description:'把在售 VPS 按内存和折合年价画成一张图，看清每档内存的最低价和谁最便宜。',noindex:Object.keys(c.req.query()).length>0,play:true},<MarketMap {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/catch',async c=>render(c,{title:'抓一台 VPS',description:'按用途、宽带和预算挑 VPS，给出三台并说明理由，还能玩一把抓娃娃机。',noindex:Object.keys(c.req.query()).length>0,play:true},<Catch {...await snapshot(c)} q={c.req.query()}/>));
+/** 给 AI 助手用的 MCP 接口。用到时才加载，不影响普通页面 */
+app.all('/mcp',async c=>{
+  if(c.req.method!=='POST')return c.text('这是给 AI 助手用的 MCP 地址，用法见 /guide#ai',405,{Allow:'POST'});
+  const [{serveMcp},data]=await Promise.all([import('./mcp'),snapshot(c)]);
+  return serveMcp(c.req.raw,data,c.env.SITE_NAME);
+});
 app.get('/watch.rss',async c=>{
   const {deals,rates}=await snapshot(c);
   return c.body(await watchFeed(c.env.DB,deals,rates,new URL(c.req.url)),200,{'Content-Type':'application/rss+xml; charset=UTF-8'});
@@ -204,7 +216,7 @@ app.get('/deals/:slug', async (c) => {
   const [history, events, facts] = await Promise.all([quoteHistory(c.env.DB, deal.id), planEvents(c.env.DB, chosen.id), providerFacts(c.env.DB, deal.provider_id)]);
   const name = `${deal.provider_name} ${deal.title}`;
   return render(c, { title: `${name} 价格与配置`, description: `${name}，${[cpuRam(best), disk(best)].filter(Boolean).join('、')}，${money(best.price_cents, best.currency)}/${CYCLES[best.cycle].label}起，共 ${deal.plans.length} 个报价。查看价格记录、补货、续费和同配置更便宜的套餐。`, data: offerData(deal, new URL(c.req.url).origin) },
-    <DealPage deal={deal} live={isLive(deal)} rates={rates} selected={selected} chosen={chosen} quotes={history.get(chosen.id) ?? []} events={events} facts={facts} others={alternatives(deals, deal, chosen, rates)} />);
+    <DealPage deal={deal} live={isLive(deal)} rates={rates} selected={selected} chosen={chosen} quotes={history.get(chosen.id) ?? []} events={events} facts={facts} others={alternatives(deals, deal, chosen, rates)} at={standing(deals, deal, chosen, rates)} />);
 });
 
 app.get('/providers', async (c) => {
@@ -225,7 +237,7 @@ app.get('/providers/:slug', async (c) => {
   return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} rates={rates} />);
 });
 
-app.get('/guide', async (c) => render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={(await snapshot(c)).rates} />));
+app.get('/guide', async (c) => render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} />));
 
 app.get('/go/:id{[0-9]+}', async (c) => {
   const plan = await c.env.DB.prepare('SELECT * FROM plans WHERE id = ?').bind(Number(c.req.param('id'))).first<Plan>();
@@ -272,7 +284,7 @@ app.get('/sitemap.xml', async (c) => {
   const origin = new URL(c.req.url).origin;
   const { deals } = await snapshot(c);
   const landings = [...new Set(deals.flatMap((d) => [...d.regions, ...d.routes]))].filter((k) => k !== 'other').map((k) => [`/vps/${k}`]);
-  const urls = [['/'], ['/changes'], ['/rank'], ['/tools'], ['/providers'], ['/guide'], ...landings, ...deals.map((d) => [`/deals/${d.slug}`, beijingTime(Math.max(d.updated_at, d.changed_at ?? 0)).slice(0, 10)]), ...[...new Set(deals.map((d) => `/providers/${d.provider_slug}`))].map((u) => [u])];
+  const urls = [['/'], ['/changes'], ['/map'], ['/catch'], ['/rank'], ['/tools'], ['/providers'], ['/guide'], ...landings, ...deals.map((d) => [`/deals/${d.slug}`, beijingTime(Math.max(d.updated_at, d.changed_at ?? 0)).slice(0, 10)]), ...[...new Set(deals.map((d) => `/providers/${d.provider_slug}`))].map((u) => [u])];
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(([u, m]) => `<url><loc>${origin}${u}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('')}</urlset>`,
     200, { 'Content-Type': 'application/xml; charset=utf-8' });
 });

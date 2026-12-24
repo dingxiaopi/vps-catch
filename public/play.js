@@ -1,0 +1,145 @@
+// 行情图的悬停提示和抓娃娃机。两页都能在没有脚本时看到全部数字
+(() => {
+  const plot = document.querySelector('[data-plot]');
+  if (plot) {
+    const svg = plot.querySelector('svg'), tip = plot.querySelector('.tip');
+    const points = [...svg.querySelectorAll('a')].map((a) => ({ a, x: +a.firstElementChild.getAttribute('cx'), y: +a.firstElementChild.getAttribute('cy') }));
+    let hot;
+    const show = (p) => {
+      if (hot === p) return;
+      hot?.a.classList.remove('hot');
+      hot = p;
+      tip.hidden = !p;
+      if (!p) return;
+      p.a.classList.add('hot');
+      const d = p.a.dataset;
+      tip.children[0].textContent = d.p;
+      tip.children[1].textContent = d.pay;
+      tip.children[2].textContent = d.t;
+      tip.children[3].textContent = d.s;
+      const scale = svg.clientWidth / svg.viewBox.baseVal.width, left = svg.offsetLeft + p.x * scale, top = svg.offsetTop + p.y * scale;
+      const right = plot.scrollLeft + plot.clientWidth;
+      tip.style.left = Math.max(plot.scrollLeft, left + 16 + tip.offsetWidth > right ? left - 16 - tip.offsetWidth : left + 16) + 'px';
+      tip.style.top = Math.max(0, Math.min(svg.clientHeight - tip.offsetHeight, top - tip.offsetHeight / 2)) + 'px';
+    };
+    // 点很小，找离指针最近的一个，不要求点准
+    const nearest = (e) => {
+      const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      let best = null, min = 28 ** 2;
+      for (const p of points) { const d = (p.x - at.x) ** 2 + (p.y - at.y) ** 2; if (d < min) { min = d; best = p; } }
+      return best;
+    };
+    let touched = false;
+    svg.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && show(nearest(e)));
+    svg.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && show(null));
+    svg.addEventListener('pointerdown', (e) => (touched = e.pointerType !== 'mouse'));
+    svg.addEventListener('click', (e) => {
+      if (!e.detail || e.metaKey || e.ctrlKey) return; // 键盘回车和新标签页打开走原来的链接
+      e.preventDefault();
+      const p = nearest(e);
+      // 触屏第一下看提示，再点同一个才打开
+      if (touched && p !== hot) return show(p);
+      if (p) location.href = p.a.href.baseVal;
+    });
+    svg.addEventListener('focusin', (e) => show(points.find((p) => p.a === e.target && e.target.matches(':focus-visible')) ?? null));
+    svg.addEventListener('focusout', () => show(null));
+  }
+
+  document.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('change', () => el.form.requestSubmit()));
+
+  const booth = document.querySelector('#booth');
+  if (!booth) return;
+  const $ = (s) => booth.querySelector(s), NS = 'http://www.w3.org/2000/svg';
+  const stage = $('#machine-stage'), claw = $('#claw'), grab = $('#grab'), rope = $('#rope'), layer = $('#balls'), prize = $('#prize'), drop = $('#drop');
+  const all = JSON.parse(booth.dataset.prizes), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MIN = 60, MAX = 660, R = 27, REST = 110;
+  let queue = [], balls = [], x = 360, busy = false, tries = 0, wins = 0;
+
+  const el = (tag, attrs, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text) n.textContent = text;
+    return n;
+  };
+  const place = (b, bx, by) => b.g.setAttribute('transform', `translate(${bx} ${by}) rotate(${b.turn})`);
+  const setClaw = (v) => { x = Math.max(MIN, Math.min(MAX, v)); claw.setAttribute('transform', `translate(${x} 0)`); };
+  const setDrop = (d) => { grab.setAttribute('transform', `translate(0 ${d})`); rope.setAttribute('height', 50 + d); };
+  const setArms = (deg) => { $('#arm-l').setAttribute('transform', `rotate(${deg} -10 104)`); $('#arm-r').setAttribute('transform', `rotate(${-deg} 10 104)`); };
+  const tween = (ms, step) => new Promise((done) => {
+    if (calm) { step(1); return done(); }
+    const start = performance.now();
+    const tick = (t) => { const k = Math.min(1, Math.max(0, (t - start) / ms)); step(k * k * (3 - 2 * k)); k < 1 ? requestAnimationFrame(tick) : done(); };
+    requestAnimationFrame(tick);
+  });
+  const shuffle = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+
+  function fill() {
+    layer.replaceChildren();
+    if (queue.length < Math.min(9, all.length)) queue = shuffle([...all]);
+    const batch = queue.splice(0, 9), gap = Math.min(110, 560 / Math.max(1, batch.length));
+    const first = 360 - (gap * (batch.length - 1)) / 2;
+    balls = batch.map((item, i) => {
+      const b = { item, x: first + gap * i + (Math.random() - 0.5) * Math.max(0, gap - 2 * R - 4), y: 356 - R, turn: Math.round(Math.random() * 50 - 25), g: el('g', { class: i % 3 === 1 ? 'ball alt' : 'ball' }) };
+      b.g.append(el('circle', { class: 'shell', r: R }), el('path', { class: 'cap', d: `M${-R} 0a${R} ${R} 0 0 1 ${2 * R} 0z` }), el('circle', { class: 'edge', r: R }), el('path', { class: 'edge', d: `M${-R} 0H${R}` }), el('text', { y: 19 }, item.code));
+      place(b, b.x, b.y);
+      layer.append(b.g);
+      return b;
+    });
+  }
+  function say(title, lines, item) {
+    const h = document.createElement('h3');
+    h.textContent = title;
+    prize.replaceChildren(h, ...lines.map((t, i) => { const p = document.createElement('p'); p.textContent = t; if (i) p.className = 'muted'; return p; }));
+    if (!item) return;
+    const row = document.createElement('div'), a = document.createElement('a'), pick = document.createElement('button');
+    row.className = 'row';
+    a.className = 'btn small'; a.href = item.url; a.textContent = '看这台';
+    pick.className = 'pick'; pick.type = 'button'; pick.dataset.pick = item.id;
+    row.append(a, pick);
+    prize.append(row);
+    dispatchEvent(new Event('storage')); // 让 market.js 给新按钮标上对比状态
+  }
+  async function go() {
+    if (busy) return;
+    if (!balls.length) fill();
+    busy = drop.disabled = true;
+    tries++;
+    const aim = balls.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    const off = aim.x - x, hit = Math.abs(off) <= 20;
+    const depth = 356 - R - 128;
+    setArms(12);
+    await tween(700, (k) => setDrop(depth * k));
+    await tween(220, (k) => setArms(12 - 20 * k * (hit ? 1 : 1.4)));
+    await tween(800, (k) => { setDrop(depth * (1 - k)); if (hit) place(aim, aim.x - off * Math.min(1, k * 4), aim.y - depth * k); });
+    if (hit) {
+      wins++;
+      balls = balls.filter((b) => b !== aim);
+      const { item } = aim;
+      say(`抓到了：${item.name}`, [`${item.spec}，折合 ${item.year}/年`, `${item.title}。${item.pay}`], item);
+      await tween(350, (k) => { aim.g.setAttribute('opacity', 1 - k); });
+      aim.g.remove();
+    } else {
+      // 蹭到边的球会滚开一点
+      if (Math.abs(off) < 48) { const from = aim.x, turn = aim.turn, to = Math.max(MIN, Math.min(MAX, from + Math.sign(off) * 14)); await tween(260, (k) => { aim.x = from + (to - from) * k; aim.turn = turn + Math.sign(off) * 40 * k; place(aim, aim.x, aim.y); }); }
+      say(Math.abs(off) < 48 ? '差一点，蹭到边了' : '抓空了', [`试了 ${tries} 次，抓到 ${wins} 台。对准球心再下爪。`]);
+    }
+    setArms(0);
+    if (!balls.length) fill();
+    busy = drop.disabled = false;
+  }
+  const nudge = async (dir) => { if (busy) return; const from = x; await tween(120, (k) => setClaw(from + dir * 24 * k)); };
+
+  stage.addEventListener('pointermove', (e) => { if (!busy && (e.pointerType === 'mouse' || e.buttons)) setClaw(new DOMPoint(e.clientX, e.clientY).matrixTransform(stage.getScreenCTM().inverse()).x); });
+  stage.addEventListener('click', (e) => { if (busy) return; setClaw(new DOMPoint(e.clientX, e.clientY).matrixTransform(stage.getScreenCTM().inverse()).x); go(); });
+  stage.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!busy) setClaw(x + (e.key === 'ArrowLeft' ? -12 : 12)); }
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) go(); }
+  });
+  booth.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => nudge(+b.dataset.move)));
+  drop.addEventListener('click', go);
+  $('#refill').addEventListener('click', () => { if (!busy) { fill(); prize.replaceChildren(); } });
+  $('#refill').hidden = all.length <= 9;
+  setClaw(x);
+  fill();
+  booth.hidden = false;
+})();

@@ -1,0 +1,52 @@
+/* 行情图和抓娃娃机。只在这两页加载 */
+.map-filters { display: grid; gap: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 0; list-style: none; font-size: 14px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+.legend i.on { width: 14px; height: 14px; background: var(--tag); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.store { --dot: light-dark(#a3a3a0, #6d6d73); }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: auto; cursor: pointer; }
+.plot .grid { stroke: var(--line); }
+.plot .tick { fill: var(--muted); font: 13px var(--sans); }
+.plot .cost { fill: var(--text); font: 600 14px var(--sans); }
+.plot .floor { fill: none; stroke: var(--tag); stroke-width: 4; stroke-linejoin: round; }
+.plot circle { fill: var(--dot); stroke: var(--panel); stroke-width: 1; }
+.plot .on circle { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; }
+.plot .me circle { fill: var(--tag); stroke: var(--ink); stroke-width: 4; }
+.plot a:focus-visible { outline: none; }
+.plot a:is(.hot, :focus-visible) circle { fill: var(--ink); stroke: var(--ink); stroke-width: 4; }
+.plot .tip { position: absolute; z-index: 2; top: 0; left: 0; width: max-content; max-width: 270px; padding: 11px 14px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); font-size: 13px; line-height: 1.5; pointer-events: none; }
+.tip b { font-size: 18px; margin-right: 8px; } .tip span, .tip small { color: var(--muted); } .tip small { font-size: 13px; }
+.floors { width: 100%; } .floors small { display: block; color: var(--muted); font-size: 13px; } .floors td { vertical-align: top; } .floors a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.floors :is(th, td) { text-align: left; }
+
+.catch-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; }
+.catch-form .pills { align-content: start; } .catch-form .pills span { background: var(--soft); box-shadow: none; line-height: 36px; padding: 0 14px; } .catch-form .pills label:hover span { background: var(--line); } .catch-form .pills input:checked + span { background: var(--ink); }
+.catch h2 small { margin-left: 8px; font-size: 14px; font-weight: 400; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 18px; margin-top: 14px; padding: 0; list-style: none; }
+.store .picks .panel { position: relative; gap: 10px; align-content: start; padding: 20px 22px; font-size: 14px; transition: box-shadow .18s; } .picks .panel:hover { box-shadow: var(--float); }
+.picks .event { justify-self: start; } .picks .who h3 { font-size: 16px; }
+.picks h3 a { color: inherit; }
+.booth { scroll-margin-top: 84px; }
+.picks .cost b { font-size: 28px; line-height: 1.2; margin-right: 2px; } .picks .cost small { display: block; font-size: 13px; }
+.picks .why { padding-top: 10px; border-top: 1px solid var(--line); } .picks .pick { position: absolute; top: 14px; right: 14px; }
+
+.booth .row { align-items: center; }
+#machine-stage { display: block; width: 100%; max-width: 860px; margin: 0 auto; touch-action: pan-y; cursor: crosshair; border-radius: 22px; }
+#machine-stage .glass { fill: var(--tint); stroke: var(--ink); stroke-width: 3; }
+#machine-stage .ground { fill: var(--ink); }
+#machine-stage .rail { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+#machine-stage .ink { fill: var(--ink); } #machine-stage .head { fill: var(--tag); stroke: var(--ink); stroke-width: 3; }
+#machine-stage .arm { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.ball .shell { fill: light-dark(#fff, #dcdcd8); } .ball .cap { fill: var(--tag); } .ball.alt .cap { fill: light-dark(#c9c9c4, #8d8d92); }
+.ball .edge { fill: none; stroke: light-dark(#18181b, #0f0f10); stroke-width: 2.5; } .ball text { fill: #18181b; font: 600 15px var(--sans); text-anchor: middle; }
+.controls { justify-content: center; } .controls .btn { min-width: 56px; } .controls .drop { min-width: 140px; }
+#prize { min-height: 92px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; }
+#prize h3 { font-size: 19px; } #prize .row { justify-content: center; margin-top: 6px; }
+@media (max-width: 760px) {
+  .catch-form { grid-template-columns: minmax(0, 1fr); }
+  .map-filters .chips { flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; } .map-filters .chip { flex: none; }
+  .market-map .plot { overflow-x: auto; margin: 0 -20px; padding: 0 20px; } .plot svg { width: 760px; max-width: none; }
+  .booth .row .btn.small { min-height: 40px; }
+}
