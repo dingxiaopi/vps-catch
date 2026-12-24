@@ -346,7 +346,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
     <main class="page tools" id="main">
       <div>
         <h1>这台机器值吗？</h1>
-        <p class="lead">粘贴一条报价或整篇促销文，也可以手填。原文只在本机识别，比价时只发送认出的配置和价格。</p>
+        <p class="lead">粘贴一条报价或整篇促销文，也可以手填。原文只在本机识别，比价时只发送认出的配置和价格。二手转让的机器用<a href="/remaining">剩余价值计算器</a>。</p>
       </div>
       <section class="panel">
         <textarea id="paste" rows={4} placeholder={'日本 2核 2G 内存 $39.99/年\n可以一次贴多档，逐档比价'} aria-label="报价文字" maxlength={20000} />

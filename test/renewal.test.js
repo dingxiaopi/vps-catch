@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { calendarFile, compareRenewal, nextDue, schedule } from '../public/renewal.js';
+import { calendarFile, compareRenewal, nextDue, remainingValue, schedule } from '../public/renewal.js';
+
+describe('剩余价值', () => {
+  it('按到期前最后一期的实际天数折算', () => {
+    expect(remainingValue(365, 12, '2027-03-01', '2026-12-25')).toEqual({ days: 66, cycle: 365, value: 66 });
+    expect(remainingValue(366, 12, '2028-03-01', '2028-02-01')).toEqual({ days: 29, cycle: 366, value: 29 });
+    expect(remainingValue(31, 1, '2027-01-31', '2027-01-21')).toEqual({ days: 10, cycle: 31, value: 10 });
+  });
+  it('刚续费等于全价，过期是 0，预付多期会超过一期的价格', () => {
+    expect(remainingValue(100, 12, '2027-12-25', '2026-12-25').value).toBe(100);
+    expect(remainingValue(100, 12, '2026-12-25', '2026-12-25').value).toBe(0);
+    expect(remainingValue(100, 12, '2026-01-01', '2026-12-25').value).toBe(0);
+    expect(remainingValue(100, 1, '2027-03-25', '2026-12-25').value).toBeGreaterThan(290);
+  });
+});
 
 const machine = { cost: 50, months: 1, region: 'japan' };
 const criteria = { fee: 20, overlap: 10, target: 100, ram: 2, cpu: 1, disk: 20, verified: false };

@@ -22,6 +22,7 @@ import { CHANGE_TYPES, Changes, Guide, Message } from './views/public';
 import { MarketMap } from './views/chart';
 import { Catch } from './views/catch';
 import { Flock } from './views/flock';
+import { Remaining } from './views/remaining';
 import { levels, standing } from './lib/market';
 import { Compare, Rankings, Nest, Tools } from './views/decision';
 import { changesFeed, watched, watchFeed } from './lib/watch';
@@ -125,6 +126,7 @@ app.get('/compare', async c => {
 app.get('/nest',async c=>render(c,{title:'我的鸡窝',noindex:true},<Nest rates={(await snapshot(c)).rates}/>));
 app.get('/rank',async c=>render(c,{title:'VPS 低价榜',noindex:!!c.req.query('tab')},<Rankings {...await snapshot(c)} tab={c.req.query('tab')??''}/>));
 app.get('/tools',async c=>render(c,{title:'VPS 估价',noindex:!!c.req.query('price')},<Tools {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/remaining',async c=>render(c,{title:'VPS 剩余价值计算器',description:'按剩下的天数算一台 VPS 还值多少钱，看转让价是溢价还是折价。',noindex:Object.keys(c.req.query()).length>0},<Remaining rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} q={c.req.query()}/>));
 app.get('/map',async c=>render(c,{title:'VPS 行情图',description:'把在售 VPS 按内存和折合年价画成一张图，看清每档内存的最低价和谁最便宜。',noindex:Object.keys(c.req.query()).length>0,play:true},<MarketMap {...await snapshot(c)} q={c.req.query()} past={await floorHistory(c.env.DB, isKey(REGIONS, c.req.query('region')) ? c.req.query('region')! : '')}/>));
 app.get('/catch',async c=>render(c,{title:'抓一台 VPS',description:'按用途、宽带和预算挑 VPS，给出三台并说明理由，还能玩一把抓娃娃机。',noindex:Object.keys(c.req.query()).length>0,play:true},<Catch {...await snapshot(c)} q={c.req.query()}/>));
 app.get('/flock',async c=>render(c,{title:'拼一窝 VPS',description:'香港、日本、美西各来一台，分散在不同商家，算出一年最少要花多少。',noindex:Object.keys(c.req.query()).length>0,play:true},<Flock {...await snapshot(c)} areas={c.req.queries('r')??[]} lineKey={c.req.query('line')}/>));
@@ -314,7 +316,7 @@ app.get('/sitemap.xml', async (c) => {
   const origin = new URL(c.req.url).origin;
   const { deals } = await snapshot(c);
   const landings = [...new Set(deals.flatMap((d) => [...d.regions, ...d.routes]))].filter((k) => k !== 'other').map((k) => [`/vps/${k}`]);
-  const urls = [['/'], ['/changes'], ['/map'], ['/catch'], ['/flock'], ['/rank'], ['/tools'], ['/providers'], ['/guide'], ...landings, ...deals.map((d) => [`/deals/${d.slug}`, beijingTime(Math.max(d.updated_at, d.changed_at ?? 0)).slice(0, 10)]), ...[...new Set(deals.map((d) => `/providers/${d.provider_slug}`))].map((u) => [u])];
+  const urls = [['/'], ['/changes'], ['/map'], ['/catch'], ['/flock'], ['/rank'], ['/tools'], ['/remaining'], ['/providers'], ['/guide'], ...landings, ...deals.map((d) => [`/deals/${d.slug}`, beijingTime(Math.max(d.updated_at, d.changed_at ?? 0)).slice(0, 10)]), ...[...new Set(deals.map((d) => `/providers/${d.provider_slug}`))].map((u) => [u])];
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(([u, m]) => `<url><loc>${origin}${u}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('')}</urlset>`,
     200, { 'Content-Type': 'application/xml; charset=utf-8' });
 });

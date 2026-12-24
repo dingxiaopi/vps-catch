@@ -31,6 +31,13 @@ export function nextDue(due, months, day = Number(due.slice(8))) {
   return last.toISOString().slice(0, 10);
 }
 
+/** 按天折算的剩余价值。一个周期有几天，从到期日往回推一期来数，闰年和大小月都算进去 */
+export function remainingValue(cost, months, due, today) {
+  const gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+  const cycle = gap(nextDue(due, -months), due), days = Math.max(0, gap(today, due));
+  return { days, cycle, value: (cost * days) / cycle };
+}
+
 /**
  * 接下来 12 个月每月要付多少。machines 的 cost 是每期人民币金额。
  * 已经过期还没续的，算在本月；同一个月付几次就加几次。

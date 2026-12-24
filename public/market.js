@@ -739,7 +739,14 @@
       today = [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-');
     let months;
     try {
-      months = (await import('/renewal.js')).schedule(list.map((m) => ({ ...m, cost: yuan(m) })), today);
+      const { schedule, remainingValue } = await import('/renewal.js');
+      months = schedule(list.map((m) => ({ ...m, cost: yuan(m) })), today);
+      // 每台按天折算还值多少，转让时用。刚上线时可能拿到旧的 renewal.js，没有这个函数就不显示
+      if (remainingValue)
+        $$('[data-left]').forEach((el) => {
+          const m = list[+el.dataset.left];
+          if (m) el.textContent = '剩余价值 ' + money(remainingValue(yuan(m), m.months, m.due, today).value);
+        });
     } catch {
       box.hidden = true;
       return;
@@ -799,6 +806,11 @@
           node('strong', m.label + ' · ' + cost(m)),
           node('small', m.due + '　' + (days < 0 ? '已过期 ' + -days + ' 天' : days === 0 ? '今天到期' : '还有 ' + days + ' 天'), days <= 7 ? 'soon' : ''),
         );
+        if (days > 0) {
+          const left = node('small', '');
+          left.dataset.left = i;
+          info.append(left);
+        }
         const search = new URLSearchParams({ cap: ((yuan(m) * 12) / m.months).toFixed(2), stock: '1' });
         if (m.region) search.set('region', m.region);
         if (m.ram) search.set('ram', String(m.ram));

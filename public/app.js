@@ -7,9 +7,10 @@ document.getElementById('theme')?.addEventListener('click', () => {
 document.addEventListener('click', async (e) => {
   const copy = e.target.closest('[data-copy]');
   if (copy) {
-    const text = copy.dataset.copy;
-    try { await navigator.clipboard.writeText(text); copy.textContent = '已复制'; } catch { copy.textContent = '请手动复制'; }
-    setTimeout(() => { copy.textContent = text; }, 1200);
+    // 记住按钮原来的字，连点两次也能还原
+    const label = (copy.dataset.label ??= copy.textContent);
+    try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = '已复制'; } catch { copy.textContent = '请手动复制'; }
+    setTimeout(() => { copy.textContent = label; }, 1200);
   }
   if (e.target.closest('#add-plan')) {
     const row = document.getElementById('plan-template').content.cloneNode(true);
