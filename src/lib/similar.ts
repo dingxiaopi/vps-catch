@@ -1,4 +1,5 @@
 import type { Deal, Plan } from '../db';
+import { renewalCents } from './cost';
 import { inRegion } from './dict';
 import { annualCny, freshness, port, ram, size, traffic, type Rates } from './format';
 import { lineOf, ordinary } from './highlights';
@@ -15,6 +16,27 @@ const covers = (base: Plan, p: Plan) => SPECS.every(([k]) => base[k] == null || 
 const gains = (base: Plan, p: Plan) => SPECS.filter(([k]) => base[k] != null && p[k] != null && amount(p[k])! > amount(base[k])!).map(([k, name, show]) => `${name} ${show(base[k]!)} → ${show(p[k]!)}`);
 const ratio = (a: number | null, b: number | null) => (a && b && a > 0 && b > 0 ? b / a : 1);
 
+/** 同地区、同类线路，共享 IP 和仅 IPv6 的不和普通机器混在一起 */
+const comparable = (a: Deal, b: Deal) => a.id !== b.id && a.regions.some((r) => r !== 'other' && inRegion(b.regions, r)) && lineOf(a) === lineOf(b) && ordinary(a) === ordinary(b);
+const buyable = (p: Plan) => p.stock === 'in_stock' && freshness(p.checked_at) === 'fresh';
+
+/**
+ * 续费价不知道时反过来算：续费涨到多少，换成别家就更便宜。
+ * 拿配置不低于它的最便宜一款比，现在就有更便宜的不算（页面上另有推荐）。cents 是每期金额，和这一档同币种同周期。
+ */
+export function breakeven(deals: Deal[], deal: Deal, base: Plan, rates: Rates) {
+  if (renewalCents(deal, base) != null || (base.cpu == null && base.ram_mb == null)) return null;
+  const pay = annualCny(base, rates);
+  let best: { deal: Deal; plan: Plan; year: number } | null = null;
+  for (const d of deals) if (comparable(deal, d)) for (const plan of d.plans) {
+    if (!buyable(plan) || !covers(base, plan)) continue;
+    const year = annualCny(plan, rates);
+    if (!best || year < best.year) best = { deal: d, plan, year };
+  }
+  if (!best || best.year <= pay * 1.01) return null;
+  return { ...best, cents: Math.floor((base.price_cents * best.year) / pay), rise: Math.floor((best.year / pay - 1) * 100) };
+}
+
 /** 价格和内存的差距各按倍数算，加起来不超过约 2.8 倍才叫相近 */
 const NEAR = 1.5;
 
@@ -24,12 +46,11 @@ const NEAR = 1.5;
  * 只在同地区、同类线路里比，共享 IP 和仅 IPv6 的不和普通机器混在一起。
  */
 export function alternatives(deals: Deal[], deal: Deal, base: Plan, rates: Rates, limit = 3) {
-  const areas = deal.regions.filter((r) => r !== 'other');
   const pay = annualCny(base, rates);
   const cheaper: Alternative[] = [], better: Alternative[] = [], near: (Alternative & { gap: number })[] = [];
   for (const d of deals) {
-    if (d.id === deal.id || !areas.some((r) => inRegion(d.regions, r)) || lineOf(d) !== lineOf(deal) || ordinary(d) !== ordinary(deal)) continue;
-    const list = d.plans.filter((p) => p.stock === 'in_stock' && freshness(p.checked_at) === 'fresh')
+    if (!comparable(deal, d)) continue;
+    const list = d.plans.filter(buyable)
       .map((plan) => { const year = annualCny(plan, rates); return { deal: d, plan, year, save: pay - year, more: gains(base, plan) }; })
       .sort((a, b) => a.year - b.year);
     // 核心和内存都不知道时，说不出谁配置高

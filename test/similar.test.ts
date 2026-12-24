@@ -3,7 +3,7 @@ import type { Deal, Plan, Quote } from '../src/db';
 import { totalCny } from '../src/lib/cost';
 import { now } from '../src/lib/format';
 import { priceStats } from '../src/lib/history';
-import { alternatives } from '../src/lib/similar';
+import { alternatives, breakeven } from '../src/lib/similar';
 import { shortNames } from '../src/views/deal';
 
 const rates = { USD: 1, CNY: 7 };
@@ -74,4 +74,17 @@ it('型号去掉共同开头，剩不下内容就用全名', () => {
   expect(shortNames(['BF26-1', 'BF26-12'])).toEqual(['1', '12']);
   expect(shortNames(['Same', 'Same'])).toEqual(['Same', 'Same']);
   expect(shortNames(['只有一档'])).toEqual(['只有一档']);
+});
+
+describe('续费底线', () => {
+  it('换成最便宜的同配置要多少钱，续费就最多接受多少', () => {
+    const mine = deal([plan({ price_cents: 1000 })]), rival = deal([plan({ price_cents: 1500 }), plan({ price_cents: 1200, ram_mb: 512 })]), base = mine.plans[0]!;
+    expect(breakeven([mine, rival], mine, base, rates)).toMatchObject({ cents: 1500, rise: 50, deal: { id: rival.id } });
+  });
+  it('续费价已知、现在就有更便宜的、对方缺货时不说', () => {
+    const base = plan({ price_cents: 1000 }), mine = deal([base]);
+    expect(breakeven([mine, deal([plan({ price_cents: 1500 })])], { ...mine, renewal: 'same' }, base, rates)).toBeNull();
+    expect(breakeven([mine, deal([plan({ price_cents: 900 })])], mine, base, rates)).toBeNull();
+    expect(breakeven([mine, deal([plan({ price_cents: 1500, stock: 'out_of_stock' })])], mine, base, rates)).toBeNull();
+  });
 });

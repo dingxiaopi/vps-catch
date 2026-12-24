@@ -17,5 +17,7 @@
   },
   // 付费版按 CPU 时间计费，默认单次最多 30 秒。正常请求几毫秒，设个上限防止出错时白白花钱。换回免费版要删掉这一项
   "limits": { "cpu_ms": 5000 },
+  // 给 AI 助手用的 /mcp 接口：同一个 IP 每分钟最多 60 次。namespace_id 在同一个 Cloudflare 账号里不能和别的限流重复
+  "ratelimits": [{ "name": "MCP_LIMIT", "namespace_id": "20261225", "simple": { "limit": 60, "period": 60 } }],
   "observability": { "enabled": true }
 }

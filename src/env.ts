@@ -6,6 +6,8 @@ export type Env = {
   FORCE_HTTPS?: string;
   /** Cloudflare Web Analytics 的站点令牌，会出现在网页里，不是密钥。填 auto 表示由 Cloudflare 自动插入脚本，这里只放行。不填就不统计 */
   ANALYTICS_TOKEN?: string;
+  /** /mcp 的限流。没配置就不限 */
+  MCP_LIMIT?: RateLimit;
   AI_MODEL: string;
   ADMIN_PASSWORD?: string;
   /** 抓取程序导入数据用的密钥 */

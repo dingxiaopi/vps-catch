@@ -13,5 +13,6 @@
     "migrations_dir": "migrations"
   }],
   "vars": { "SITE_NAME": "VPS 捡漏", "DEMO_MODE": "1" },
+  "ratelimits": [{ "name": "MCP_LIMIT", "namespace_id": "20261226", "simple": { "limit": 60, "period": 60 } }],
   "triggers": { "crons": ["25 */12 * * *"] }
 }

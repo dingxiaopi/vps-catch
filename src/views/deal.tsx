@@ -4,7 +4,7 @@ import { CYCLES, FACTS, RENEWALS, STOCKS } from '../lib/dict';
 import { variants } from '../lib/filter';
 import { annualCny, beijingDay, beijingTime, money, port, traffic, type Rates } from '../lib/format';
 import { TREND_DAYS, priceStats, type Sample } from '../lib/history';
-import type { Alternative, alternatives } from '../lib/similar';
+import type { Alternative, alternatives, breakeven } from '../lib/similar';
 import type { standing } from '../lib/market';
 import { Standing } from './chart';
 import { FactLine } from './provider';
@@ -92,8 +92,8 @@ function Rows({ title, note, items }: { title: string; note: string; items: Alte
   );
 }
 
-type Props = { deal: Deal; live: boolean; rates: Rates; selected: number; quotes: Quote[]; events: PlanEvent[]; facts: Fact[]; chosen: Plan; others: ReturnType<typeof alternatives>; at: ReturnType<typeof standing> };
-export function DealPage({ deal, live, rates, selected, quotes, events, facts, chosen, others, at }: Props) {
+type Props = { deal: Deal; live: boolean; rates: Rates; selected: number; quotes: Quote[]; events: PlanEvent[]; facts: Fact[]; chosen: Plan; others: ReturnType<typeof alternatives>; at: ReturnType<typeof standing>; limit: ReturnType<typeof breakeven> };
+export function DealPage({ deal, live, rates, selected, quotes, events, facts, chosen, others, at, limit }: Props) {
   const groups = variants(deal.plans, rates);
   const mine = groups.find((g) => g.includes(chosen))!;
   // 切换器按配置从低到高排，比按价格更容易找
@@ -141,6 +141,8 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             <dt>续费</dt><dd>{renewal != null ? `${money(renewal, chosen.currency)} / ${unit}` : RENEWALS[deal.renewal]}{chosen.renewal_source && <a href={chosen.renewal_source} target="_blank" rel="noopener nofollow">{chosen.renewal_date} 核验 ↗</a>}</dd>
             {deal.ends_on && <><dt>活动截止</dt><dd>{deal.ends_on}</dd></>}
           </dl>
+          {live && limit && <p class="limit"><b>续费不超过 {money(limit.cents, chosen.currency)}/{unit}，就不用换</b>
+            {limit.rise >= 300 ? '涨到四倍以上' : `涨 ${limit.rise}% 以上`}时，配置不低于它的 <a href={`/deals/${limit.deal.slug}?plan=${limit.plan.id}`}>{limit.deal.provider_name}</a> 更便宜，按对方现在的报价算，没算搬家的功夫。</p>}
           {live && at && <Standing at={at} plan={chosen.id} />}
           <div class="row-meta"><StockBadge plan={chosen} /><Checked plan={chosen} /></div>
           {live && <><BuyButton deal={deal} plan={chosen} /><div class="acts"><Fav deal={deal} plan={chosen} /><Follow deal={deal} plan={chosen} /><Pick plan={chosen} /></div></>}

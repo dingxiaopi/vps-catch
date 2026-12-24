@@ -13,7 +13,7 @@ import { arrivals } from './lib/highlights';
 import { CYCLES, REGIONS, ROUTES, ROUTE_NOTES, isKey, type Route } from './lib/dict';
 import { beijingDay, beijingTime, freshness, now } from './lib/format';
 import { Layout } from './views/layout';
-import { alternatives } from './lib/similar';
+import { alternatives, breakeven } from './lib/similar';
 import { DealPage } from './views/deal';
 import { ProviderPage, Providers, summarize } from './views/provider';
 import { buyTarget, cpuRam, disk } from './views/parts';
@@ -128,6 +128,8 @@ app.get('/catch',async c=>render(c,{title:'抓一台 VPS',description:'按用途
 /** 给 AI 助手用的 MCP 接口。用到时才加载，不影响普通页面 */
 app.all('/mcp',async c=>{
   if(c.req.method!=='POST')return c.text('这是给 AI 助手用的 MCP 地址，用法见 /guide#ai',405,{Allow:'POST'});
+  if(c.env.MCP_LIMIT && !(await c.env.MCP_LIMIT.limit({key:c.req.header('cf-connecting-ip')??'local'})).success)
+    return c.json({jsonrpc:'2.0',id:null,error:{code:-32000,message:'问得太快了，请一分钟后再试'}},429,{'Retry-After':'60'});
   const [{serveMcp},data]=await Promise.all([import('./mcp'),snapshot(c)]);
   return serveMcp(c.req.raw,data,c.env.SITE_NAME);
 });
@@ -216,7 +218,7 @@ app.get('/deals/:slug', async (c) => {
   const [history, events, facts] = await Promise.all([quoteHistory(c.env.DB, deal.id), planEvents(c.env.DB, chosen.id), providerFacts(c.env.DB, deal.provider_id)]);
   const name = `${deal.provider_name} ${deal.title}`;
   return render(c, { title: `${name} 价格与配置`, description: `${name}，${[cpuRam(best), disk(best)].filter(Boolean).join('、')}，${money(best.price_cents, best.currency)}/${CYCLES[best.cycle].label}起，共 ${deal.plans.length} 个报价。查看价格记录、补货、续费和同配置更便宜的套餐。`, data: offerData(deal, new URL(c.req.url).origin) },
-    <DealPage deal={deal} live={isLive(deal)} rates={rates} selected={selected} chosen={chosen} quotes={history.get(chosen.id) ?? []} events={events} facts={facts} others={alternatives(deals, deal, chosen, rates)} at={standing(deals, deal, chosen, rates)} />);
+    <DealPage deal={deal} live={isLive(deal)} rates={rates} selected={selected} chosen={chosen} quotes={history.get(chosen.id) ?? []} events={events} facts={facts} others={alternatives(deals, deal, chosen, rates)} limit={breakeven(deals, deal, chosen, rates)} at={standing(deals, deal, chosen, rates)} />);
 });
 
 app.get('/providers', async (c) => {
