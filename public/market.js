@@ -93,19 +93,21 @@
   $$('[data-remove]').forEach((b) => (b.onclick = () => replaceList(shared.filter((i) => i !== +b.dataset.remove))));
   $('#clear-list')?.addEventListener('click', () => replaceList([]));
   $('#share')?.addEventListener('click', () => copy(location.origin + comparison(shared)));
+  function saveImage(blob, name) {
+    const url = URL.createObjectURL(blob),
+      a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('图片已保存');
+  }
   $('#share-image')?.addEventListener('click', async (e) => {
     const b = e.target;
     b.disabled = true;
     try {
       const { drawCompare } = await import('/share.js');
-      const blob = await drawCompare(JSON.parse(b.dataset.items), $('.brand').textContent.trim(), location.host);
-      const url = URL.createObjectURL(blob),
-        a = document.createElement('a');
-      a.href = url;
-      a.download = 'vps-compare.png';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify('图片已保存');
+      saveImage(await drawCompare(JSON.parse(b.dataset.items), $('.brand').textContent.trim(), location.host), 'vps-compare.png');
     } catch {
       notify('没有生成图片，请改用复制链接');
     }
@@ -717,6 +719,16 @@
       notify('没有保存，请稍后重试');
     }
   }
+  async function showOff(list) {
+    const place = (m) => (m.region && m.region !== 'other' ? [...form.elements.region.options].find((o) => o.value === m.region)?.text.trim() : '');
+    const year = confirm('图上要写一年续费多少钱吗？\n\n选“取消”就只画台数和地区。机器名称不会出现在图上。') ? list.reduce((n, m) => n + (yuan(m) * 12) / m.months, 0) : null;
+    try {
+      const { drawNest } = await import('/share.js');
+      saveImage(await drawNest({ places: list.map(place), ram: list.reduce((n, m) => n + m.ram, 0), year }, $('.brand').textContent.trim(), location.host), 'vps-nest.png');
+    } catch {
+      notify('没有生成图片，请刷新后再试');
+    }
+  }
   /** 每月一根柱子，高度按金额。具体付哪几台在下面的清单里 */
   async function renderAgenda(list) {
     const box = $('#agenda');
@@ -737,6 +749,7 @@
       const due = months.flatMap((m) => m.items).filter((x) => !x.late);
       $('#nest-more').replaceChildren(
         ...(due.length ? [action('把这 ' + due.length + ' 次付款导出到日历', () => calendar(due, 'vps-nest.ics'))] : []),
+        action('晒鸡窝', () => showOff(list)),
         // “拼一窝”最多算 4 个地区
         ...(areas.length > 1 && areas.length <= 4 ? [link('同样这几个地区重拼一窝要多少', '/flock?' + new URLSearchParams(areas.map((r) => ['r', r])))] : []),
       );
