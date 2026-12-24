@@ -9,6 +9,8 @@ it.each([
   ['斯巴达 25元/月 到期日 1月20日 出 20块', { price: 25, currency: 'CNY', cycle: 'monthly', due: '2027-01-20', ask: 20 }],
   ['€36/year, expires 2027.12.01', { price: 36, currency: 'EUR', cycle: 'yearly', due: '2027-12-01', ask: null }],
   ['2026年11月1日买的，2027年11月1日到期，¥99/年，出价：80r', { price: 99, currency: 'CNY', cycle: 'yearly', due: '2027-11-01', ask: 80 }],
+  ['【半出半换】明盘1098出大妈Pro.WEE 39.9刀\n续费：$39.9/年\n到期：2027-12-22\n四张重置卡：两张2026-12-31', { price: 39.9, currency: 'USD', cycle: 'yearly', due: '2027-12-22', ask: 1098 }],
+  ['【已出】65出Vps.Taxi LA IPv6 Only Mini年付6刀', { price: 6, currency: 'USD', cycle: 'yearly', due: null, ask: 65 }],
 ])('读转让帖：%s', (text, want) => expect(read(text)).toEqual(want));
 
 it('拿不准就留空', () => {
@@ -18,6 +20,8 @@ it('拿不准就留空', () => {
   expect(read('$30/年 2027-02-30 到期 出 20 刀')).toMatchObject({ due: null, ask: null });
   expect(read('出 2 台，$30/年')).toMatchObject({ ask: null });
   expect(read('出 1G 内存小鸡')).toMatchObject({ ask: null });
+  expect(read('240r/个 出两台电视棒')).toMatchObject({ ask: null });
+  expect(read('AN4 9929出口 流量 500出站')).toMatchObject({ ask: null });
 });
 it('很长的数字和重复文字不会卡住', () => {
   const start = performance.now();

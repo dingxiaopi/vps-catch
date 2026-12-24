@@ -166,6 +166,8 @@ export function parseTransfer(raw, today) {
   let rest = text;
   for (const d of dates.toReversed()) rest = rest.slice(0, d.at) + ' '.repeat(d.end - d.at) + rest.slice(d.end);
   const renewal = rest.split('\n').flatMap(pricesIn).find((p) => p.cycle) ?? null;
-  const ask = [...rest.matchAll(/(?:转让价格?|出售价?|出价|售价|一口价|打包价?|卖|出|转|asking)\s*[:：]?\s*(?:只要|仅)?\s*(?:¥|rmb|cny)?\s*(\d{1,6}(?:\.\d{1,2})?)(?![\d.])\s*(?:元|块|r(?:mb)?\b|cny|包|$|(?=[\s,，。;；]))(?!\s*(?:[\/每]|[gmt]b?\b|核|台|美|刀|\$))/gim)].map((m) => Number(m[1])).find((n) => n > 0) ?? null;
+  // 论坛里也常写“明盘1098出”“65出”，金额在前。只认在开头、空格或括号之后的，免得把型号里的数字当成钱
+  const first = /(?:明盘\s*[:：]?\s*|(?:^|[\s\]】)）,，。]))(\d{2,6}(?:\.\d{1,2})?)\s*(?:元|块|r|rmb|cny)?\s*(?:包\s*push\s*)?出(?![口站网境向流国]|\s*\d)/im.exec(rest);
+  const ask = Number(first?.[1]) || ([...rest.matchAll(/(?:转让价格?|出售价?|出价|售价|一口价|打包价?|卖|出|转|asking)\s*[:：]?\s*(?:只要|仅)?\s*(?:¥|rmb|cny)?\s*(\d{1,6}(?:\.\d{1,2})?)(?![\d.])\s*(?:元|块|r(?:mb)?\b|cny|包|$|(?=[\s,，。;；]))(?!\s*(?:[\/每]|[gmt]b?\b|核|台|美|刀|\$))/gim)].map((m) => Number(m[1])).find((n) => n > 0) ?? null);
   return { price: renewal?.price ?? null, currency: renewal?.currency ?? null, cycle: renewal?.cycle ?? null, due, ask };
 }
