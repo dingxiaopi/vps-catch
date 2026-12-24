@@ -57,3 +57,27 @@ export function schedule(machines, today) {
   for (const m of months) m.items.sort((a, b) => a.date.localeCompare(b.date));
   return months;
 }
+
+/** 日历文件每行不超过 75 字节，超出的折到下一行，开头空一格 */
+function fold(line) {
+  const out = [];
+  let row = '', size = 0;
+  for (const ch of line) {
+    const n = new TextEncoder().encode(ch).length;
+    if (size + n > 74) { out.push(row); row = ' '; size = 1; }
+    row += ch;
+    size += n;
+  }
+  return [...out, row].join('\r\n');
+}
+/** 生成日历文件，提前一周提醒。同一台同一天的编号固定，再导入一次是更新，不会多出一条 */
+export function calendarFile(events, now = new Date()) {
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z/, 'Z'), seen = new Map();
+  const lines = events.flatMap(({ label, date }) => {
+    const key = date + '-' + Array.from(new TextEncoder().encode(label), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 120), n = seen.get(key) ?? 0;
+    seen.set(key, n + 1);
+    return ['BEGIN:VEVENT', 'UID:' + key + (n ? '-' + n : '') + '@vps-catch', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + date.replaceAll('-', ''),
+      'SUMMARY:VPS 到期 · ' + label.replace(/[\r\n]/g, ' ').replace(/[\\,;]/g, '\\$&'), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P7D', 'DESCRIPTION:VPS 将于一周后到期', 'END:VALARM', 'END:VEVENT'];
+  });
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VPS Catch//Renewal//ZH', ...lines, 'END:VCALENDAR', ''].map(fold).join('\r\n');
+}

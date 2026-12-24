@@ -601,35 +601,13 @@
       renderMachines();
     }
   };
-  function calendar(m) {
-    const day = m.due.replaceAll('-', '');
-    const stamp = new Date()
-      .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d+Z/, 'Z');
-    const label = m.label.replace(/[\r\n]/g, ' ').replace(/[\\,;]/g, '\\$&');
-    download(
-      'vps-' + day + '.ics',
-      [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//VPS Deals//Renewal//ZH',
-        'BEGIN:VEVENT',
-        'UID:' + crypto.randomUUID() + '@vps-deals',
-        'DTSTAMP:' + stamp,
-        'DTSTART;VALUE=DATE:' + day,
-        'SUMMARY:VPS 到期 · ' + label,
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        'TRIGGER:-P7D',
-        'DESCRIPTION:VPS 将于一周后到期',
-        'END:VALARM',
-        'END:VEVENT',
-        'END:VCALENDAR',
-        '',
-      ].join('\r\n'),
-      'text/calendar',
-    );
+  async function calendar(events, name) {
+    try {
+      const { calendarFile } = await import('/renewal.js');
+      download(name, calendarFile(events), 'text/calendar');
+    } catch {
+      notify('没有导出，请刷新后再试');
+    }
   }
   const renewal = $('#renewal'),
     costs = $('#cost-form'),
@@ -754,6 +732,15 @@
       box.hidden = true;
       return;
     }
+    const areas = [...new Set(list.map((m) => m.region).filter((r) => r && r !== 'other'))];
+    if ($('#nest-more')) {
+      const due = months.flatMap((m) => m.items).filter((x) => !x.late);
+      $('#nest-more').replaceChildren(
+        ...(due.length ? [action('把这 ' + due.length + ' 次付款导出到日历', () => calendar(due, 'vps-nest.ics'))] : []),
+        // “拼一窝”最多算 4 个地区
+        ...(areas.length > 1 && areas.length <= 4 ? [link('同样这几个地区重拼一窝要多少', '/flock?' + new URLSearchParams(areas.map((r) => ['r', r])))] : []),
+      );
+    }
     const max = Math.max(...months.map((m) => m.total)),
       name = (m) => Number(m.month.slice(5)) + '月',
       full = (m) => m.month.slice(0, 4) + ' 年 ' + name(m);
@@ -812,7 +799,7 @@
           info,
           action('续费还是换机', () => calculate(m)),
           link('同预算找替代', '/?' + search),
-          action('导出日历', () => calendar(m)),
+          action('导出日历', () => calendar([{ label: m.label, date: m.due }], 'vps-' + m.due.replaceAll('-', '') + '.ics')),
           action('编辑', () => edit(i)),
           action('删除', () => {
             if (

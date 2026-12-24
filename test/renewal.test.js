@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRenewal, nextDue, schedule } from '../public/renewal.js';
+import { calendarFile, compareRenewal, nextDue, schedule } from '../public/renewal.js';
 
 const machine = { cost: 50, months: 1, region: 'japan' };
 const criteria = { fee: 20, overlap: 10, target: 100, ram: 2, cpu: 1, disk: 20, verified: false };
@@ -57,5 +57,23 @@ describe('付款日历', () => {
   });
   it('本月已过期的标出来', () => {
     expect(schedule([vps({ due: '2026-12-20', months: 12 })], '2026-12-25')[0].items[0].late).toBe(true);
+  });
+});
+
+describe('日历文件', () => {
+  const at = new Date('2026-12-25T01:02:03Z');
+  it('编号固定，重名的不撞，特殊字符转义', () => {
+    const file = calendarFile([{ label: 'a, b; c', date: '2027-01-05' }, { label: 'a, b; c', date: '2027-01-05' }], at);
+    expect(file).toContain('SUMMARY:VPS 到期 · a\\, b\\; c\r\n');
+    expect(file).toContain('DTSTART;VALUE=DATE:20270105\r\n');
+    const ids = file.match(/^UID:.*$/gm);
+    expect(new Set(ids).size).toBe(2);
+    expect(calendarFile([{ label: 'a, b; c', date: '2027-01-05' }], at).match(/^UID:.*$/m)[0]).toBe(ids[0]);
+  });
+  it('每行不超过 75 字节，折行还原后内容不变，换行注入不进来', () => {
+    const label = '东京 🐔 '.repeat(8) + '\r\nBEGIN:VEVENT', file = calendarFile([{ label, date: '2027-01-05' }], at);
+    for (const line of file.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(file.match(/^BEGIN:VEVENT/gm)).toHaveLength(1);
+    expect(file.replace(/\r\n /g, '')).toContain('东京 🐔 东京 🐔 ');
   });
 });
