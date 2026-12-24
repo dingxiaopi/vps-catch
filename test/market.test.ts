@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Deal, Plan } from '../src/db';
 import { now } from '../src/lib/format';
-import { floors, levels, locate, offers, standing } from '../src/lib/market';
+import { floors, levels, locate, offers, standing, unitPrices } from '../src/lib/market';
 import { choose, spread } from '../src/lib/picker';
 
 const rates = { USD: 1, CNY: 7 };
@@ -88,4 +88,11 @@ describe('商家价格水平', () => {
     expect(levels([...own, deal([plan(9)]), deal([plan(9)]), deal([plan(9)])], 1, rates)).toEqual([]);
     expect(levels(own.slice(0, 2), 1, rates)).toEqual([]);
   });
+});
+
+it('单价榜：每款取单价最低的一档，流量按月摊，不限流量的不列', () => {
+  const a = deal([plan(100), plan(240, { ram_mb: 4096, traffic_gb: 2000 })]), b = deal([plan(90, { traffic_gb: -1 })]);
+  expect(unitPrices([a, b], 'perram', rates).map((x) => [x.deal.id, x.cost])).toEqual([[a.id, 60], [b.id, 90]]);
+  expect(unitPrices([a, b], 'pertraffic', rates).map((x) => [x.deal.id, x.cost])).toEqual([[a.id, 100 / 12]]);
+  expect(unitPrices([a], 'perdisk', rates)[0]!.cost).toBe(500);
 });

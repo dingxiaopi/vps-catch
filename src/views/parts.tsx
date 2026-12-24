@@ -165,7 +165,7 @@ export function SpecLines({ plan: p }: { plan: Specs }) {
  * 套餐卡片。同一份结构兼作列表：html 上的 data-view=list 或 mode="list" 会把它排成一行一款。
  * 切换视图只改样式，不用重新请求。
  */
-export const DealCards = ({ items, rates, mode, best }: Items & { mode?: 'list' | 'cards'; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => (
+export const DealCards = ({ items, rates, mode, best, unit }: Items & { mode?: 'list' | 'cards'; /** 单价榜上每档的单价 */ unit?: Map<number, string>; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => (
   <div class={`deals${mode ? ` as-${mode}` : ''}`}>
     <div class="columns" aria-hidden="true"><span>商家 / 套餐</span><span>地区 / 线路</span><span>配置</span><span>流量 / 带宽</span><span>价格</span><span>库存 / 续费</span><span /></div>
     <ul class="cards">
@@ -186,7 +186,8 @@ export const DealCards = ({ items, rates, mode, best }: Items & { mode?: 'list' 
             <SpecLines plan={plan} />
             <div class="priced">
               <PriceTag plan={plan} rates={rates} />
-              {(same || renewal != null || why) && <div class="flags">
+              {(same || renewal != null || why || unit) && <div class="flags">
+                {unit?.has(plan.id) && <span>{unit.get(plan.id)}</span>}
                 {why && <span title={why}>同档最低</span>}
                 {same ? <span>{RENEWALS.same}</span> : renewal != null && <span class="plain">续费 {money(renewal, plan.currency)}</span>}
                 {two != null && <span class="muted" title="按实际扣款次数算，含一次性设置费">两年 ¥{rounded(two)}</span>}

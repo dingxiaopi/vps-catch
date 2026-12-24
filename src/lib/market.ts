@@ -77,3 +77,20 @@ export function levels(deals: Deal[], provider: number, rates: Rates): Level[] {
     return [{ region, line, items, middle: at.cheaper / at.of }];
   }).sort((a, b) => b.items.length - a.items.length);
 }
+
+/** 单价榜比的三样东西。流量按月给，年价要先除以 12 个月 */
+export const UNITS = {
+  perram: { by: 'ram', label: '每 G 内存', per: '每 G 内存一年', cost: (year: number, n: number) => year / (n / 1024) },
+  perdisk: { by: 'disk', label: '每 100G 硬盘', per: '每 100G 硬盘一年', cost: (year: number, n: number) => year / (n / 100) },
+  pertraffic: { by: 'traffic', label: '每 T 流量', per: '每 T 流量', cost: (year: number, n: number) => year / 12 / (n / 1000) },
+} as const;
+export type Unit = keyof typeof UNITS;
+/** 单价从低到高，每款只取最划算的一档。不限流量的算不出单价，不列 */
+export function unitPrices(deals: Deal[], unit: Unit, rates: Rates): (Offer & { cost: number })[] {
+  const { by, cost } = UNITS[unit], best = new Map<number, Offer & { cost: number }>();
+  for (const x of offers(deals, rates, '', '', by)) {
+    const n = valueOf(x.plan, by)!, c = cost(x.year, n);
+    if (Number.isFinite(n) && c < (best.get(x.deal.id)?.cost ?? Infinity)) best.set(x.deal.id, { ...x, cost: c });
+  }
+  return [...best.values()].sort((a, b) => a.cost - b.cost);
+}

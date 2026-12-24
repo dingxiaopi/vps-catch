@@ -1,8 +1,9 @@
 import type { Deal } from '../db';
 import { totalCny } from '../lib/cost';
-import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES } from '../lib/dict';
+import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
 import { annualCny, beijingTime, money, traffic, port, type Rates, toCny } from '../lib/format';
 import { applyFilters, parseFilters } from '../lib/filter';
+import { UNITS, unitPrices, type Unit } from '../lib/market';
 import { evaluate, readQuote, yearOf } from '../lib/valuation';
 import { BuyButton, Checked, DealCards, StockBadge, cpuRam, disk, Places } from './parts';
 
@@ -314,23 +315,23 @@ export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
     ['hk', '香港机房', { region: 'hongkong' }],
     ['jp', '日本机房', { region: 'japan' }],
   ] as const;
-  const [, name, params] = groups.find((g) => g[0] === tab) ?? groups[0]!;
-  const items = applyFilters(deals, parseFilters({ ...params, stock: '1' }), rates).slice(0, 10);
+  const unit = isKey(UNITS, tab) ? UNITS[tab] : null;
+  const ranked = isKey(UNITS, tab) ? unitPrices(deals, tab, rates).slice(0, 10) : [];
+  const [key, name, params] = groups.find((g) => g[0] === tab) ?? groups[0]!;
+  const items = unit ? ranked.map((x) => ({ ...x, annual: x.year })) : applyFilters(deals, parseFilters({ ...params, stock: '1' }), rates).slice(0, 10);
+  const costs = new Map(ranked.map((x) => [x.plan.id, `${unit!.per} ¥${x.cost < 100 ? x.cost.toFixed(1) : Math.round(x.cost)}`]));
   return (
     <main class="page market" id="main">
       <div>
         <h1>低价榜</h1>
-        <p class="lead">每款取满足条件的最低价，按人民币折合年价升序。仅含 7 天内核验有货的套餐。</p>
+        <p class="lead">{unit ? `按单价从低到高，每款取最划算的一档，不含共享 IP 和仅 IPv6。${unit.by === 'traffic' ? '不限流量的算不出单价，没有列入。' : ''}大套餐单价低，总价不一定低。` : '每款取满足条件的最低价，按人民币折合年价升序。'}仅含 7 天内核验有货的套餐。</p>
       </div>
-      <nav class="row">
-        {groups.map(([k, label]) => (
-          <a class="chip" href={'/rank?tab=' + k} aria-current={name === label ? 'true' : undefined}>
-            {label}
-          </a>
-        ))}
+      <nav class="row" aria-label="榜单">
+        {groups.map(([k, label]) => <a class="chip" href={'/rank?tab=' + k} aria-current={!unit && k === key ? 'true' : undefined}>{label}</a>)}
+        {(Object.keys(UNITS) as Unit[]).map((k) => <a class="chip" href={'/rank?tab=' + k} aria-current={k === tab ? 'true' : undefined}>{UNITS[k].label}</a>)}
       </nav>
-      <h2 class="sr-only">{name}</h2>
-      {items.length ? <DealCards items={items} rates={rates} mode="list" /> : <p>暂无符合条件的套餐。</p>}
+      <h2 class="sr-only">{unit ? unit.label : name}</h2>
+      {items.length ? <DealCards items={items} rates={rates} mode="list" unit={unit ? costs : undefined} /> : <p>暂无符合条件的套餐。</p>}
     </main>
   );
 }
