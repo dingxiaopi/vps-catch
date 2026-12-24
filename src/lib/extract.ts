@@ -35,12 +35,20 @@ const PRICE_RE = new RegExp(String.raw`(?:(us)?([$€£])\s*(\d{1,5}(?:\.\d{1,2}
 const cycleOf = (word: string): Cycle => (/^m/i.test(word) ? 'monthly' : /^q/i.test(word) ? 'quarterly' : 'yearly');
 const num = (text: string, re: RegExp) => { const m = re.exec(text); return m ? { n: Number(m[1]), unit: (m[2] ?? '').toLowerCase() } : null; };
 
+/** 有价格的一段里只写了 “8GB” 时，按内存常见的大小认。提到存储、流量的不猜 */
+const SIZES = new Set([0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64]);
+function bareRam(text: string): number | null {
+  if (/\b(storage|backup|block|bandwidth|traffic|transfer|snapshots?)\b/i.test(text)) return null;
+  const found = [...text.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*gb\b(?!\s*(?:of\s+)?(?:pure\s+)?(?:nvme|ssd|hdd|disk|raid))/gi)].map((m) => Number(m[1]));
+  return found.length === 1 && SIZES.has(found[0]!) ? found[0]! * 1024 : null;
+}
+
 function specs(text: string) {
   const ram = num(text, /(\d+(?:\.\d+)?)\s*(gb|mb|g)\s*(?:ddr\d\s*)?(?:ecc\s*)?(?:ram|memory)\b/i);
   const disk = /(\d+(?:\.\d+)?)\s*(gb|tb)\s*(?:of\s+)?(?:pure\s+)?(nvme|ssd|hdd)/i.exec(text);
   const tb = num(text, /(\d+(?:\.\d+)?)\s*(tb|gb)\s*(?:of\s+)?(?:bandwidth|bw|traffic|transfer)\b/i);
   const port = num(text, /(\d+(?:\.\d+)?)\s*(gbps|mbps|gbit|mbit)\b/i);
-  const cpu = num(text, /(\d+)\s*x?\s*(vcpus?|vcores?|cpu cores?|cores?)\b/i);
+  const cpu = num(text, /(\d+)\s*x?\s*(vcpus?|vcores?|cpu cores?|cores?|c(?=\s*\/))\b/i);
   return {
     cpu: cpu?.n ?? null,
     ram_mb: ram ? Math.round(ram.n * (ram.unit === 'mb' ? 1 : 1024)) : null,
@@ -59,6 +67,8 @@ function pricesIn(text: string) {
   });
 }
 
+/** 开头写的是促销或地点，不是商家名 */
+const SALE = /black|friday|christmas|xmas|sale|special|offer|deal|bonus|giveaway|restock|location|promo|[$€£]/i;
 /** 不依赖 AI 的提取：按 “|” 分段，一段里只有一个价格时，这段的配置才归给它。拿不准就留空。 */
 export function extractByRules(title: string, excerpt: string, knownProviders: string[] = []): Extracted {
   const text = `${title} | ${excerpt}`;
@@ -71,15 +81,18 @@ export function extractByRules(title: string, excerpt: string, knownProviders: s
       const key = `${price.price_cents}${price.currency}${price.cycle}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      plans.push({ ...price, ...specs(all.length === 1 ? text : found.length === 1 ? segment : '') });
+      const spec = specs(all.length === 1 ? text : found.length === 1 ? segment : '');
+      plans.push({ ...price, ...spec, ram_mb: spec.ram_mb ?? (found.length === 1 ? bareRam(segment) : null) });
     }
   }
   const lower = text.toLowerCase();
   const domain = /\b([a-z0-9-]{2,}\.(?:com|net|cc|host|io|org|tn|me|cloud))\b/i.exec(title)?.[1];
+  const bracket = /^\[([a-z][\w.-]{4,23})\]/i.exec(title)?.[1];
   const firstSegment = title.split(/\s*[|│]\s*/)[0]!.trim();
   return {
     provider: knownProviders.find((p) => lower.includes(p.toLowerCase())) ?? domain
-      ?? (title.includes('|') && firstSegment.length <= 24 && !/black|sale|special|offer|[$€£]/i.test(firstSegment) ? firstSegment.replace(/[[\]]/g, '') : null),
+      ?? (bracket && !SALE.test(bracket) ? bracket : null)
+      ?? (title.includes('|') && firstSegment.length <= 24 && !SALE.test(firstSegment) ? firstSegment.replace(/[[\]]/g, '') : null),
     regions: REGION_WORDS.filter(([, re]) => re.test(text)).map(([r]) => r),
     routes: ROUTE_WORDS.filter(([, re]) => re.test(text)).map(([r]) => r),
     promo_code: /\b(?:promo |coupon |discount )?code:?\s+["“']?([A-Z0-9][A-Z0-9_-]{3,24})\b/.exec(text)?.[1] ?? null,

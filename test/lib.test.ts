@@ -30,6 +30,17 @@ describe('规则提取（真实标题）', () => {
     expect(e.plans.map((p) => [p.price_cents, p.currency, p.cycle])).toEqual([[3200, 'EUR', 'yearly'], [846, 'EUR', 'monthly']]);
     expect(e.promo_code).toBe('LET10');
   });
+  it('标题里没写 RAM 的内存、方括号里的商家名也能认', () => {
+    const e = extractByRules('[Prepaid-Host] Frankfurt EPYC KVM | 8GB €58.80/yr | 16GB €7.99/mo', '');
+    expect(e.provider).toBe('Prepaid-Host');
+    expect(e.plans.map((p) => p.ram_mb)).toEqual([8192, 16384]);
+    expect(extractByRules('ph24: 4c/12GB/200GB NVMe EPYC VPS at €6.70/mo', '').plans[0]).toMatchObject({ cpu: 4, ram_mb: 12288, disk_gb: 200 });
+  });
+  it('存储空间、促销词和地点不误认', () => {
+    expect(extractByRules('Storage VPS 32GB $5/mo', '').plans[0]!.ram_mb).toBeNull();
+    expect(extractByRules('S3 | 100 GB from $7.20/year', '').plans[0]!.ram_mb).toBeNull();
+    for (const t of ['[GIVEAWAY] VPS $5/mo', '[NL] VPS $5/mo', '[Black Friday Specials] VPS $5/mo', 'NYC Location | VPS $4/mo']) expect(extractByRules(t, '').provider).toBeNull();
+  });
   it('货币在后、“28 USD a year”、$12/Year 都能认', () => {
     expect(extractByRules('VPS 9.99€/yr', '').plans[0]).toMatchObject({ price_cents: 999, currency: 'EUR' });
     expect(extractByRules('KVM from 28 USD a year', '').plans[0]).toMatchObject({ price_cents: 2800, currency: 'USD', cycle: 'yearly' });
