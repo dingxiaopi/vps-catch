@@ -583,3 +583,6 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .hints a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); } .hints a i { font-weight: 600; }
 .hints small { padding: 8px 10px 4px; color: var(--muted); font-size: 13px; }
 .store :is(.limit, .facts, .muted, .prose p, .standing) a:not(.btn, .chip) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.own { text-align: center; color: var(--link); font-size: 13px; } .own:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { .nest-row { gap: 8px; } .nest-row > div { flex: 1 0 100%; } .nest-row .btn.small { padding: 0 11px; } }
+.nest-row small[data-plan] { display: block; } .nest-row small.good { color: var(--ok); }

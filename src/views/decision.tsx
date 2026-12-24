@@ -189,6 +189,9 @@ export function Nest({ rates }: { rates: Rates }) {
           </label>
         </div>
         <form id="machine" hidden class="page-form" data-rates={JSON.stringify(Object.fromEntries(Object.keys(CURRENCIES).map((k) => [k, toCny(100, k as keyof typeof CURRENCIES, rates)])))}>
+          <input type="hidden" name="plan" />
+          <input type="hidden" name="slug" />
+          <p class="notice plain" id="prefilled" hidden>已按套餐页填好。首购价和续费价可能不同，核对金额和到期日再保存。</p>
           <div class="fields">
             <label class="field">
               机器名称

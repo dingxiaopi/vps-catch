@@ -524,7 +524,9 @@
     m.ram >= 0 &&
     // 以前保存的机器没有币种，都是人民币
     (m.currency === undefined || Object.hasOwn(perUnit, m.currency)) &&
-    (m.day === undefined || (Number.isInteger(m.day) && m.day >= 1 && m.day <= 31));
+    (m.day === undefined || (Number.isInteger(m.day) && m.day >= 1 && m.day <= 31)) &&
+    // 从套餐页记过来的才有，用来查同款现价
+    (m.plan === undefined || (Number.isSafeInteger(m.plan) && m.plan > 0 && /^[a-z0-9-]+$/.test(m.slug)));
   const entries = () => read('machines').filter(goodMachine);
   const saved = () => read('watches').filter(goodWatch);
   const money = (n) => '¥' + n.toFixed(2);
@@ -535,14 +537,34 @@
     form.reset();
     editing = index;
     const m = entries()[index];
-    if (m) for (const field of ['label', 'cost', 'currency', 'months', 'due', 'ram', 'region']) {
+    // 隐藏的输入框不会被 reset 清空
+    for (const field of ['plan', 'slug']) if (form.elements.namedItem(field)) form.elements.namedItem(field).value = '';
+    if ($('#prefilled')) $('#prefilled').hidden = true;
+    if (m) for (const field of ['label', 'cost', 'currency', 'months', 'due', 'ram', 'region', 'plan', 'slug']) {
       const input = form.elements.namedItem(field);
-      if (input) input.value = m[field] ?? 'CNY';
+      if (input) input.value = m[field] ?? (field === 'currency' ? 'CNY' : '');
     }
     form.hidden = false;
     form.elements.namedItem('label').focus();
   }
   $('#new-machine').onclick = () => edit();
+  /** 从套餐页点过来的，按网址里的内容填好，由用户核对后再保存 */
+  async function prefill() {
+    if (!params.has('add')) return;
+    history.replaceState(null, '', location.pathname);
+    edit();
+    const fields = form.elements;
+    fields.label.value = params.get('add').slice(0, 80);
+    for (const k of ['cost', 'ram', 'plan', 'slug']) if (fields.namedItem(k)) fields.namedItem(k).value = params.get(k) || '';
+    // 不在选项里的值会把下拉框清空，跳过
+    for (const k of ['currency', 'months', 'region']) if ([...fields.namedItem(k).options].some((o) => o.value === params.get(k))) fields.namedItem(k).value = params.get(k);
+    const t = new Date();
+    try {
+      const { nextDue } = await import('/renewal.js');
+      fields.due.value = nextDue([t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-'), Number(fields.months.value));
+    } catch {}
+    if ($('#prefilled')) $('#prefilled').hidden = false;
+  }
   $('#cancel').onclick = () => {
     form.hidden = true;
     editing = -1;
@@ -550,7 +572,8 @@
   form.onsubmit = (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
-    const m = { ...data, label: data.label.trim(), cost: +data.cost, months: +data.months, ram: +data.ram };
+    const m = { ...data, label: data.label.trim(), cost: +data.cost, months: +data.months, ram: +data.ram, plan: +data.plan };
+    if (!m.plan) delete m.plan, delete m.slug;
     if (!goodMachine(m)) return notify('请检查名称、金额和日期');
     const list = entries();
     if (list[editing]?.due === m.due && list[editing].day) m.day = list[editing].day;
@@ -763,6 +786,11 @@
         const search = new URLSearchParams({ cap: ((yuan(m) * 12) / m.months).toFixed(2), stock: '1' });
         if (m.region) search.set('region', m.region);
         if (m.ram) search.set('ram', String(m.ram));
+        if (m.plan) {
+          const now = node('small', '');
+          now.dataset.plan = m.plan;
+          info.append(now);
+        }
         if (days <= 30) info.append(action('已续费，顺延 ' + m.months + ' 个月', () => renew(i)));
         row.append(
           info,
@@ -786,6 +814,30 @@
         );
         machines.append(row);
       });
+    comparePrices(list);
+  }
+  /** 从套餐页记过来的机器，查一下同款现在卖多少 */
+  async function comparePrices(list) {
+    const linked = list.filter((m) => m.plan);
+    if (!linked.length) return;
+    let now;
+    try {
+      const r = await fetch('/api/plans?ids=' + [...new Set(linked.map((m) => m.plan))].join(','));
+      if (!r.ok) return;
+      now = new Map((await r.json()).map((p) => [p.id, p]));
+    } catch {
+      return;
+    }
+    $$('[data-plan]').forEach((el) => {
+      const m = linked.find((x) => x.plan === +el.dataset.plan),
+        p = now.get(m?.plan);
+      if (!m) return;
+      if (!p || p.slug !== m.slug) return (el.textContent = '这款已经不在售，续不上时要早点找替代');
+      const mine = (yuan(m) * 12) / m.months,
+        diff = mine - p.year;
+      el.textContent = '同款现在新购 ' + p.price + (p.stock === 'out_of_stock' ? '（缺货）' : '') + (diff > 1 ? '，折合一年比你付的便宜 ' + money(diff) : diff < -1 ? '，折合一年比你付的贵 ' + money(-diff) : '，和你付的一样');
+      el.className = diff > 1 && p.stock === 'in_stock' ? 'good' : '';
+    });
   }
   function renderWatches() {
     const list = saved();
@@ -906,4 +958,5 @@
   renderMachines();
   renderWatches();
   renderFavs();
+  prefill();
 })();

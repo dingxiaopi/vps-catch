@@ -145,7 +145,8 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             {limit.rise >= 300 ? '涨到四倍以上' : `涨 ${limit.rise}% 以上`}时，配置不低于它的 <a href={`/deals/${limit.deal.slug}?plan=${limit.plan.id}`}>{limit.deal.provider_name}</a> 更便宜，按对方现在的报价算，没算搬家的功夫。</p>}
           {live && at && <Standing at={at} plan={chosen.id} />}
           <div class="row-meta"><StockBadge plan={chosen} /><Checked plan={chosen} /></div>
-          {live && <><BuyButton deal={deal} plan={chosen} /><div class="acts"><Fav deal={deal} plan={chosen} /><Follow deal={deal} plan={chosen} /><Pick plan={chosen} /></div></>}
+          {live && <><BuyButton deal={deal} plan={chosen} /><div class="acts"><Fav deal={deal} plan={chosen} /><Follow deal={deal} plan={chosen} /><Pick plan={chosen} /></div>
+            <a class="own" rel="nofollow" href={`/nest?${new URLSearchParams({ add: `${deal.provider_name} · ${deal.title}`.slice(0, 80), cost: String((renewal ?? chosen.price_cents) / 100), currency: chosen.currency, months: String(12 / CYCLES[chosen.cycle].perYear), region: deal.regions[0] ?? '', ram: chosen.ram_mb ? String(chosen.ram_mb / 1024) : '', plan: String(chosen.id), slug: deal.slug })}`}>买了这台？记到我的鸡窝，到期提醒你</a></>}
         </aside>
         <div class="stack">
           <History deal={deal} plan={chosen} quotes={quotes} events={events} live={live} />
