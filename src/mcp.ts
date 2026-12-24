@@ -2,7 +2,7 @@ import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { planEvents, quoteHistory, recentChanges, type Snapshot } from './db';
 import { CURRENCIES, CYCLES, REGIONS, RENEWALS, ROUTES, type Currency, type Cycle, type Region } from './lib/dict';
-import { activeFilters, applyFilters, parseFilters, type Match } from './lib/filter';
+import { activeFilters, applyFilters, parseFilters, undecided, type Match } from './lib/filter';
 import { annualCny, beijingDay, beijingTime, toCny, type Rates } from './lib/format';
 import { renewalCents, totalCny } from './lib/cost';
 import { priceStats } from './lib/history';
@@ -44,7 +44,9 @@ export function serveMcp(request: Request, { deals, rates }: Snapshot, name: str
     }, async ({ query, limit, in_stock_only }) => {
       const f = searchFilters(parseFilters({ q: query, stock: in_stock_only ? '1' : undefined }), rates);
       const found = applyFilters(deals, f, rates);
-      return reply({ understood_as: activeFilters(f, new Map()).map((x) => x.label), total: found.length, results: found.slice(0, limit).map((m) => describe(m, rates, origin)), note: NOTE });
+      const later = undecided(deals, f, rates)?.matches ?? [];
+      return reply({ understood_as: activeFilters(f, new Map()).map((x) => x.label), total: found.length, results: found.slice(0, limit).map((m) => describe(m, rates, origin)),
+        ...(later.length && { location_chosen_at_checkout: { note: '这些套餐下单时才选机房，不确定有没有你要的地区，没有算进 total', total: later.length, results: later.slice(0, 3).map((m) => describe(m, rates, origin)) } }), note: NOTE });
     });
     server.registerTool('check_price', {
       title: '这个价格值吗', annotations,

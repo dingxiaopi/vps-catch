@@ -4,7 +4,7 @@ import { createSession, passwordMatches, sessionValid } from '../src/lib/auth';
 import { classifyPage } from '../src/lib/check';
 import { extractByRules, looksLikeOffer, normalizeAi } from '../src/lib/extract';
 import { parseFeed } from '../src/lib/feed';
-import { applyFilters, href, parseFilters, variants } from '../src/lib/filter';
+import { applyFilters, href, parseFilters, variants, undecided } from '../src/lib/filter';
 import { searchFilters } from '../src/lib/search';
 import { annualUsd, freshness, httpUrl, money, size } from '../src/lib/format';
 
@@ -126,6 +126,12 @@ describe('价格与筛选', () => {
       expect(applyFilters([deal({ plans: [plan({ price_cents: 2000 })] })], searchFilters(parseFilters({ q: '$20/年' }), fx), fx)).toHaveLength(1);
     }
     expect(applyFilters([deal({ title: '德国 VPS（仅 IPv6）' })], parseFilters({ q: '（仅 ipv6）' }), rates)).toHaveLength(1);
+  });
+  it('按地区筛时，另外列出下单才选机房的，其他条件照样要符合', () => {
+    const list = [deal({ regions: ['japan'] }), deal({ regions: [], location: '多机房，下单时选择', plans: [plan({ ram_mb: 2048 })] }), deal({ regions: [], location: '多机房，下单时选择', plans: [plan({ ram_mb: 512 })] }), deal({ regions: [], location: null })];
+    expect(undecided(list, searchFilters(parseFilters({ q: '日本 2G' }), rates), rates)).toMatchObject({ area: '日本', matches: [{ deal: list[1] }] });
+    expect(undecided(list, searchFilters(parseFilters({ q: '日本或香港' }), rates), rates)!.matches).toHaveLength(2);
+    expect(undecided(list, parseFilters({ ram: '1' }), rates)).toBeNull();
   });
   it('口语写法：区间取上限，省略单位，内存核心倒着写', () => {
     const find = (q: string) => { const { q: rest, cap, region, ram, cpu, port, route, tb } = searchFilters(parseFilters({ q }), rates); return { rest, cap, region, ram, cpu, port, route, tb }; };

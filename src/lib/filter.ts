@@ -197,3 +197,14 @@ export const PRESETS: { name: string; tip: string; set: Partial<Filters> }[] = [
   { name: '大流量', tip: '月流量 5 TB 起或不限，有货', set: { tb: 5, stock: true } },
   { name: '续费同价', tip: '已核实续费价格不变', set: { same: true } },
 ];
+
+/**
+ * 下单时才选机房的套餐没有地区，按地区筛时会漏掉。不替商家猜有没有这个机房，只列出其他条件都符合的有哪些。
+ * 没按地区筛时返回 null。
+ */
+export function undecided(deals: Deal[], f: Filters, rates: Rates) {
+  const { term } = regionGroup(f.q), area = f.region ? REGIONS[f.region] : term;
+  if (!area) return null;
+  const open: Filters = { ...f, region: '', page: 1, q: `${term ? f.q.replace(term, ' ') : f.q} 多机房`.trim().replace(/\s+/g, ' ') };
+  return { area, filters: open, matches: applyFilters(deals, open, rates) };
+}

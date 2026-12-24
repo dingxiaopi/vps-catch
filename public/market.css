@@ -590,3 +590,4 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .levels { display: grid; gap: 14px 40px; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); } .levels li > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 .levels svg { display: block; width: 100%; height: auto; overflow: visible; } .levels .grid { stroke: var(--line); fill: none; } .levels circle { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; } .levels text { font-size: 11px; font-weight: 600; fill: #1a1a1a; }
 .axis { display: flex; justify-content: space-between; max-width: 100%; font-size: 13px; }
+.results .elsewhere { font-size: 14px; } .results .elsewhere a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }

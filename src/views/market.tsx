@@ -1,6 +1,6 @@
 import type { Deal } from '../db';
 import { CYCLES, REGIONS, ROUTES } from '../lib/dict';
-import { PRESETS, activeFilters, UNLIMITED_TB, applyFilters, href, variants, parseFilters, ramLabel, type Filters, type Match } from '../lib/filter';
+import { PRESETS, activeFilters, undecided, UNLIMITED_TB, applyFilters, href, variants, parseFilters, ramLabel, type Filters, type Match } from '../lib/filter';
 import { ago, annualCny, beijingTime, freshness, money, now, port, type Rates } from '../lib/format';
 import { bargains, highlights, lastUpdate, type Highlight } from '../lib/highlights';
 import { cityIn } from '../lib/search';
@@ -131,6 +131,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
   const filterLink = href({ ...f, view: '', sort: 'price', monthly: false }, {}, false);
   const here = href({ ...f, view: '', monthly: false, sort: 'price' });
   const plain = !active.length && page === 1;
+  const later = undecided(deals, f, rates);
   const halted = updated > 0 && updated < now() - 86400;
   const toggle = (name: 'view' | 'unit', value: string, label: unknown, on: boolean, to: Partial<Filters>, title?: string) => (
     <a rel="nofollow" role="button" href={href(f, { ...to, page })} data-set={name} data-value={value} aria-pressed={on ? 'true' : 'false'} title={title} aria-label={title}>{label}</a>
@@ -183,6 +184,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
       <h2 class="sr-only">套餐列表</h2>
       <div class="results">
         <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，{total} 档配置，{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p>
+        {later && later.matches.length > 0 && <p class="elsewhere muted">另有 {later.matches.length} 款下单时才选机房，没有算进来：{[...new Set(later.matches.map((m) => m.deal.provider_name))].slice(0, 4).join('、')}。<a rel="nofollow" href={href(later.filters)}>去看看有没有{later.area}</a></p>}
         {active.length > 0 && (
           <div class="tokens">
             {active.map((t) => <a class="token" rel="nofollow" href={href(f, t.off)} aria-label={`去掉条件 ${t.label}`}>{t.label}<Icon id="close" size={12} /></a>)}
