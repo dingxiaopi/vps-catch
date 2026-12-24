@@ -55,6 +55,6 @@
   .market-map .plot { overflow-x: auto; margin: 0 -20px; padding: 0 20px; } .plot svg { width: 760px; max-width: none; }
   .booth .row .btn.small { min-height: 40px; }
 }
-.flock-form { grid-template-columns: minmax(0, 1fr); } .flock-form .pills i { font-style: normal; opacity: .6; }
+.flock-form { grid-template-columns: minmax(0, 1fr); } .flock-form .pills i { font-style: normal; opacity: .75; }
 .nestlings { display: grid; gap: 12px; padding: 0; list-style: none; } .nestlings li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; } .nestlings a { font-weight: 600; } .nestlings a:hover { text-decoration: underline; text-underline-offset: 3px; } .nestlings small { display: block; font-size: 13px; }
 .picks .panel > .btn { justify-self: start; }

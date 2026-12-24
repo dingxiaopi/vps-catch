@@ -303,6 +303,12 @@ app.post('/api/import', crawlerOnly, async (c) => {
   return c.json({ message });
 });
 
+/** 添加到手机主屏幕时用的名称和图标。长按图标可以直接进鸡窝 */
+app.get('/manifest.webmanifest', (c) => c.body(JSON.stringify({
+  name: c.env.SITE_NAME, short_name: c.env.SITE_NAME.slice(0, 12), lang: 'zh-CN', start_url: '/', display: 'minimal-ui', background_color: '#f6f6f4', theme_color: '#ffda30',
+  icons: [{ src: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' }, { src: '/icon-512.png', type: 'image/png', sizes: '512x512', purpose: 'any' }, { src: '/icon-512.png', type: 'image/png', sizes: '512x512', purpose: 'maskable' }],
+  shortcuts: [{ name: '我的鸡窝', url: '/nest' }, { name: '抓一台', url: '/catch' }, { name: '估价', url: '/tools' }],
+}), 200, { 'Content-Type': 'application/manifest+json' }));
 app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nDisallow: /go/\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`));
 app.get('/sitemap.xml', async (c) => {
   const origin = new URL(c.req.url).origin;

@@ -31,6 +31,7 @@ export function Layout(p: Props) {
         {p.data != null && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(p.data).replace(/</g, '\\u003c') }} />}
         {(p.noindex || p.admin) && <meta name="robots" content="noindex" />}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        {!p.admin && <><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/icon-180.png" /></>}
         <link rel="stylesheet" href="/style.css" />
         {!p.admin && <><link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous" /><link rel="stylesheet" href="/market.css"/><script src="/market.js" defer></script></>}
         {p.play && <><link rel="stylesheet" href="/play.css" /><script src="/play.js" defer></script></>}
