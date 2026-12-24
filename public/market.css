@@ -154,7 +154,7 @@ kbd { padding: 0 7px; border-radius: 5px; background: var(--soft); color: var(--
 .toggle:hover span::before { border-color: var(--ink); }
 .toggle input:checked + span::before { border-color: var(--ink); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffda30' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.6-5'/%3E%3C/svg%3E") center / 12px; }
 .toggle input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
-.store .seg { border-radius: 10px; } .store .seg a { min-height: 32px; padding: 0 13px; border-radius: 8px; font-size: 14px; } .store .seg a:is([aria-current], [aria-pressed=true]) { font-weight: 500; box-shadow: var(--lift); }
+.store .seg { border-radius: 10px; } .store .seg a { white-space: nowrap; min-height: 32px; padding: 0 13px; border-radius: 8px; font-size: 14px; } .store .seg a:is([aria-current], [aria-pressed=true]) { font-weight: 500; box-shadow: var(--lift); }
 .store .seg .ico { margin: 0 -3px; }
 :root[data-view=list] .store .seg [data-value=cards], :root[data-unit=month] .store .seg [data-value=year] { background: none; box-shadow: none; color: var(--muted); font-weight: 400; }
 :root[data-view=list] .store .seg [data-value=list], :root[data-unit=month] .store .seg [data-value=month] { background: var(--panel); box-shadow: var(--lift); color: var(--text); font-weight: 500; }
@@ -472,7 +472,7 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 
   .toolbar { margin: 8px -16px 0; padding: 8px 16px; }
   .display { gap: 8px; } .store .display select { max-width: 100px; padding: 0 16px 0 2px; background-position: right 2px center; font-size: 14px; }
-  .store .display .seg a { padding: 0 10px; }
+  .store .display .seg a { padding: 0 8px; }
   .offer { margin-bottom: 14px; padding: 18px 20px 14px; } .offer > .acts { top: 14px; right: 12px; }
   .results .wide { display: none; }
 
