@@ -106,6 +106,9 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
   const rules = (['payment', 'refund', 'renewal'] as const).flatMap((k) => facts.find((f) => f.kind === k) ?? []);
   const link = (p: Plan) => `/deals/${deal.slug}?plan=${p.id}`;
   const unit = CYCLES[chosen.cycle].label;
+  // 月付几个月就够买一年。付得比 12 个月还多的年付没有意义，不提
+  const byMonth = mine.find((p) => p.cycle === 'monthly' && p.currency === chosen.currency), byYear = mine.find((p) => p.cycle === 'yearly' && p.currency === chosen.currency);
+  const enough = byMonth && byYear ? Math.ceil((byYear.price_cents + (byYear.setup_cents ?? 0) - (byMonth.setup_cents ?? 0)) / byMonth.price_cents - 0.005) : 0;
   return (
     <main id="main" class="page deal">
       <nav class="crumb" aria-label="面包屑"><a href="/">全部套餐</a> / <a href={`/providers/${deal.provider_slug}`}>{deal.provider_name}</a></nav>
@@ -128,6 +131,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
           )}
           <div class="chosen"><h2>{nameOf(chosen)}</h2>
             {mine.length > 1 && <nav class="seg" aria-label="付款周期">{mine.map((p) => <a href={link(p)} aria-current={p === chosen ? 'true' : undefined}>{CYCLES[p.cycle].label}付 {money(p.price_cents, p.currency)}</a>)}</nav>}
+            {enough > 1 && enough < 12 && <p class="muted">要用 {enough} 个月以上，年付才比月付划算。{deal.renewal !== 'same' && '按首期价格算。'}</p>}
           </div>
           <CardSpecs plan={chosen} />
         </div>

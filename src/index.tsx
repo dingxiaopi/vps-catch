@@ -21,7 +21,7 @@ import { CHANGE_TYPES, Changes, Guide, Message } from './views/public';
 
 import { MarketMap } from './views/chart';
 import { Catch } from './views/catch';
-import { standing } from './lib/market';
+import { levels, standing } from './lib/market';
 import { Compare, Rankings, Nest, Tools } from './views/decision';
 import { changesFeed, watched, watchFeed } from './lib/watch';
 import { annualCny, money, toCny } from './lib/format';
@@ -256,7 +256,7 @@ app.get('/providers/:slug', async (c) => {
   if (!mine.length && !provider.summary) return c.notFound();
   const info = summarize(mine, rates), places = info.regions.slice(0, 4).map(([r]) => REGIONS[r]).join('、');
   const description = `${provider.name}${info.cheapest ? ` ${money(info.cheapest.price_cents, info.cheapest.currency)}/${CYCLES[info.cheapest.cycle].label}起` : ''}，${places ? `机房在${places}，` : ''}共 ${info.plans} 个报价。查看退款规则、付款方式、价格和库存变动。`;
-  return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} rates={rates} />);
+  return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} rates={rates} level={levels(deals, provider.id, rates)} />);
 });
 
 app.get('/guide', async (c) => render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} />));

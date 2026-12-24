@@ -3,7 +3,7 @@ import { TREND_DAYS } from '../lib/history';
 import { CYCLES, REGIONS, isKey, type Region } from '../lib/dict';
 import { applyFilters, parseFilters } from '../lib/filter';
 import { annualCny, money, port, traffic, type Rates } from '../lib/format';
-import { LINES, METRICS, bandLabel, floors, locate, offers, standing, type Floor, type Line, type Metric, type Offer } from '../lib/market';
+import { LINES, METRICS, bandLabel, floors, locate, offers, standing, type Floor, type Level, type Line, type Metric, type Offer } from '../lib/market';
 import { Pick, cpuRam, disk } from './parts';
 
 const W = 1080, H = 440, LEFT = 62, TOP = 16, BOTTOM = 398, DOT = 9;
@@ -138,5 +138,23 @@ export function Standing({ at, plan }: { at: NonNullable<ReturnType<typeof stand
       <svg viewBox="0 0 300 26" aria-hidden="true"><path class="grid" d="M4 13H296" />{at.years.map((v) => <path class="rival" d={`M${x(v)} 7v12`} />)}<circle cx={x(at.year)} cy="13" r="7" /></svg>
       <small class="muted">同类指{at.area}、{LINES[at.line]}、内存不低于它的有货套餐，左边便宜，右边贵</small>
     </div>
+  );
+}
+
+/** 商家页：各地区各线路的价格在同行里排在哪。位置相近的合成一个点，写上档数 */
+export function Levels({ list }: { list: Level[] }) {
+  if (!list.length) return null;
+  const all = list.flatMap((g) => g.items), low = all.filter((x) => x.cheaper / x.of < 0.5).length;
+  return (
+    <section class="panel">
+      <div><h2>价格在同行里算贵吗</h2><p class="muted">{all.length} 档有货配置里，{low} 档比一半以上的别家便宜。只和同地区、同类线路、内存不低于它的有货套餐比，没有比较网络质量和售后。圆点里的数字是档数。</p></div>
+      <ul class="levels">{list.map((g) => (
+        <li><div><b>{REGIONS[g.region]} · {LINES[g.line]}</b><span class="muted">{g.items.length} 档，{g.middle <= 0.25 ? '多数偏便宜' : g.middle <= 0.6 ? '多数居中' : '多数偏贵'}</span></div>
+          <svg viewBox="0 0 400 28" role="img" aria-label={`${REGIONS[g.region]}${LINES[g.line]}的 ${g.items.length} 档配置，中间位置有 ${Math.round(g.middle * 100)}% 的别家更便宜`}><path class="grid" d="M10 14H390M10 9v10M200 9v10M390 9v10" />
+            {[...Map.groupBy(g.items, (x) => Math.round((380 * x.cheaper) / x.of / 20))].map(([slot, same]) => { const x = 10 + slot * 20; return (
+              <g><title>{same.slice(0, 6).map((i) => `${i.deal.title} ${[cpuRam(i.plan), `${money(i.plan.price_cents, i.plan.currency)}/${CYCLES[i.plan.cycle].label}`].filter(Boolean).join(' ')}：${i.of} 款里 ${i.cheaper} 款更便宜`).join('\n')}{same.length > 6 && `\n等 ${same.length} 档`}</title><circle cx={x} cy="14" r={same.length > 1 ? 10 : 6} />{same.length > 1 && <text x={x} y="18" text-anchor="middle">{same.length}</text>}</g>); })}</svg></li>))}
+      </ul>
+      <p class="axis muted" aria-hidden="true"><span>← 便宜</span><span>贵 →</span></p>
+    </section>
   );
 }

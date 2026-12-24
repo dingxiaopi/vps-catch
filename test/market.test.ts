@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Deal, Plan } from '../src/db';
 import { now } from '../src/lib/format';
-import { floors, locate, offers, standing } from '../src/lib/market';
+import { floors, levels, locate, offers, standing } from '../src/lib/market';
 import { choose, spread } from '../src/lib/picker';
 
 const rates = { USD: 1, CNY: 7 };
@@ -71,5 +71,21 @@ describe('抓一台', () => {
   it('均匀取样保留最便宜和最贵的', () => {
     expect(spread([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([1, 4, 7]);
     expect(spread([1], 3)).toEqual([1]);
+  });
+});
+
+describe('商家价格水平', () => {
+  const cheap = (n: number) => deal([plan(n)], { provider_id: 9 });
+  it('只和别家比，按地区和线路分组', () => {
+    const mine = deal([plan(50), plan(150, { cpu: 2 }), plan(500, { cpu: 4 })], { provider_id: 1 }), rivals = [100, 200, 300, 400].map((y) => deal([plan(y)]));
+    const [g, ...rest] = levels([mine, cheap(1), ...rivals], 1, rates);
+    expect(rest).toEqual([]);
+    expect(g).toMatchObject({ region: 'japan', line: 'plain', middle: 2 / 5 });
+    expect(g!.items.map((x) => [x.cheaper, x.of])).toEqual([[1, 5], [2, 5], [5, 5]]);
+  });
+  it('自己的其他套餐不算同行，可比的太少就不列', () => {
+    const own = [1, 2, 3, 4, 5].map((y) => deal([plan(y)], { provider_id: 1 }));
+    expect(levels([...own, deal([plan(9)]), deal([plan(9)]), deal([plan(9)])], 1, rates)).toEqual([]);
+    expect(levels(own.slice(0, 2), 1, rates)).toEqual([]);
   });
 });

@@ -56,3 +56,24 @@ export function standing(deals: Deal[], deal: Deal, plan: Plan, rates: Rates) {
   const years = [...best.values()].sort((a, b) => a - b), year = annualCny(plan, rates);
   return years.length < 4 ? null : { region, area: REGIONS[region], line, years, year, cheaper: years.filter((y) => y < year - 0.005).length };
 }
+
+export type Level = { region: Region; line: Line; items: { deal: Deal; plan: Plan; cheaper: number; of: number }[]; middle: number };
+/**
+ * 一家商家的价格水平：每档有货配置，和别家同地区、同类线路、内存不低于它的比，看有几款更便宜。
+ * 别家不足 4 款的档不算，一组里不足 3 档的不列。middle 是这组的中间位置，0 最便宜，1 最贵。
+ */
+export function levels(deals: Deal[], provider: number, rates: Rates): Level[] {
+  const rivals = deals.filter((d) => d.provider_id !== provider), mine = deals.filter((d) => d.provider_id === provider);
+  const groups = Map.groupBy(mine.filter((d) => d.regions.some((r) => r !== 'other')), (d) => `${d.regions.find((r) => r !== 'other')} ${lineKey(d)}`);
+  return [...groups].flatMap(([key, list]) => {
+    const [region, line] = key.split(' ') as [Region, Line], others = offers(rivals, rates, region, line);
+    const items = offers(list, rates).flatMap(({ deal, plan, year }) => {
+      const best = new Map<number, number>();
+      for (const x of others) if (x.plan.ram_mb! >= plan.ram_mb!) best.set(x.deal.id, Math.min(best.get(x.deal.id) ?? Infinity, x.year));
+      return best.size < 4 ? [] : [{ deal, plan, of: best.size, cheaper: [...best.values()].filter((y) => y < year - 0.005).length }];
+    }).sort((a, b) => a.cheaper / a.of - b.cheaper / b.of);
+    if (items.length < 3) return [];
+    const at = items[Math.floor((items.length - 1) / 2)]!;
+    return [{ region, line, items, middle: at.cheaper / at.of }];
+  }).sort((a, b) => b.items.length - a.items.length);
+}

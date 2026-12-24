@@ -4,6 +4,8 @@ import { href, parseFilters, type Match } from '../lib/filter';
 import { ago, annualCny, beijingDay, money, type Rates } from '../lib/format';
 import { DealCards, Logo } from './parts';
 import { ChangeRows } from './public';
+import { Levels } from './chart';
+import type { Level } from '../lib/market';
 
 const tally = <T extends string>(list: T[]) => [...Map.groupBy(list, (x) => x)].map(([key, all]) => [key, all.length] as const).sort((a, b) => b[1] - a[1]);
 /** 一家商家的概况，全部由在售套餐算出来 */
@@ -39,7 +41,7 @@ export const FactLine = ({ fact }: { fact: Fact }) => (
     <small>{fact.source && fact.kind !== 'test' && <a href={fact.source} rel="nofollow noopener" target="_blank">官网原文 ↗</a>} {fact.checked_on} 核对</small></>
 );
 
-export function ProviderPage({ provider: p, matches, info, facts, changes, rates }: { provider: Provider; matches: Match[]; info: Summary; facts: Fact[]; changes: Change[]; rates: Rates }) {
+export function ProviderPage({ provider: p, matches, info, facts, changes, rates, level }: { level: Level[]; provider: Provider; matches: Match[]; info: Summary; facts: Fact[]; changes: Change[]; rates: Rates }) {
   const link = (set: Record<string, string>) => href(parseFilters({ provider: p.slug, ...set }));
   const known = (Object.keys(FACTS) as FactKind[]).flatMap((k) => facts.find((f) => f.kind === k) ?? []);
   const missing = (Object.keys(FACTS) as FactKind[]).filter((k) => !known.some((f) => f.kind === k)).map((k) => FACTS[k]);
@@ -59,6 +61,7 @@ export function ProviderPage({ provider: p, matches, info, facts, changes, rates
         {info.regions.length > 0 && <div class="spread"><h2>机房</h2><ul class="chips">{info.regions.map(([r, n]) => <li><a class="chip" rel="nofollow" href={link({ region: r })}>{REGIONS[r]} <i>{n}</i></a></li>)}</ul></div>}
         {info.routes.length > 0 && <div class="spread"><h2>线路</h2><ul class="chips">{info.routes.map(([r, n]) => <li><a class="chip" rel="nofollow" href={link({ route: r })}>{ROUTES[r]} <i>{n}</i></a></li>)}</ul></div>}
       </section>
+      <Levels list={level} />
       <section class="panel" id="rules">
         <div><h2>付款、退款和续费</h2><p class="muted">从商家官网摘要，不是原文。规则随时会变，下单前以官网为准。</p></div>
         {known.length > 0 && <dl class="facts">{known.map((f) => <><dt>{FACTS[f.kind]}</dt><dd><FactLine fact={f} /></dd></>)}{ips.length > 0 && <><dt>测试 IP</dt><dd>{ips.map((ip) => <button class="code" type="button" data-copy={ip} title="点击复制">{ip}</button>)}</dd></>}</dl>}
