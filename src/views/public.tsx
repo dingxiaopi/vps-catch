@@ -36,7 +36,7 @@ export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' 
         <a class="chip" href="/changes" aria-current={type ? undefined : 'true'}>全部 <i>{groups.length}</i></a>
         {(Object.keys(CHANGE_TYPES) as ChangeType[]).map((t) => total(t) > 0 || t === type ? <a class="chip" rel="nofollow" href={`/changes?type=${t}`} aria-current={t === type ? 'true' : undefined}>{CHANGE_TYPES[t][0]} <i>{total(t)}</i></a> : null)}
       </nav>
-      {rows.length ? <section class="panel list-wrap"><ChangeRows list={rows.flat()} /></section>
+      {rows.length ? <section class="panel list-wrap"><h2 class="sr-only">变动列表</h2><ChangeRows list={rows.flat()} /></section>
         : <div class="empty"><p>{type ? `近 30 天没有${CHANGE_TYPES[type][0]}记录。` : '近 30 天没有发现价格或库存变动。'}</p><a class="btn" href="/">看全部套餐</a></div>}
     </main>
   );

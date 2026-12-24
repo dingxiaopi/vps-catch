@@ -175,6 +175,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
         {f.monthly && <input type="hidden" name="monthly" value="1" />}
       </form>
 
+      <h2 class="sr-only">套餐列表</h2>
       <div class="results">
         <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，{total} 档配置，{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p>
         {active.length > 0 && (

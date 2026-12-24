@@ -1,7 +1,7 @@
 import type { Deal } from '../db';
 import { totalCny } from '../lib/cost';
 import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
-import { annualCny, money, traffic, port, type Rates, toCny } from '../lib/format';
+import { annualCny, beijingTime, money, traffic, port, type Rates, toCny } from '../lib/format';
 import { applyFilters, parseFilters } from '../lib/filter';
 import { evaluate } from '../lib/valuation';
 import { BuyButton, Checked, DealCards, StockBadge, cpuRam, disk, Places } from './parts';
@@ -41,6 +41,20 @@ export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
         {items.length > 0 && (
           <button id="share" class="btn small">
             复制对比链接
+          </button>
+        )}
+        {items.length > 0 && (
+          <button id="share-image" class="btn ghost small" type="button" data-items={JSON.stringify(items.map(({ d, p, year }) => {
+            const two = totalCny(d, p, 2, rates);
+            return {
+              name: d.provider_name, title: [d.title, p.name].filter(Boolean).join(' · '), year: '¥' + Math.round(year), out: p.stock === 'out_of_stock',
+              spec: [cpuRam(p), disk(p), traffic(p.traffic_gb) && (p.traffic_gb === -1 ? '不限流量' : traffic(p.traffic_gb) + ' 流量'), port(p.port_mbps)].filter(Boolean).join(' · '),
+              route: d.routes.map((k) => ROUTES[k]).join(' · '),
+              pay: '实付 ' + money(p.price_cents, p.currency) + '/' + CYCLES[p.cycle].label + '　' + (p.renewal_cents ? '续费 ' + money(p.renewal_cents, p.currency) : RENEWALS[d.renewal]) + (two == null ? '' : '　两年共 ¥' + Math.round(two)),
+              checked: p.checked_at ? beijingTime(p.checked_at) : '',
+            };
+          }))}>
+            存成图片
           </button>
         )}
         {ids.length > 0 && (
@@ -309,6 +323,7 @@ export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
           </a>
         ))}
       </nav>
+      <h2 class="sr-only">{name}</h2>
       {items.length ? <DealCards items={items} rates={rates} mode="list" /> : <p>暂无符合条件的套餐。</p>}
     </main>
   );
@@ -403,6 +418,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
           {result.all.length > 0 && (
             <>
               <p class="muted">近 7 天核验有货，每款取最低的折合年价，付款周期不限。没有比较线路质量、硬盘和续费，优化线路本来就会贵一些。</p>
+              <h2 class="sr-only">可以比较的套餐</h2>
               <DealCards items={result.all.slice(0, 10)} rates={rates} mode="list" />
             </>
           )}

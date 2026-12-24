@@ -93,6 +93,24 @@
   $$('[data-remove]').forEach((b) => (b.onclick = () => replaceList(shared.filter((i) => i !== +b.dataset.remove))));
   $('#clear-list')?.addEventListener('click', () => replaceList([]));
   $('#share')?.addEventListener('click', () => copy(location.origin + comparison(shared)));
+  $('#share-image')?.addEventListener('click', async (e) => {
+    const b = e.target;
+    b.disabled = true;
+    try {
+      const { drawCompare } = await import('/share.js');
+      const blob = await drawCompare(JSON.parse(b.dataset.items), $('.brand').textContent.trim(), location.host);
+      const url = URL.createObjectURL(blob),
+        a = document.createElement('a');
+      a.href = url;
+      a.download = 'vps-compare.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify('图片已保存');
+    } catch {
+      notify('没有生成图片，请改用复制链接');
+    }
+    b.disabled = false;
+  });
   $('#different')?.addEventListener('change', (e) => $$('[data-equal=yes]').forEach((r) => (r.hidden = e.target.checked)));
   window.addEventListener('pageshow', sync);
   window.addEventListener('storage', sync);
