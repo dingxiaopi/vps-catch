@@ -1,10 +1,12 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import type { Snapshot } from './db';
+import { planEvents, quoteHistory, recentChanges, type Snapshot } from './db';
 import { CURRENCIES, CYCLES, REGIONS, RENEWALS, ROUTES, type Currency, type Cycle, type Region } from './lib/dict';
 import { activeFilters, applyFilters, parseFilters, type Match } from './lib/filter';
-import { annualCny, beijingTime, toCny, type Rates } from './lib/format';
-import { renewalCents } from './lib/cost';
+import { annualCny, beijingDay, beijingTime, toCny, type Rates } from './lib/format';
+import { renewalCents, totalCny } from './lib/cost';
+import { priceStats } from './lib/history';
+import { alternatives, breakeven } from './lib/similar';
 import { LINES, bandLabel, floors, offers, type Line } from './lib/market';
 import { searchFilters } from './lib/search';
 import { evaluate } from './lib/valuation';
@@ -29,7 +31,7 @@ export function describe({ deal: d, plan: p }: Pick<Match, 'deal' | 'plan'>, rat
 }
 
 /** 只读接口，和网页用同一份公开数据、同一套规则，不写数据库 */
-export function serveMcp(request: Request, { deals, rates }: Snapshot, name: string) {
+export function serveMcp(request: Request, { deals, rates }: Snapshot, name: string, db: D1Database) {
   const { origin } = new URL(request.url);
   return createMcpHandler(() => {
     const server = new McpServer({ name: 'vps-catch', title: name, version: '1.0.0' }, { instructions: `查询海外 VPS 的在售报价。回答时附上套餐链接和核验时间。${NOTE}` });
@@ -59,6 +61,31 @@ export function serveMcp(request: Request, { deals, rates }: Snapshot, name: str
     }, async (o) => {
       const low = floors(offers(deals, rates, (o.region ?? '') as Region | '', (o.line ?? '') as Line | ''));
       return reply({ floors: low.map((f) => ({ at_least: bandLabel(f.band), providers_compared: f.shops, cheapest: describe(f.best, rates, origin), next_provider_cny_per_year: f.next && round(f.next.year) })), note: NOTE });
+    });
+    server.registerTool('plan_details', {
+      title: '一档套餐的详情', annotations,
+      description: '查一档套餐的价格记录、两年总价、续费涨到多少就该换，以及配置不低但更便宜的替代。plan_id 是套餐链接里 plan= 后面的数字，先用 search_vps 找到。',
+      inputSchema: z.object({ plan_id: z.number().int().positive() }),
+    }, async ({ plan_id }) => {
+      const deal = deals.find((d) => d.plans.some((p) => p.id === plan_id)), plan = deal?.plans.find((p) => p.id === plan_id);
+      if (!deal || !plan) return { ...reply({ error: '没有这一档，可能已经下架。先用 search_vps 重新搜索。' }), isError: true };
+      const [history, events] = await Promise.all([quoteHistory(db, deal.id), planEvents(db, plan.id)]);
+      const s = priceStats(history.get(plan.id) ?? []), limit = breakeven(deals, deal, plan, rates), two = totalCny(deal, plan, 2, rates);
+      return reply({
+        plan: describe({ deal, plan }, rates, origin), two_years_total_cny: two && round(two),
+        price_history: { since: s.since && beijingDay(s.since), days_with_price: s.samples.length, lowest: s.lowest && { price: s.lowest.cents / 100, on: beijingDay(s.lowest.at) }, average_30d: s.d30 && round(s.d30.avg / 100) },
+        events: events.map((e) => ({ kind: e.kind === 'restock' ? '补货' : e.new_cents < e.old_cents ? '降价' : '涨价', from: e.old_cents / 100, to: e.new_cents / 100, at: beijingTime(e.at) })),
+        renewal_worth_up_to: limit && { price: limit.cents / 100, currency: plan.currency, per: plan.cycle, then_switch_to: describe(limit, rates, origin) },
+        cheaper_with_same_or_better_specs: alternatives(deals, deal, plan, rates).cheaper.map((x) => ({ ...describe(x, rates, origin), saves_cny_per_year: round(x.save) })), note: NOTE,
+      });
+    });
+    server.registerTool('recent_changes', {
+      title: '近期降价和补货', annotations,
+      description: '近 30 天在商家官网上看到的降价、补货和涨价，从新到旧。只比较同配置、同币种、同周期的原价，汇率波动不算。',
+      inputSchema: z.object({ kind: z.enum(['cut', 'restock', 'rise']).optional().describe('cut 降价，restock 补货，rise 涨价，不填返回全部'), limit: z.number().int().min(1).max(50).default(20) }),
+    }, async ({ kind, limit }) => {
+      const list = (await recentChanges(db)).map((c) => ({ c, type: c.kind === 'restock' ? 'restock' : c.new_cents < c.old_cents ? 'cut' : 'rise' })).filter((x) => !kind || x.type === kind);
+      return reply({ total: list.length, changes: list.slice(0, limit).map(({ c, type }) => ({ kind: { cut: '降价', restock: '补货', rise: '涨价' }[type], provider: c.provider_name, title: c.title, plan: c.plan, from: c.old_cents / 100, to: c.new_cents / 100, currency: c.currency, billing_cycle: c.cycle, stock: c.stock, at: `${beijingTime(c.at)} 北京时间`, url: `${origin}/deals/${c.slug}?plan=${c.plan_id}` })), note: NOTE });
     });
     return server;
   // 每次请求都是独立的问答，不需要长连接

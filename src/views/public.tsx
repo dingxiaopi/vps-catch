@@ -31,7 +31,7 @@ export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' 
   const rows = groups.filter((g) => !type || typeOf(g[0]!) === type);
   return (
     <main id="main" class="page">
-      <div><h1>价格和库存动态</h1><p class="lead">近 30 天里，程序在商家官网上看到的变动。只比较同配置、同币种、同付款周期的原价，汇率波动不算降价。</p></div>
+      <div><h1>价格和库存动态</h1><p class="lead">近 30 天里，程序在商家官网上看到的变动。只比较同配置、同币种、同付款周期的原价，汇率波动不算降价。<a href="/changes.rss">用 RSS 订阅降价和补货</a></p></div>
       <nav class="row chips" aria-label="动态类型">
         <a class="chip" href="/changes" aria-current={type ? undefined : 'true'}>全部 <i>{groups.length}</i></a>
         {(Object.keys(CHANGE_TYPES) as ChangeType[]).map((t) => total(t) > 0 || t === type ? <a class="chip" rel="nofollow" href={`/changes?type=${t}`} aria-current={t === type ? 'true' : undefined}>{CHANGE_TYPES[t][0]} <i>{total(t)}</i></a> : null)}

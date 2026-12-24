@@ -1,9 +1,10 @@
-import { logRun, touch, type InboxItem } from './db';
+import { loadSnapshot, logRun, touch, type InboxItem } from './db';
 import type { Env } from './env';
 import { classifyPage } from './lib/check';
 import { aiRequest, extractByRules, looksLikeOffer, normalizeAi, type Extracted } from './lib/extract';
 import { parseFeed } from './lib/feed';
-import { CURRENCIES } from './lib/dict';
+import { CURRENCIES, type Region } from './lib/dict';
+import { floors, offers } from './lib/market';
 import { beijingDay, now } from './lib/format';
 
 const FEEDS = [
@@ -121,11 +122,24 @@ export async function cleanup(env: Env): Promise<string> {
   return `下架 ${ended!.meta.changes} 条过期优惠`;
 }
 
+/** 记下今天的捡漏线，攒出底价走势。只用近 24 小时核验过的报价，抓取停了就不记，免得旧价格冒充新的一天 */
+export async function recordFloors(env: Env): Promise<string> {
+  const { deals, rates } = await loadSnapshot(env.DB);
+  const fresh = deals.map((d) => ({ ...d, plans: d.plans.filter((p) => (p.checked_at ?? 0) > now() - 86400) }));
+  const areas = ['', ...new Set(deals.flatMap((d) => d.regions).flatMap((r) => (r === 'other' ? [] : r.startsWith('us_') ? [r, 'us' as const] : [r])))] as ('' | Region)[];
+  const insert = env.DB.prepare('INSERT INTO floors (day, region, ram, cny, plan_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT (region, ram, day) DO UPDATE SET cny = excluded.cny, plan_id = excluded.plan_id');
+  const rows = areas.flatMap((area) => floors(offers(fresh, rates, area)).map((f) => insert.bind(beijingDay(), area, f.band, Math.round(f.best.year * 100) / 100, f.best.plan.id)));
+  if (!rows.length) return '近 24 小时没有核验过的报价，今天不记底价';
+  await env.DB.batch([...rows, env.DB.prepare("DELETE FROM floors WHERE day < date('now', '-400 days')")]);
+  return `记录 ${areas.length} 个范围的底价，共 ${rows.length} 条`;
+}
+
 export const JOBS = {
   feeds: { label: '采集论坛优惠', run: collectFeeds },
   ai: { label: 'AI 补全配置', run: (env: Env) => enrichInbox(env) },
   check: { label: '核验价格库存', run: (env: Env) => checkPlans(env) },
   fx: { label: '更新汇率', run: refreshRates },
+  floors: { label: '记录每日底价', run: recordFloors },
   cleanup: { label: '下架过期优惠', run: cleanup },
 } as const;
 export type JobName = keyof typeof JOBS;

@@ -22,6 +22,10 @@
 .floors { width: 100%; } .floors small { display: block; color: var(--muted); font-size: 13px; } .floors td { vertical-align: top; } .floors a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .floors :is(th, td) { text-align: left; }
 
+.sparks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px 32px; padding: 0; list-style: none; }
+.sparks li { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 2px 10px; } .sparks h3 { font-size: 14px; } .sparks li > .muted { font-size: 13px; }
+.sparks svg { grid-column: 1 / -1; display: block; width: 100%; height: auto; } .sparks path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .sparks circle { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; } .sparks small { grid-column: 1 / -1; }
+
 .catch-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; }
 .catch-form .pills { align-content: start; } .catch-form .pills span { background: var(--soft); box-shadow: none; line-height: 36px; padding: 0 14px; } .catch-form .pills label:hover span { background: var(--line); } .catch-form .pills input:checked + span { background: var(--ink); }
 .catch h2 small { margin-left: 8px; font-size: 14px; font-weight: 400; }

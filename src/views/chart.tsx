@@ -1,4 +1,5 @@
-import type { Deal } from '../db';
+import type { Deal, FloorDay } from '../db';
+import { TREND_DAYS } from '../lib/history';
 import { CYCLES, REGIONS, isKey, type Region } from '../lib/dict';
 import { applyFilters, parseFilters } from '../lib/filter';
 import { annualCny, money, port, traffic, type Rates } from '../lib/format';
@@ -59,7 +60,27 @@ function Plot({ list, line, mark, by }: { list: Offer[]; line: Floor[]; mark: nu
   );
 }
 
-export function MarketMap({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Record<string, string | undefined> }) {
+/** 每档内存一张小图，纵轴各自缩放，只看涨跌；金额写在旁边 */
+function Trends({ past }: { past: FloorDay[] }) {
+  if (!past.length) return null;
+  const days = [...new Set(past.map((x) => x.day))].sort(), at = new Map(days.map((d) => [d, Date.parse(d)]));
+  const first = at.get(days[0]!)!, span = at.get(days.at(-1)!)! - first;
+  return (
+    <section class="panel">
+      <div><h2>底价走势</h2><p class="muted">{days.length < TREND_DAYS ? `从 ${days[0]} 开始每天记录，目前有 ${days.length} 天，满 ${TREND_DAYS} 天后显示走势。` : `${days[0]} 至 ${days.at(-1)}，每天记一次，线路不限。按当天汇率折成人民币，小幅波动可能来自汇率。`}</p></div>
+      {days.length >= TREND_DAYS && <ul class="sparks">{[...Map.groupBy(past, (x) => x.ram)].map(([ram, list]) => {
+        const v = list.map((x) => x.cny), lo = Math.min(...v), hi = Math.max(...v), last = v.at(-1)!, diff = Math.round((last / v[0]! - 1) * 100);
+        // 底价在两次记录之间不变，画成阶梯
+        const x = (d: string) => (4 + (212 * (at.get(d)! - first)) / span).toFixed(1), y = (n: number) => (hi === lo ? 24 : 42 - (36 * (n - lo)) / (hi - lo)).toFixed(1);
+        return <li><h3>{bandLabel(ram)}{ram > 0 && ' 起'}</h3><b>{yuan(last)}</b><span class="muted">{diff === 0 ? '持平' : `${diff < 0 ? '降' : '涨'} ${Math.abs(diff)}%`}</span>
+          <svg viewBox="0 0 220 48" role="img" aria-label={`${bandLabel(ram)}内存，最低 ${yuan(lo)}，最高 ${yuan(hi)}，现在 ${yuan(last)}`}><path d={list.map((p, i) => (i ? `H${x(p.day)}V${y(p.cny)}` : `M${x(p.day)} ${y(p.cny)}`)).join('')} /><circle cx={x(list.at(-1)!.day)} cy={y(last)} r="4" /></svg>
+          <small class="muted">最低 {yuan(lo)}，最高 {yuan(hi)}</small></li>;
+      })}</ul>}
+    </section>
+  );
+}
+
+export function MarketMap({ deals, rates, q, past }: { deals: Deal[]; rates: Rates; past: FloorDay[]; q: Record<string, string | undefined> }) {
   const region = isKey(REGIONS, q.region) ? q.region : '', line = isKey(LINES, q.line) ? q.line : '', by = isKey(METRICS, q.by) ? q.by : 'ram', mark = Number(q.plan) || 0, name = METRICS[by].label;
   const list = offers(deals, rates, region, line, by), low = floors(list, by);
   // 整个地区都很贵，或者正在看的那档更贵时，跟着放宽
@@ -101,6 +122,7 @@ export function MarketMap({ deals, rates, q }: { deals: Deal[]; rates: Rates; q:
           </table></div>
           <p class="muted">只算近 7 天核验有货、写明{name}的配置，不含共享 IP 和仅 IPv6。年价按当前汇率折合，不代表续费价。优化线路本来就贵，比价时先选好线路。</p>
         </section>
+        {by === 'ram' && !line && <Trends past={past} />}
       </> : <div class="empty"><p>这个地区和线路没有近期核验有货的报价。</p><a class="btn" href="/map">看全部行情</a></div>}
     </main>
   );

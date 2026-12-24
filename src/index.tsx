@@ -2,10 +2,10 @@ import { Hono, type Context } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { admin } from './admin';
 import { refreshDemo } from './demo';
-import { getDeal, isLive, loadSnapshot, logRun, planEvents, providerFacts, providers, quoteHistory, recentChanges, type Deal, type Plan, type Snapshot } from './db';
+import { floorHistory, getDeal, isLive, loadSnapshot, logRun, planEvents, providerFacts, providers, quoteHistory, recentChanges, type Deal, type Plan, type Snapshot } from './db';
 import type { AppEnv, Env } from './env';
 import { importBatch, parseBatch, parseProfiles, parseReports, saveProfiles, saveReports } from './import';
-import { runJob, type JobName } from './jobs';
+import { recordFloors, runJob, type JobName } from './jobs';
 import { passwordMatches } from './lib/auth';
 import { activeFilters, applyFilters, href, parseFilters, variants } from './lib/filter';
 import { searchFilters } from './lib/search';
@@ -23,7 +23,7 @@ import { MarketMap } from './views/chart';
 import { Catch } from './views/catch';
 import { standing } from './lib/market';
 import { Compare, Rankings, Nest, Tools } from './views/decision';
-import { watched, watchFeed } from './lib/watch';
+import { changesFeed, watched, watchFeed } from './lib/watch';
 import { annualCny, money, toCny } from './lib/format';
 import { Home } from './views/market';
 type C = Context<AppEnv>;
@@ -123,7 +123,7 @@ app.get('/compare', async c => {
 app.get('/nest',async c=>render(c,{title:'我的鸡窝',noindex:true},<Nest rates={(await snapshot(c)).rates}/>));
 app.get('/rank',async c=>render(c,{title:'VPS 低价榜',noindex:!!c.req.query('tab')},<Rankings {...await snapshot(c)} tab={c.req.query('tab')??''}/>));
 app.get('/tools',async c=>render(c,{title:'VPS 估价',noindex:!!c.req.query('price')},<Tools {...await snapshot(c)} q={c.req.query()}/>));
-app.get('/map',async c=>render(c,{title:'VPS 行情图',description:'把在售 VPS 按内存和折合年价画成一张图，看清每档内存的最低价和谁最便宜。',noindex:Object.keys(c.req.query()).length>0,play:true},<MarketMap {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/map',async c=>render(c,{title:'VPS 行情图',description:'把在售 VPS 按内存和折合年价画成一张图，看清每档内存的最低价和谁最便宜。',noindex:Object.keys(c.req.query()).length>0,play:true},<MarketMap {...await snapshot(c)} q={c.req.query()} past={await floorHistory(c.env.DB, isKey(REGIONS, c.req.query('region')) ? c.req.query('region')! : '')}/>));
 app.get('/catch',async c=>render(c,{title:'抓一台 VPS',description:'按用途、宽带和预算挑 VPS，给出三台并说明理由，还能玩一把抓娃娃机。',noindex:Object.keys(c.req.query()).length>0,play:true},<Catch {...await snapshot(c)} q={c.req.query()}/>));
 /** 给 AI 助手用的 MCP 接口。用到时才加载，不影响普通页面 */
 app.all('/mcp',async c=>{
@@ -131,7 +131,7 @@ app.all('/mcp',async c=>{
   if(c.env.MCP_LIMIT && !(await c.env.MCP_LIMIT.limit({key:c.req.header('cf-connecting-ip')??'local'})).success)
     return c.json({jsonrpc:'2.0',id:null,error:{code:-32000,message:'问得太快了，请一分钟后再试'}},429,{'Retry-After':'60'});
   const [{serveMcp},data]=await Promise.all([import('./mcp'),snapshot(c)]);
-  return serveMcp(c.req.raw,data,c.env.SITE_NAME);
+  return serveMcp(c.req.raw,data,c.env.SITE_NAME,c.env.DB);
 });
 app.get('/watch.rss',async c=>{
   const {deals,rates}=await snapshot(c);
@@ -202,6 +202,8 @@ app.get('/vps/:key', async (c) => {
     <Home deals={deals} matches={matches} f={f} rates={rates} landing={{ name, note: f.route ? ROUTE_NOTES[f.route] : undefined }} />);
 });
 
+/** 全站降价和补货，给 RSS 阅读器订阅。涨价和上新不发 */
+app.get('/changes.rss', async (c) => c.body(changesFeed(await recentChanges(c.env.DB), new URL(c.req.url).origin, c.env.SITE_NAME), 200, { 'Content-Type': 'application/rss+xml; charset=UTF-8' }));
 app.get('/changes', async (c) => {
   const type = c.req.query('type');
   const [events, { deals }] = await Promise.all([recentChanges(c.env.DB), snapshot(c)]);
@@ -306,12 +308,16 @@ app.onError((e, c) => {
 
 const SCHEDULE: Record<string, JobName[]> = {
   '7 * * * *': ['feeds', 'ai', 'check'],
-  '15 3 * * *': ['fx', 'cleanup'],
+  '15 3 * * *': ['fx', 'cleanup', 'floors'],
 };
 export default {
   fetch: app.fetch,
   async scheduled(event, env) {
-    if (env.DEMO_MODE === '1') return refreshDemo(env.DB, now() - 300);
+    if (env.DEMO_MODE === '1') {
+      await refreshDemo(env.DB, now() - 300);
+      await recordFloors(env);
+      return;
+    }
     for (const job of SCHEDULE[event.cron] ?? []) await runJob(env, job);
   },
 } satisfies ExportedHandler<Env>;

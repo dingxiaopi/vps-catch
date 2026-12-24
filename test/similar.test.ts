@@ -87,4 +87,8 @@ describe('续费底线', () => {
     expect(breakeven([mine, deal([plan({ price_cents: 900 })])], mine, base, rates)).toBeNull();
     expect(breakeven([mine, deal([plan({ price_cents: 1500, stock: 'out_of_stock' })])], mine, base, rates)).toBeNull();
   });
+  it('替代品贵到三倍以上就不拿来当底线', () => {
+    const base = plan({ price_cents: 1000 }), mine = deal([base]);
+    expect(breakeven([mine, deal([plan({ price_cents: 3100 })])], mine, base, rates)).toBeNull();
+  });
 });

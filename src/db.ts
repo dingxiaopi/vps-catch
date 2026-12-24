@@ -171,3 +171,8 @@ export async function attention(db: D1Database, rows: Health[]): Promise<Issue[]
   for (const r of jobs!.results as { job: string; message: string }[]) out.push({ job: r.job, text: r.message, url: '/admin' });
   return out;
 }
+
+export type FloorDay = { day: string; ram: number; cny: number };
+/** 近 90 天每天的捡漏线，region 为空表示不限地区 */
+export const floorHistory = async (db: D1Database, region: string) =>
+  (await db.prepare('SELECT day, ram, cny FROM floors WHERE region = ? AND day >= ? ORDER BY ram, day').bind(region, beijingDay(Math.floor(Date.now() / 1000) - 90 * 86400)).all<FloorDay>()).results;

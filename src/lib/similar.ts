@@ -33,7 +33,8 @@ export function breakeven(deals: Deal[], deal: Deal, base: Plan, rates: Rates) {
     const year = annualCny(plan, rates);
     if (!best || year < best.year) best = { deal: d, plan, year };
   }
-  if (!best || best.year <= pay * 1.01) return null;
+  // 贵到三倍以上，说明同类里没有接近的替代，算出来的底线没有参考意义
+  if (!best || best.year <= pay * 1.01 || best.year > pay * 3) return null;
   return { ...best, cents: Math.floor((base.price_cents * best.year) / pay), rise: Math.floor((best.year / pay - 1) * 100) };
 }
 

@@ -1,4 +1,4 @@
-import type { Deal, Plan } from '../db';
+import type { Change, Deal, Plan } from '../db';
 import { applyFilters, parseFilters } from './filter';
 import { CYCLES } from './dict';
 import { annualCny, money, now, type Rates } from './format';
@@ -69,4 +69,15 @@ export async function watchFeed(db: D1Database, deals: Deal[], rates: Rates, url
   });
   for (const { deal, plan } of matches) if (!seen.has(plan.id)) entries.push(item('plan-' + plan.id, deal, plan, '符合条件'));
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>VPS 捡漏 · ${xml(query.label?.slice(0, 100) || '套餐提醒')}</title><link>${xml(url.origin)}</link><description>24 小时内核验有货的匹配档位</description>${entries.slice(0, 100).join('')}</channel></rss>`;
+}
+
+/** 近 30 天的降价和补货。同一次抓取里同一款的几档合成一条，免得刷屏 */
+export function changesFeed(list: Change[], origin: string, site: string): string {
+  const good = list.filter((c) => c.kind === 'restock' || (c.kind === 'price' && c.new_cents < c.old_cents));
+  const items = [...Map.groupBy(good, (c) => [c.deal_id, c.kind, c.at, c.currency, c.cycle].join('-'))].slice(0, 100).map(([key, group]) => {
+    const c = group.reduce((a, b) => (b.new_cents < a.new_cents ? b : a)), price = `${money(c.new_cents, c.currency)}/${CYCLES[c.cycle].label}`;
+    const title = `${c.kind === 'restock' ? '补货' : '降价'} · ${c.provider_name} · ${c.title} · ${c.kind === 'price' ? `${money(c.old_cents, c.currency)} → ` : ''}${price}${group.length > 1 ? ` 等 ${group.length} 档` : ''}`;
+    return `<item><title>${xml(title)}</title><link>${xml(`${origin}/deals/${c.slug}?plan=${c.plan_id}`)}</link><guid isPermaLink="false">${xml(`${origin}/changes#${key}`)}</guid><pubDate>${new Date(c.at * 1000).toUTCString()}</pubDate></item>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(site)} · 降价和补货</title><link>${xml(origin)}/changes</link><description>近 30 天在商家官网看到的降价和补货</description>${items.join('')}</channel></rss>`;
 }

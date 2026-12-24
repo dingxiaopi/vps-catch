@@ -40,4 +40,11 @@ FROM current_quotes c JOIN plans p ON p.id=c.plan_id JOIN deals d ON d.id=p.deal
 INSERT INTO events (plan_id,kind,old_cents,new_cents,at,spec)
 SELECT c.plan_id,'restock',c.price_cents,c.price_cents,c.at,c.spec
 FROM current_quotes c JOIN plans p ON p.id=c.plan_id JOIN deals d ON d.id=p.deal_id WHERE d.slug='demo-de';
+-- 三十天的底价走势，同样是虚构的。之后每次定时任务补上当天
+DELETE FROM floors;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<30),
+bands(ram,cny) AS (VALUES (1024,142),(2048,336),(4096,336),(8192,843))
+INSERT INTO floors (day,region,ram,cny,plan_id)
+SELECT date('now','+8 hours','-'||n.i||' days'),'',b.ram,round(b.cny*(1+(n.i/7)*0.08),2),(SELECT min(id) FROM plans)
+FROM n CROSS JOIN bands b;
 UPDATE snapshot SET version=version+1 WHERE id=1;
