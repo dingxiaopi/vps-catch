@@ -4,7 +4,7 @@
   const read = (key) => {
     try {
       const v = JSON.parse(localStorage.getItem('vps:' + key));
-      if (Array.isArray(v)) return v;
+      if (Array.isArray(v)) return v.filter((x) => x != null);
     } catch {}
     return [];
   };
