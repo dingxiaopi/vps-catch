@@ -23,6 +23,8 @@ it('拿不准就留空', () => {
   expect(read('240r/个 出两台电视棒')).toMatchObject({ ask: null });
   expect(read('AN4 9929出口 流量 500出站')).toMatchObject({ ask: null });
 });
+it.each(['2026 出一台 RackNerd', '4837 出一台', '出 9929 小鸡', '出 616 套餐', '续费 99 出', '年付 99 出', '月付 25 出'])('年份、线路号和续费价不是转让价：%s', (text) => expect(read(text).ask).toBeNull());
+it.each([['日本 2G 80 出', 80], ['$30/年 100出', 100], ['100 包 push 出', 100], ['剩余价值 80 出 90', 90], ['明盘616出', 616], ['出 163 元', 163], ['续费 99 元，出 50', 50]])('认得出转让价：%s', (text, want) => expect(read(text).ask).toBe(want));
 it('很长的数字和重复文字不会卡住', () => {
   const start = performance.now();
   read('出'.repeat(2000) + '1'.repeat(3000));

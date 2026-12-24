@@ -167,7 +167,10 @@ export function parseTransfer(raw, today) {
   for (const d of dates.toReversed()) rest = rest.slice(0, d.at) + ' '.repeat(d.end - d.at) + rest.slice(d.end);
   const renewal = rest.split('\n').flatMap(pricesIn).find((p) => p.cycle) ?? null;
   // 论坛里也常写“明盘1098出”“65出”，金额在前。只认在开头、空格或括号之后的，免得把型号里的数字当成钱
-  const first = /(?:明盘\s*[:：]?\s*|(?:^|[\s\]】)）,，。]))(\d{2,6}(?:\.\d{1,2})?)\s*(?:元|块|r|rmb|cny)?\s*(?:包\s*push\s*)?出(?![口站网境向流国]|\s*\d)/im.exec(rest);
-  const ask = Number(first?.[1]) || ([...rest.matchAll(/(?:转让价格?|出售价?|出价|售价|一口价|打包价?|卖|出|转|asking)\s*[:：]?\s*(?:只要|仅)?\s*(?:¥|rmb|cny)?\s*(\d{1,6}(?:\.\d{1,2})?)(?![\d.])\s*(?:元|块|r(?:mb)?\b|cny|包|$|(?=[\s,，。;；]))(?!\s*(?:[\/每]|[gmt]b?\b|核|台|美|刀|\$))/gim)].map((m) => Number(m[1])).find((n) => n > 0) ?? null);
+  const first = /(?:明盘\s*[:：]?\s*|(?:^|[\s\]】)）,，。]))(\d{2,6}(?:\.\d{1,2})?)\s*(?:元|块|r|rmb|cny)?\s*(?:包\s*push\s*)?出(?![口站网境向流国]|\s*\d)/gim;
+  const then = /(?:转让价格?|出售价?|出价|售价|一口价|打包价?|卖|出|转|asking)\s*[:：]?\s*(?:只要|仅)?\s*(?:¥|rmb|cny)?\s*(\d{1,6}(?:\.\d{1,2})?)(?![\d.])\s*(?:元|块|r(?:mb)?\b|cny|包|$|(?=[\s,，。;；]))(?!\s*(?:[\/每]|[gmt]b?\b|核|台|美|刀|\$))/gim;
+  // 年份、线路号和有名的套餐号，不带“元”或“明盘”就不当成钱；前面写着续费或付款周期的，是续费价
+  const real = (m) => Number(m[1]) > 0 && (/明盘|元|块|¥|rmb|cny|\dr/i.test(m[0]) || !/^(?:20[23]\d|163|616|4134|4809|4837|9929|10099|58453|58807)$/.test(m[1])) && !/(?:续费|[年月季]付)\s*[:：]?\s*$/.test(rest.slice(Math.max(0, m.index - 6), m.index));
+  const found = [...rest.matchAll(first), ...rest.matchAll(then)].find(real), ask = found ? Number(found[1]) : null;
   return { price: renewal?.price ?? null, currency: renewal?.currency ?? null, cycle: renewal?.cycle ?? null, due, ask };
 }
