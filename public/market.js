@@ -25,10 +25,10 @@
       return false;
     }
   }
-  async function copy(url) {
+  async function copy(url, done = '链接已复制') {
     try {
       await navigator.clipboard.writeText(url);
-      notify('链接已复制');
+      notify(done);
     } catch {
       prompt('复制链接', url);
     }
@@ -952,23 +952,49 @@
   }
   $('#backup').onclick = () =>
     download('vps-nest.json', JSON.stringify({ machines: entries(), watches: saved(), favs: favs() }, null, 2), 'application/json');
+  /** 用备份或链接里的内容替换当前记录。内容不对就抛错，由调用的地方提示 */
+  function adopt(data, from) {
+    if (
+      !Array.isArray(data?.machines) ||
+      !data.machines.every(goodMachine) ||
+      !Array.isArray(data.watches) ||
+      data.watches.length > 20 ||
+      !data.watches.every(goodWatch)
+    )
+      throw Error();
+    if (!confirm('用' + from + '中的 ' + data.machines.length + ' 台机器和 ' + data.watches.length + ' 组条件替换当前记录？')) return;
+    if (save('machines', data.machines) && save('watches', data.watches) && (!Array.isArray(data.favs) || save('favs', data.favs.slice(0, 100)))) location.reload();
+  }
+  if ($('#carry')) $('#carry').onclick = async () => {
+    const data = { machines: entries(), watches: saved(), favs: favs() };
+    if (!data.machines.length && !data.watches.length && !data.favs.length) return notify('鸡窝还是空的，没有可以带走的记录');
+    try {
+      const url = location.origin + '/nest#from=' + (await (await import('/carry.js')).pack(data));
+      // 太长的链接会被聊天软件截断
+      if (url.length > 6000) return notify('记录太多，一条链接放不下，请用“导出备份”');
+      copy(url, '链接已复制，在另一台设备打开。里面有你的机器记录，别发给别人');
+    } catch {
+      notify('这个浏览器不支持，请用“导出备份”');
+    }
+  };
+  async function arrive() {
+    if (!location.hash.startsWith('#from=')) return;
+    const text = location.hash.slice(6);
+    // 马上从地址栏去掉，免得留在历史记录里，或者刷新后再问一遍
+    history.replaceState(null, '', location.pathname);
+    try {
+      adopt(await (await import('/carry.js')).unpack(text), '链接');
+    } catch {
+      notify('链接不完整，没有导入。请重新复制，或用“导出备份”');
+    }
+  }
   $('#restore').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     e.target.value = '';
     try {
       if (file.size > 1000000) throw Error();
-      const data = JSON.parse(await file.text());
-      if (
-        !Array.isArray(data.machines) ||
-        !data.machines.every(goodMachine) ||
-        !Array.isArray(data.watches) ||
-        data.watches.length > 20 ||
-        !data.watches.every(goodWatch)
-      )
-        throw Error();
-      if (!confirm('用备份中的 ' + data.machines.length + ' 台机器和 ' + data.watches.length + ' 组条件替换当前记录？')) return;
-      if (save('machines', data.machines) && save('watches', data.watches) && (!Array.isArray(data.favs) || save('favs', data.favs.slice(0, 100)))) location.reload();
+      adopt(JSON.parse(await file.text()), '备份');
     } catch {
       notify('请使用本站导出的有效 JSON 备份');
     }
@@ -977,4 +1003,7 @@
   renderWatches();
   renderFavs();
   prefill();
+  arrive();
+  // 已经开着这一页时，打开链接只会改变 # 后面的部分
+  window.addEventListener('hashchange', arrive);
 })();

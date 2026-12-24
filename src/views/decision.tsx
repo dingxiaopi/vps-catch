@@ -183,6 +183,9 @@ export function Nest({ rates }: { rates: Rates }) {
           <button class="btn ghost small" id="backup">
             导出备份
           </button>
+          <button class="btn ghost small" id="carry" title="复制一条链接，在另一台设备打开就能接着用。记录在链接里，不经过服务器">
+            带到另一台设备
+          </button>
           <label class="btn ghost small">
             导入备份
             <input type="file" id="restore" accept=".json" class="sr-only" />
