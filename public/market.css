@@ -593,3 +593,6 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .levels svg { display: block; width: 100%; height: auto; overflow: visible; } .levels .grid { stroke: var(--line); fill: none; } .levels circle { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; } .levels text { font-size: 11px; font-weight: 600; fill: #1a1a1a; }
 .axis { display: flex; justify-content: space-between; max-width: 100%; font-size: 13px; }
 .results .elsewhere { font-size: 14px; } .results .elsewhere a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 没有脚本时，这些按钮按了没有反应，不如不显示 */
+@media (scripting: none) { .store button[type=button], .store main:has(#new-machine) > section { display: none !important; } }

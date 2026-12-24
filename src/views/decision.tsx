@@ -174,6 +174,7 @@ export function Nest({ rates }: { rates: Rates }) {
       <div>
         <h1>我的鸡窝</h1>
         <p class="lead">机器和保存的条件仅存于此浏览器。清理网站数据会删除这些记录，请及时导出备份。</p>
+        <noscript><p class="notice warn">鸡窝的记录存在浏览器里，要靠脚本读写。当前没有启用脚本，这一页用不了，比价和搜索不受影响。</p></noscript>
       </div>
       <section class="panel">
         <div class="row">
