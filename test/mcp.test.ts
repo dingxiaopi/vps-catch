@@ -19,8 +19,18 @@ const tool = async (name: string, args: object) => call('tools/call', { name, ar
 
 it('列出全部只读工具', async () => {
   const { tools } = await call('tools/list');
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['search_vps', 'check_price', 'price_floor', 'bundle', 'plan_details', 'recent_changes']);
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['search_vps', 'check_price', 'price_floor', 'bundle', 'remaining_value', 'plan_details', 'recent_changes']);
   expect(tools.every((t: { annotations: { readOnlyHint: boolean } }) => t.annotations.readOnlyHint)).toBe(true);
+});
+it('算剩余价值和溢价，日期不对就报错', async () => {
+  const due = new Date(Date.now() + 8 * 36e5 + 400 * 864e5).toISOString().slice(0, 10);
+  const ask = (extra: object) => tool('remaining_value', { price: 10, currency: 'USD', cycle: 'yearly', due, ...extra });
+  const out = JSON.parse((await ask({ asking_cny: 100 })).content[0].text);
+  expect(out.days_left).toBe(400);
+  expect(out.value_cny).toBeCloseTo((70 * 400) / out.cycle_days, 1);
+  expect(out.premium_cny).toBeCloseTo(100 - out.value_cny, 5);
+  expect(JSON.parse((await ask({})).content[0].text).premium_cny).toBeNull();
+  expect((await ask({ due: '2027-02-30' })).isError).toBe(true);
 });
 it('搜索返回识别出的条件和站内链接，没写明的是 null，不带返佣链接', async () => {
   const text = (await tool('search_vps', { query: '日本 2G 每年200元以内' })).content[0].text, out = JSON.parse(text);

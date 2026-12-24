@@ -1,6 +1,6 @@
 import { remainingValue } from '../../public/renewal.js';
 import { CURRENCIES, CYCLES, isKey } from '../lib/dict';
-import { beijingDay, toCny, type Rates } from '../lib/format';
+import { beijingDay, realDay, toCny, type Rates } from '../lib/format';
 import { yuan } from './parts';
 
 const exact = (n: number) => `¥${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -9,9 +9,7 @@ const amount = (v: string | undefined) => { const n = Number(v); return v?.trim(
 export function Remaining({ rates, origin, q, today = beijingDay() }: { rates: Rates; origin: string; q: Record<string, string | undefined>; today?: string }) {
   const price = amount(q.price), ask = amount(q.ask);
   const currency = isKey(CURRENCIES, q.currency) ? q.currency : 'USD', cycle = isKey(CYCLES, q.cycle) ? q.cycle : 'yearly';
-  // 2027-02-30 这类日期会被自动进位，进位后对不上的不算数
-  const time = /^\d{4}-\d\d-\d\d$/.test(q.due ?? '') ? Date.parse(q.due!) : NaN;
-  const due = !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === q.due ? q.due! : '';
+  const due = realDay(q.due) ? q.due : '';
   const cost = price ? toCny(Math.round(price * 100), currency, rates) : 0;
   const left = cost && due ? remainingValue(cost, 12 / CYCLES[cycle].perYear, due, today) : null;
   const gap = left && ask != null ? ask - left.value : 0;

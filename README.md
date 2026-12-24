@@ -225,7 +225,7 @@ npm run profiles                                     # 只更新商家的退款�
 - `/flock` 在 2 到 4 个地区各选一台，商家互不重复，按内存从小到大给出每一级的最低总价。结果是精确解，不是估算，规则在 `src/lib/flock.ts`。
 - 商家页的“价格在同行里算贵吗”只和别家比：同地区、同类线路、内存不低于它，别家不足 4 款的档不算，一组不足 3 档的不显示。
 - 抓娃娃机里每个球都是符合条件的套餐，抓不抓得到只看爪子和球心的距离，没有概率设定。支持鼠标、触屏和键盘，脚本在 `public/play.js`。
-- `/mcp` 是给 AI 助手用的只读接口，用官方 [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk)，有搜索、估价、底价、多地组合、套餐详情和近期变动六个工具，和网页用同一份数据和规则，不需要登录，不写数据库，也不调用 AI 模型。限流用 `wrangler.jsonc` 的 `ratelimits`，同一 IP 每分钟 60 次，没有这一项就不限。每次提问按一次普通请求计费，不经过页面缓存。不想开放就删掉 `src/index.tsx` 里的 `/mcp` 路由和指南页对应的一节。
+- `/mcp` 是给 AI 助手用的只读接口，用官方 [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk)，有搜索、估价、底价、多地组合、剩余价值、套餐详情和近期变动七个工具，和网页用同一份数据和规则，不需要登录，不写数据库，也不调用 AI 模型。限流用 `wrangler.jsonc` 的 `ratelimits`，同一 IP 每分钟 60 次，没有这一项就不限。每次提问按一次普通请求计费，不经过页面缓存。不想开放就删掉 `src/index.tsx` 里的 `/mcp` 路由和指南页对应的一节。
 
 ### 套餐详情页
 

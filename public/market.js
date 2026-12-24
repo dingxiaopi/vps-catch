@@ -760,11 +760,11 @@
       const { schedule, remainingValue } = await import('/renewal.js');
       months = schedule(list.map((m) => ({ ...m, cost: yuan(m) })), today);
       // 每台按天折算还值多少，转让时用。刚上线时可能拿到旧的 renewal.js，没有这个函数就不显示
-      if (remainingValue)
-        $$('[data-left]').forEach((el) => {
-          const m = list[+el.dataset.left];
-          if (m) el.textContent = '剩余价值 ' + money(remainingValue(yuan(m), m.months, m.due, today).value);
-        });
+      if (remainingValue) {
+        const left = list.map((m) => remainingValue(yuan(m), m.months, m.due, today).value);
+        $$('[data-left]').forEach((el) => (el.textContent = '剩余价值 ' + money(left[+el.dataset.left] ?? 0)));
+        if (list.length > 1 && !$('#total').textContent.includes('剩余价值')) $('#total').textContent += '　剩余价值 ' + money(left.reduce((a, b) => a + b, 0));
+      }
     } catch {
       box.hidden = true;
       return;

@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { planEvents, quoteHistory, recentChanges, type Snapshot } from './db';
 import { CURRENCIES, CYCLES, REGIONS, RENEWALS, ROUTES, type Currency, type Cycle, type Region } from './lib/dict';
 import { activeFilters, applyFilters, parseFilters, undecided, type Match } from './lib/filter';
-import { annualCny, beijingDay, beijingTime, toCny, type Rates } from './lib/format';
+import { annualCny, beijingDay, beijingTime, realDay, toCny, type Rates } from './lib/format';
+import { remainingValue } from '../public/renewal.js';
 import { renewalCents, totalCny } from './lib/cost';
 import { priceStats } from './lib/history';
 import { alternatives, breakeven } from './lib/similar';
@@ -73,6 +74,15 @@ export function serveMcp(request: Request, { deals, rates }: Snapshot, name: str
       const areas = [...new Set(o.regions)] as Region[];
       if (areas.length < 2) return { ...reply({ error: '至少要两个不同的地区。只要一台请用 search_vps。' }), isError: true };
       return reply({ options: flock(deals, areas, (o.line ?? '') as Line | '', rates).map((r) => ({ each_at_least: bandLabel(r.ram), total_cny_per_year: round(r.year), if_same_provider_allowed: round(r.loose), picks: r.picks.map((x, i) => ({ for_region: REGIONS[areas[i]!], ...describe(x, rates, origin) })) })), note: NOTE });
+    });
+    server.registerTool('remaining_value', {
+      title: '二手 VPS 的剩余价值', annotations,
+      description: '按剩余天数折算一台 VPS 还值多少人民币，给了转让价就算溢价。适合回答“$39.9/年、明年 3 月 1 日到期，200 元接手划算吗”。只按天折算，不评价机器好坏，也没算过户费。',
+      inputSchema: z.object({ price: z.number().positive().max(1e7).describe('续费金额'), currency: z.enum(keys(CURRENCIES)), cycle: z.enum(keys(CYCLES)).describe('付款周期'), due: z.string().max(10).describe('到期日，写成 2027-03-01'), asking_cny: z.number().min(0).max(1e7).optional().describe('转让价，人民币') }),
+    }, async (o) => {
+      if (!realDay(o.due)) return { ...reply({ error: '到期日要写成 2027-03-01 这样，并且真实存在' }), isError: true };
+      const today = beijingDay(), left = remainingValue(toCny(Math.round(o.price * 100), o.currency as Currency, rates), 12 / CYCLES[o.cycle as Cycle].perYear, o.due, today);
+      return reply({ today, days_left: left.days, cycle_days: left.cycle, value_cny: round(left.value), premium_cny: o.asking_cny == null ? null : round(o.asking_cny - left.value) });
     });
     server.registerTool('plan_details', {
       title: '一档套餐的详情', annotations,

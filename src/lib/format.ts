@@ -24,7 +24,12 @@ export const port = (mbps: number | null) => (mbps == null ? null : mbps >= 1000
 export const now = () => Math.floor(Date.now() / 1000);
 /** 北京时间的 YYYY-MM-DD */
 export const beijingDay = (ts = now()) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 10);
-export const beijingTime = (ts: number) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ');
+/** 是不是真实存在的日期。2027-02-30 这类会被自动进位，进位后对不上的不算 */
+export function realDay(s: string | undefined): s is string {
+  const time = /^\d{4}-\d\d-\d\d$/.test(s ?? '') ? Date.parse(s!) : NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === s;
+}
+export const beijingTime =(ts: number) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ');
 
 export function ago(ts: number, at = now()): string {
   const s = Math.max(0, at - ts);
