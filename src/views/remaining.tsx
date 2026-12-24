@@ -20,7 +20,9 @@ export function Remaining({ rates, origin, q, today = beijingDay() }: { rates: R
     <main class="page tools" id="main">
       <div><h1>剩余价值计算器</h1><p class="lead">转让或接手一台 VPS 前，先按剩下的天数算算它还值多少钱。</p></div>
       <section class="panel">
-        <form action="/remaining" class="page-form">
+        <textarea id="transfer" rows={3} placeholder={'把转让帖贴进来，自动填表\n例如 年付 $49.99，2027-03-01 到期，出 200 元'} aria-label="转让帖" maxlength={5000} />
+        <p id="transfer-read" class="muted" role="status" hidden />
+        <form action="/remaining" class="page-form" id="remaining">
           <div class="fields">
             <label class="field">续费金额<input required name="price" type="number" min=".01" max="10000000" step=".01" value={price || ''} /></label>
             <label class="field">币种<select name="currency">{Object.keys(CURRENCIES).map((k) => <option selected={k === currency}>{k}</option>)}</select></label>

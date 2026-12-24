@@ -595,4 +595,4 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .results .elsewhere { font-size: 14px; } .results .elsewhere a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 没有脚本时，这些按钮按了没有反应，不如不显示 */
-@media (scripting: none) { .store button[type=button], .store main:has(#new-machine) > section { display: none !important; } }
+@media (scripting: none) { .store button[type=button], .store #transfer, .store main:has(#new-machine) > section { display: none !important; } }

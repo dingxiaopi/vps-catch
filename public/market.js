@@ -384,6 +384,24 @@
     };
   }
 
+  // 转让帖：贴进来就认，只填表，由用户自己点计算。原文不离开浏览器
+  $('#transfer')?.addEventListener('input', async (e) => {
+    const text = e.target.value,
+      out = $('#transfer-read'),
+      fields = $('#remaining').elements;
+    if (!text.trim()) return (out.hidden = true);
+    const { parseTransfer } = await import('/offers.js').catch(() => ({}));
+    if (!parseTransfer || e.target.value !== text) return;
+    const t = new Date(),
+      got = parseTransfer(text, [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-'));
+    // 换了一段文字，上一段填的要清掉
+    for (const k of ['price', 'due', 'ask']) fields[k].value = got[k] ?? '';
+    if (got.currency) fields.currency.value = got.currency;
+    if (got.cycle) fields.cycle.value = got.cycle;
+    const missing = [!got.price && '续费金额', !got.due && '到期日', !got.ask && '转让价'].filter(Boolean);
+    out.textContent = missing.length === 3 ? '没认出来，请在下面手填。' : '已填好，核对后点“算一下”。' + (missing.length ? '没认出' + missing.join('、') + '。' : '');
+    out.hidden = false;
+  });
   $('#extract')?.addEventListener('click', async () => {
     const f = $('#valuation').elements, out = $('#parsed'), box = $('#offers');
     let parseOffers;

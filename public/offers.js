@@ -143,3 +143,29 @@ export function parseOffers(raw) {
   const full = list.filter((o) => !o.missing.length);
   return (full.length ? full : list).slice(0, 24);
 }
+
+/** 文字里的日期。没写年份的，取今天之后最近的一次 */
+function datesIn(text, today) {
+  const make = (y, m, d) => {
+    const s = [y, String(m).padStart(2, '0'), String(d).padStart(2, '0')].join('-'), t = Date.parse(s);
+    return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s ? s : null;
+  };
+  return [...text.matchAll(/(?<!\d)(?:(20\d\d)\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})(?!\d)\s*日?|(\d{1,2})\s*月\s*(\d{1,2})\s*[日号])/g)].flatMap((m) => {
+    const year = Number(today.slice(0, 4));
+    let date = m[1] ? make(m[1], m[2], m[3]) : make(year, m[4], m[5]);
+    if (!m[1] && date && date < today) date = make(year + 1, m[4], m[5]);
+    return date ? [{ date, at: m.index, end: m.index + m[0].length }] : [];
+  });
+}
+/** 从转让帖里认出续费价、到期日和转让价（只认人民币）。拿不准的留空 */
+export function parseTransfer(raw, today) {
+  const text = raw.slice(0, 5000).normalize('NFKC'), dates = datesIn(text, today);
+  const near = dates.find((d) => /(?:到期|过期|有效期|续费日|expir\w*|due|until)[^\d\n]{0,12}$/i.test(text.slice(Math.max(0, d.at - 24), d.at)) || /^\s*(?:到期|过期|expir)/i.test(text.slice(d.end, d.end + 12)));
+  const due = near?.date ?? (dates.length === 1 && dates[0].date > today ? dates[0].date : null);
+  // 日期里的数字不能当成价格
+  let rest = text;
+  for (const d of dates.toReversed()) rest = rest.slice(0, d.at) + ' '.repeat(d.end - d.at) + rest.slice(d.end);
+  const renewal = rest.split('\n').flatMap(pricesIn).find((p) => p.cycle) ?? null;
+  const ask = [...rest.matchAll(/(?:转让价格?|出售价?|出价|售价|一口价|打包价?|卖|出|转|asking)\s*[:：]?\s*(?:只要|仅)?\s*(?:¥|rmb|cny)?\s*(\d{1,6}(?:\.\d{1,2})?)(?![\d.])\s*(?:元|块|r(?:mb)?\b|cny|包|$|(?=[\s,，。;；]))(?!\s*(?:[\/每]|[gmt]b?\b|核|台|美|刀|\$))/gim)].map((m) => Number(m[1])).find((n) => n > 0) ?? null;
+  return { price: renewal?.price ?? null, currency: renewal?.currency ?? null, cycle: renewal?.cycle ?? null, due, ask };
+}

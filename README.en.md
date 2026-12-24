@@ -19,7 +19,7 @@ The interface is in Simplified Chinese. The demo uses fictional providers and pr
 - **See the market.** `/map` plots every offer in stock by memory and yearly cost, with a line marking the lowest price at each memory size. `/catch` suggests up to three servers for a use case and budget, and has a playable claw machine. `/flock` finds the cheapest set of servers across several regions, each from a different provider.
 - **Ask an AI assistant.** Point any MCP client at `/mcp` to search offers and check prices. It is read-only and needs no login.
 - **Track prices.** Each plan keeps its own price history. Follow a plan, a saved filter or the whole site (`/changes.rss`) over RSS for price drops and restocks.
-- **Check an offer.** Paste a whole promotion and every plan in it is read in your browser and rated against similar plans in stock. You can also enter a single quote by hand.
+- **Check an offer.** Paste a whole promotion and every plan in it is read in your browser and rated against similar plans in stock. You can also enter a single quote by hand. For a second-hand server, `/remaining` works out what the unused days are still worth and compares that with the asking price.
 - **Plan renewals.** Record the servers you own (one click from a plan page), get a reminder in the site header when one is due within a week, and compare renewing with switching. These records stay in your browser.
 - **Run your own site.** Manage plans in the admin area, import provider catalogues, and see failing sources on the admin home page.
 
