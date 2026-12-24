@@ -45,11 +45,15 @@ describe('捡漏线', () => {
 
 describe('抓一台', () => {
   const wish = { use: 'site', net: '', region: '' as const, cap: 200 };
-  it('三台各有理由，每款只出现一次，都在预算内', () => {
+  it('三台各有理由，都在预算内', () => {
     const cheap = deal([plan(60)]), big = deal([plan(180, { ram_mb: 8192 })]), monthly = deal([plan(10, { cycle: 'monthly' })]), over = deal([plan(300, { ram_mb: 16384 })]);
     const { picks, pool } = choose([cheap, big, monthly, over], wish, rates);
     expect(picks.map((p) => [p.label, p.deal.id])).toEqual([['最省钱', cheap.id], ['内存最大', big.id], ['今天付得最少', monthly.id]]);
     expect(pool.map((p) => p.deal.id)).toEqual([cheap.id, monthly.id, big.id]);
+  });
+  it('内存最大的和最省钱的是同一款时，也要给出那一档', () => {
+    const both = deal([plan(60), plan(190, { ram_mb: 16384 })]), other = deal([plan(150, { ram_mb: 4096 })]);
+    expect(choose([both, other], wish, rates).picks[1]).toMatchObject({ label: '内存最大', plan: { ram_mb: 16384 } });
   });
   it('没有更大或付得更少的，就不硬凑三台', () => {
     expect(choose([deal([plan(60)]), deal([plan(70)])], wish, rates).picks.map((p) => p.label)).toEqual(['最省钱']);

@@ -60,7 +60,7 @@ function Plot({ list, line, mark, by }: { list: Offer[]; line: Floor[]; mark: nu
   );
 }
 
-/** 每档内存一张小图，纵轴各自缩放，只看涨跌；金额写在旁边 */
+/** 每档内存一张小图，最近一天没有报价的不画。纵轴各自缩放，只看涨跌；金额写在旁边 */
 function Trends({ past }: { past: FloorDay[] }) {
   if (!past.length) return null;
   const days = [...new Set(past.map((x) => x.day))].sort(), at = new Map(days.map((d) => [d, Date.parse(d)]));
@@ -68,7 +68,7 @@ function Trends({ past }: { past: FloorDay[] }) {
   return (
     <section class="panel">
       <div><h2>底价走势</h2><p class="muted">{days.length < TREND_DAYS ? `从 ${days[0]} 开始每天记录，目前有 ${days.length} 天，满 ${TREND_DAYS} 天后显示走势。` : `${days[0]} 至 ${days.at(-1)}，每天记一次，线路不限。按当天汇率折成人民币，小幅波动可能来自汇率。`}</p></div>
-      {days.length >= TREND_DAYS && <ul class="sparks">{[...Map.groupBy(past, (x) => x.ram)].map(([ram, list]) => {
+      {days.length >= TREND_DAYS && <ul class="sparks">{[...Map.groupBy(past, (x) => x.ram)].filter(([, list]) => list.at(-1)!.day === days.at(-1)).map(([ram, list]) => {
         const v = list.map((x) => x.cny), lo = Math.min(...v), hi = Math.max(...v), last = v.at(-1)!, diff = Math.round((last / v[0]! - 1) * 100);
         // 底价在两次记录之间不变，画成阶梯
         const x = (d: string) => (4 + (212 * (at.get(d)! - first)) / span).toFixed(1), y = (n: number) => (hi === lo ? 24 : 42 - (36 * (n - lo)) / (hi - lo)).toFixed(1);

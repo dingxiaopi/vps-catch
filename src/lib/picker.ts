@@ -24,7 +24,7 @@ export type Found = { deal: Deal; plan: Plan; year: number };
 const GOALS = { ram_mb: ['内存', ram], disk_gb: ['硬盘', size], traffic_gb: ['月流量', traffic] } as const;
 const amount = (p: Plan, goal: Goal) => (p[goal] === -1 ? Infinity : (p[goal] ?? 0));
 
-/** 按用途、宽带、地区和预算找，给出三种取舍各自最好的一台。每款最多出现一次 */
+/** 按用途、宽带、地区和预算找，给出三种取舍各自最好的一档。同一款的不同档位可以都上，否则“内存最大”会漏掉真正最大的 */
 export function choose(deals: Deal[], wish: Wish, rates: Rates) {
   const use = USES[wish.use] ?? USES.site!, net = NETS[wish.net];
   const f = parseFilters({ ...use.need, cap: String(wish.cap), stock: '1' });
@@ -39,8 +39,8 @@ export function choose(deals: Deal[], wish: Wish, rates: Rates) {
 
   const goal = use.goal, [name, show] = GOALS[goal], used = new Set<number>();
   const best = (rank: (a: Found, b: Found) => number) => {
-    const hit = list.filter((x) => !used.has(x.deal.id)).sort((a, b) => rank(a, b) || a.year - b.year)[0];
-    if (hit) used.add(hit.deal.id);
+    const hit = list.filter((x) => !used.has(x.plan.id)).sort((a, b) => rank(a, b) || a.year - b.year)[0];
+    if (hit) used.add(hit.plan.id);
     return hit;
   };
   // 两边都不限流量时相减得 NaN，当作打平，再按价格排
@@ -50,7 +50,7 @@ export function choose(deals: Deal[], wish: Wish, rates: Rates) {
   if (cheap) picks.push({ ...cheap, label: '最省钱', why: `符合条件的 ${pool.length} 款里年价最低，离预算还有 ¥${Math.floor(wish.cap - cheap.year)}` });
   const big = best((a, b) => more(amount(a.plan, goal), amount(b.plan, goal)));
   if (big && cheap && amount(big.plan, goal) > amount(cheap.plan, goal)) picks.push({ ...big, label: `${name}最大`, why: `${name} ${show(big.plan[goal])}，每年比最省钱的多 ¥${Math.ceil(big.year - cheap.year)}` });
-  else if (big) used.delete(big.deal.id);
+  else if (big) used.delete(big.plan.id);
   // 一年一付要先掏全年的钱，单独给出今天付得最少的
   const today = (x: Found) => (x.year * (x.plan.price_cents + (x.plan.setup_cents ?? 0))) / x.plan.price_cents / CYCLES[x.plan.cycle].perYear;
   const light = best((a, b) => today(a) - today(b));
