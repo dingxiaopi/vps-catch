@@ -8,7 +8,7 @@ import { SESSION_SECONDS, createSession, passwordMatches, sessionValid } from '.
 import { CURRENCIES, CYCLES, REGIONS, RENEWALS, ROUTES, STOCKS, FACTS, isKey, pickKeys, type FactKind } from './lib/dict';
 import type { Extracted } from './lib/extract';
 import { STALE_AFTER, affLink, beijingDay, httpUrl, now, slugify } from './lib/format';
-import { Dashboard, DealForm, DealList, HealthPage, Inbox, Login, ProviderForm, ProviderList } from './views/admin';
+import { Dashboard, DealForm, DealList, findDeals, HealthPage, Inbox, Login, ProviderForm, ProviderList } from './views/admin';
 import { Layout } from './views/layout';
 
 type C = Context<AppEnv>;
@@ -196,7 +196,10 @@ admin.post('/inbox/:id{[0-9]+}/draft', async (c) => {
   return back(c, `/admin/deals/${deal!.id}`, '已转为草稿。请改写标题，填上商家的购买链接，核对价格后发布。');
 });
 
-admin.get('/deals', async (c) => page(c, '优惠', <DealList deals={await allDeals(c.env.DB)} notice={notice(c)} />));
+admin.get('/deals', async (c) => {
+  const q = c.req.query('q')?.trim().slice(0, 60) ?? '';
+  return page(c, '优惠', <DealList deals={findDeals(await allDeals(c.env.DB), q)} notice={notice(c)} q={q} />);
+});
 admin.get('/deals/new', async (c) => page(c, '新建优惠', <DealForm providers={await providers(c.env.DB)} />));
 admin.get('/deals/:id{[0-9]+}', async (c) => {
   const deal = await getDeal(c.env.DB, 'id', id(c));

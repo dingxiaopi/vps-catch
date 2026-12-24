@@ -81,10 +81,19 @@ export const Inbox = ({ items, status, notice }: { items: InboxItem[]; status: s
 );
 
 const STATUS = { draft: ['草稿', 'warn'], published: ['已发布', 'ok'], ended: ['已结束', 'bad'] } as const;
-export const DealList = ({ deals, notice }: { deals: Deal[]; notice?: string }) => (
+/** 每个词都要出现在商家、标题、型号或状态里 */
+export function findDeals(deals: Deal[], q: string): Deal[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return deals.filter((d) => {
+    const text = [d.provider_name, d.title, STATUS[d.status][0], ...d.plans.map((p) => p.name)].join('\n').toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+export const DealList = ({ deals, notice, q }: { deals: Deal[]; notice?: string; q: string }) => (
   <main id="main" class="page">
     <div class="row"><h1>优惠 <i>{deals.length} 条</i></h1><a class="btn" href="/admin/deals/new">新建优惠</a></div>
     {notice && <p class="notice ok" role="status">{notice}</p>}
+    <form class="row admin-search" method="get" role="search"><input type="search" name="q" value={q} maxlength={60} aria-label="搜索优惠" placeholder="商家、标题、型号或状态，例如 草稿" /><button class="btn ghost">搜索</button>{q && <a href="/admin/deals">看全部</a>}</form>
     <section class="panel"><div class="table-wrap"><table>
       <thead><tr><th>优惠</th><th>状态</th><th>核验</th><th>更新</th></tr></thead>
       <tbody>{deals.map((d) => {
@@ -94,7 +103,7 @@ export const DealList = ({ deals, notice }: { deals: Deal[]; notice?: string }) 
         return <tr><td class="wrap"><a href={`/admin/deals/${d.id}`}>{d.provider_name} · {d.title}</a></td><td><span class={`badge ${STATUS[d.status][1]}`}>{STATUS[d.status][0]}</span></td>
           <td>{!oldest ? '没有规格' : freshness(oldest.checked_at) === 'fresh' ? <span class={`badge ${inStock ? 'ok' : 'bad'}`}>{inStock}/{d.plans.length} 档有货</span> : <StockBadge plan={oldest} />}{error && <div class="muted">{error}</div>}</td><td>{ago(d.updated_at)}</td></tr>;
       })}</tbody>
-    </table></div>{deals.length === 0 && <p class="muted">还没有优惠。</p>}</section>
+    </table></div>{deals.length === 0 && <p class="muted">{q ? '没有找到，换个词试试。' : '还没有优惠。'}</p>}</section>
   </main>
 );
 

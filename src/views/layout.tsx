@@ -7,7 +7,8 @@ const NAV = [['/', '套餐比价'], ['/catch', '抓一台'], ['/map', '行情图
 const ADMIN_NAV = [['/admin', '概览'], ['/admin/inbox', '待审核'], ['/admin/deals', '优惠'], ['/admin/providers', '商家'], ['/admin/health', '数据健康']] as const;
 
 export function Layout(p: Props) {
-  const nav = p.admin ? ADMIN_NAV : NAV;
+  const signedOut = p.path === '/admin/login';
+  const nav = signedOut ? [] : p.admin ? ADMIN_NAV : NAV;
   const title = p.title ? `${p.title} | ${p.site}` : `${p.site} · 海外 VPS 比价和优惠`;
   const home = p.path === '/' || !!p.path?.startsWith('/vps/');
   const active = (h: string) => (h === '/' && !!p.path?.startsWith('/vps/')) || (h === '/catch' && p.path === '/flock') || p.path === h || (h !== '/' && h !== '/admin' && !!p.path?.startsWith(h));
@@ -49,7 +50,7 @@ export function Layout(p: Props) {
             {!p.admin && !home && <form class="top-search" action="/find"><Icon id="search" size={16} /><input type="search" name="q" aria-label="搜索套餐" placeholder="搜索套餐" maxlength={60} data-hotkey /><kbd>/</kbd></form>}
             {!p.admin && <a class="nest-link" href="/nest" aria-current={active('/nest') ? 'page' : undefined}><Icon id="nest" size={18} /><span>我的鸡窝</span><b id="due-count" hidden></b></a>}
             {!p.admin && <a id="compare-link" aria-current={active('/compare')?'page':undefined} href="/compare">对比单 <b>0</b></a>}
-            {p.admin && <><a class="btn ghost" href="/">看前台</a><form method="post" action="/admin/logout"><button class="btn ghost">退出</button></form></>}
+            {p.admin && <><a class="btn ghost" href="/">看前台</a>{!signedOut && <form method="post" action="/admin/logout"><button class="btn ghost">退出</button></form>}</>}
             <button class="btn ghost icon" id="theme" type="button" aria-label="切换深色模式"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></svg></button>
           </div>
         </div></header>
