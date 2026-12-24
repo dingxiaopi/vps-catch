@@ -40,7 +40,7 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
   }));
   return (
     <main class="page catch" id="main">
-      <div><h1>抓一台</h1><p class="lead">说说用途和预算，下面先给三台有理由的。拿不定主意，就让爪子替你选。</p></div>
+      <div><h1>抓一台</h1><p class="lead">说说用途和预算，下面先给三台有理由的。拿不定主意，就让爪子替你选。想在几个地区各放一台，去<a href="/flock">拼一窝</a>。</p></div>
       <form class="panel catch-form" action="/catch">
         <Choice legend="拿来做什么" name="use" value={use} options={Object.entries(USES).map(([k, v]) => [k, v.label, v.tip])} />
         <Choice legend="投币（一年最多花）" name="cap" value={String(cap)} options={CAPS.map((n) => [String(n), `¥${n}`])} />

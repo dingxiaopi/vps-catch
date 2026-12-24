@@ -25,7 +25,7 @@ for (let i = 0; i < 60 && !ready; i++) ready = await get('/robots.txt').then((r)
 if (!ready) throw new Error(`网站没有启动：${base}`);
 
 const problems = [];
-const seen = new Set(['/', '/nest', '/compare', '/sitemap.xml', '/watch.rss', '/api/alternatives', '/map?region=japan&line=plain', '/catch?use=flow&cap=1000&net=cm', '/catch?use=store&cap=50&net=x&region=x', '/tools?ram=1&price=30&currency=USD&cycle=yearly', '/api/worth?o=' + encodeURIComponent('ram=2&price=40&currency=USD&cycle=yearly'), '/find?q=' + encodeURIComponent('日本 2G 每月100元')]);
+const seen = new Set(['/', '/nest', '/compare', '/sitemap.xml', '/watch.rss', '/api/alternatives', '/map?region=japan&line=plain', '/flock', '/flock?r=japan&r=us&line=x', '/flock?r=x', '/catch?use=flow&cap=1000&net=cm', '/catch?use=store&cap=50&net=x&region=x', '/tools?ram=1&price=30&currency=USD&cycle=yearly', '/api/worth?o=' + encodeURIComponent('ram=2&price=40&currency=USD&cycle=yearly'), '/find?q=' + encodeURIComponent('日本 2G 每月100元')]);
 const queue = [...seen];
 async function visit(path) {
   const res = await get(path);

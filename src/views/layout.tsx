@@ -10,7 +10,7 @@ export function Layout(p: Props) {
   const nav = p.admin ? ADMIN_NAV : NAV;
   const title = p.title ? `${p.title} | ${p.site}` : `${p.site} · 海外 VPS 比价和优惠`;
   const home = p.path === '/' || !!p.path?.startsWith('/vps/');
-  const active = (h: string) => (h === '/' && !!p.path?.startsWith('/vps/')) || p.path === h || (h !== '/' && h !== '/admin' && !!p.path?.startsWith(h));
+  const active = (h: string) => (h === '/' && !!p.path?.startsWith('/vps/')) || (h === '/catch' && p.path === '/flock') || p.path === h || (h !== '/' && h !== '/admin' && !!p.path?.startsWith(h));
   return (
     <html lang="zh-CN" data-view={p.view || undefined} data-unit={p.unit || undefined}>
       <head>

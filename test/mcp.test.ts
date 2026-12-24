@@ -19,7 +19,7 @@ const tool = async (name: string, args: object) => call('tools/call', { name, ar
 
 it('列出全部只读工具', async () => {
   const { tools } = await call('tools/list');
-  expect(tools.map((t: { name: string }) => t.name)).toEqual(['search_vps', 'check_price', 'price_floor', 'plan_details', 'recent_changes']);
+  expect(tools.map((t: { name: string }) => t.name)).toEqual(['search_vps', 'check_price', 'price_floor', 'bundle', 'plan_details', 'recent_changes']);
   expect(tools.every((t: { annotations: { readOnlyHint: boolean } }) => t.annotations.readOnlyHint)).toBe(true);
 });
 it('搜索返回识别出的条件和站内链接，没写明的是 null，不带返佣链接', async () => {

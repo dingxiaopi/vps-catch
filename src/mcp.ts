@@ -8,6 +8,7 @@ import { renewalCents, totalCny } from './lib/cost';
 import { priceStats } from './lib/history';
 import { alternatives, breakeven } from './lib/similar';
 import { LINES, bandLabel, floors, offers, type Line } from './lib/market';
+import { MOST, flock } from './lib/flock';
 import { searchFilters } from './lib/search';
 import { evaluate } from './lib/valuation';
 
@@ -61,6 +62,15 @@ export function serveMcp(request: Request, { deals, rates }: Snapshot, name: str
     }, async (o) => {
       const low = floors(offers(deals, rates, (o.region ?? '') as Region | '', (o.line ?? '') as Line | ''));
       return reply({ floors: low.map((f) => ({ at_least: bandLabel(f.band), providers_compared: f.shops, cheapest: describe(f.best, rates, origin), next_provider_cny_per_year: f.next && round(f.next.year) })), note: NOTE });
+    });
+    server.registerTool('bundle', {
+      title: '几个地区各来一台', annotations,
+      description: '几个地区各选一台、商家互不重复，返回从小内存到大内存每一级的最低总价和选中的套餐。适合回答“香港和日本各来一台，一年最少多少钱”。',
+      inputSchema: z.object({ regions: z.array(z.enum(keys(REGIONS))).min(2).max(MOST).describe('机房地区，不能重复'), line: z.enum(keys(LINES)).optional() }),
+    }, async (o) => {
+      const areas = [...new Set(o.regions)] as Region[];
+      if (areas.length < 2) return { ...reply({ error: '至少要两个不同的地区。只要一台请用 search_vps。' }), isError: true };
+      return reply({ options: flock(deals, areas, (o.line ?? '') as Line | '', rates).map((r) => ({ each_at_least: bandLabel(r.ram), total_cny_per_year: round(r.year), if_same_provider_allowed: round(r.loose), picks: r.picks.map((x, i) => ({ for_region: REGIONS[areas[i]!], ...describe(x, rates, origin) })) })), note: NOTE });
     });
     server.registerTool('plan_details', {
       title: '一档套餐的详情', annotations,
