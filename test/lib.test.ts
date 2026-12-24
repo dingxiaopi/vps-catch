@@ -127,6 +127,25 @@ describe('价格与筛选', () => {
     }
     expect(applyFilters([deal({ title: '德国 VPS（仅 IPv6）' })], parseFilters({ q: '（仅 ipv6）' }), rates)).toHaveLength(1);
   });
+  it('口语写法：区间取上限，省略单位，内存核心倒着写', () => {
+    const find = (q: string) => { const { q: rest, cap, region, ram, cpu, port, route, tb } = searchFilters(parseFilters({ q }), rates); return { rest, cap, region, ram, cpu, port, route, tb }; };
+    expect(find('30-50元 香港')).toMatchObject({ rest: '', cap: 50, region: 'hongkong' });
+    expect(find('100到200元 日本')).toMatchObject({ rest: '', cap: 200, region: 'japan' });
+    expect(find('100-200一年')).toMatchObject({ rest: '', cap: 200 });
+    expect(find('20一个月')).toMatchObject({ rest: '', cap: 240 });
+    expect(find('50r/月')).toMatchObject({ rest: '', cap: 600 });
+    expect(find('200内')).toMatchObject({ rest: '', cap: 200 });
+    expect(find('低于200')).toMatchObject({ rest: '', cap: 200 });
+    expect(find('2g2c')).toMatchObject({ rest: '', ram: 2, cpu: 2 });
+    expect(find('2T流量/月 日本')).toMatchObject({ rest: '', tb: 2, region: 'japan' });
+    expect(find('日本 100M')).toMatchObject({ rest: '', port: 100, region: 'japan' });
+    expect(find('iij')).toMatchObject({ rest: '', route: 'softbank' });
+    expect(find('日本 or 香港 2g')).toMatchObject({ rest: '日本或香港', ram: 2 });
+    // 这些不能误伤
+    expect(find('ryzen 9950x')).toMatchObject({ rest: 'ryzen 9950x', cap: 0 });
+    expect(find('4G内存')).toMatchObject({ rest: '', ram: 4, cap: 0 });
+    expect(find('512M')).toMatchObject({ rest: '', ram: 0.5, port: 0 });
+  });
   it('多地区任选，核心、硬盘与内存同时达标',()=>{
     const f=searchFilters(parseFilters({q:'日本或者香港 2核 2G 内存 20G硬盘 每月30元'}));
     expect(f).toMatchObject({q:'日本或者香港',region:'',ram:2,cpu:2,disk:20,cap:360});

@@ -3,6 +3,7 @@ import { CYCLES, REGIONS, ROUTES } from '../lib/dict';
 import { PRESETS, activeFilters, UNLIMITED_TB, applyFilters, href, variants, parseFilters, ramLabel, type Filters, type Match } from '../lib/filter';
 import { ago, annualCny, beijingTime, freshness, money, now, port, type Rates } from '../lib/format';
 import { bargains, highlights, lastUpdate, type Highlight } from '../lib/highlights';
+import { cityIn } from '../lib/search';
 import { Claw } from './claw';
 import { DealCards, Icon } from './parts';
 
@@ -77,7 +78,7 @@ function FilterBar({ f, shops, regions, count, active }: { f: Filters; shops: Ma
   const steps = (list: number[], label: (n: number) => string): Option[] => list.map((n) => [n, label(n)]);
   const pick = (name: 'ram' | 'cap' | 'cpu' | 'disk' | 'tb' | 'port', list: number[], label: (n: number) => string) => withCurrent(steps(list, label), f[name], label);
   return (
-    <div id="filters" class="filters" aria-label="筛选">
+    <div id="filters" class="filters" role="group" aria-label="筛选">
       <div class="sheet-head"><strong>筛选</strong>{active > 0 && <a class="reset" href="/">清空</a>}<button type="button" class="tool" data-close-filters aria-label="关闭筛选"><Icon id="close" /></button></div>
       <div class="filters-scroll">
         <div class="switches">
@@ -107,11 +108,15 @@ function FilterBar({ f, shops, regions, count, active }: { f: Filters; shops: Ma
 function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: Rates; active: ReturnType<typeof activeFilters> }) {
   if (!deals.length) return <div class="empty"><h2>还没有套餐数据</h2><p>先运行一次采集，或到后台录入。</p></div>;
   const ways = active.map((t) => ({ ...t, n: applyFilters(deals, { ...f, ...t.off }, rates).length })).filter((t) => t.n > 0).sort((a, b) => b.n - a.n).slice(0, 4);
+  // 商家没写明城市时，按城市搜不到，改看所在地区。地区已经选了就只去掉城市
+  const hit = cityIn(f.q), wide = hit && { ...f, q: f.q.replace(hit.city, ' ').replace(/\s+/g, ' ').trim(), region: f.region || hit.region };
+  const near = wide ? applyFilters(deals, wide, rates).length : 0;
   return (
     <div class="empty">
       <Claw empty />
       <h2>爪子抓空了</h2>
       <p>{ways.length && active.length > 1 ? '没有同时满足这些条件的套餐，去掉其中一个试试：' : f.same ? '目前还没有核实过续费同价的套餐。续费规则需要逐家查证，没查到的都写“续费待确认”。' : '没有符合条件的套餐。'}</p>
+      {hit && wide && near > 0 && <p>按“{hit.city}”没有找到，很多套餐只写了国家。<a class="chip" rel="nofollow" href={href(wide)}>看{REGIONS[wide.region as keyof typeof REGIONS]}的 <i>{near}</i></a></p>}
       {ways.length > 0 && active.length > 1 && <div class="row chips">{ways.map((t) => <a class="chip" rel="nofollow" href={href(f, t.off)}>去掉 {t.label} <i>{t.n}</i></a>)}</div>}
       <div class="row"><a class="btn" href="/">看全部套餐</a><a class="btn ghost" href="/catch">按用途抓一台</a></div>
     </div>
