@@ -424,7 +424,7 @@
     table.replaceChildren(top, body);
     box.replaceChildren(table);
     box.hidden = false;
-    out.textContent = `认出 ${rows.length} 档，按年价从低到高。请和原文核对。`;
+    out.textContent = `认出 ${rows.length} 档，按年价从低到高。${found.length === 24 ? "最多取 24 档，后面的没有比。" : ""}请和原文核对。`;
   });
 
   const dialog = $('#follow-dialog');

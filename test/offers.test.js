@@ -38,6 +38,10 @@ KVM-2
 $24/quarter
 Location: Frankfurt, Germany`)).toEqual(['germany 1 1 2.99 USD monthly', 'germany 2 4 24 USD quarterly']);
   });
+  it('带表头的表格，周期和单位写在表头里', () => {
+    expect(short('Plan\tvCPU\tRAM\tNVMe\tBW\tMonthly\tAnnual\nEPYC-1\t1\t1 GB\t20 GB\t3 TB\tN/A\t$20\nEPYC-2\t2\t4 GB\t64 GB\t5 TB\t$7.00\t$70')).toEqual([' 1 1 20 USD yearly', ' 2 4 70 USD yearly', ' 2 4 7 USD monthly']);
+    expect(short('套餐 | 核心 | 内存(GB) | 硬盘(GB) | 月付\nA | 1 | 2 | 20 | 15元\nB | 2 | 4 | 40 | 28元')).toEqual([' 1 2 15 CNY monthly', ' 2 4 28 CNY monthly']);
+  });
   it('价格写在前面', () => {
     expect(short(`Starter - $12/yr
 - 1 Core
@@ -51,6 +55,24 @@ Plus - $20/yr
   it('多个机房各归各的，写不清的不填地区', () => {
     expect(short('香港 1核1G 月付 25元\n日本 1核1G 月付 20元').map((x) => x.split(' ')[0])).toEqual(['hongkong', 'japan']);
     expect(short('香港/日本/新加坡可选 1核1G 月付 25元')[0]).toBe(' 1 1 25 CNY monthly');
+  });
+  // 以下几条按论坛真实标题的写法改编
+  it('一行里有几个价格时，各用各的内存', () => {
+    expect(short('NYC | 2GB @ $4/mo | 4GB @ $8/mo')).toEqual(['us_east  2 4 USD monthly', 'us_east  4 8 USD monthly']);
+    expect(short('VPS 9.99€/yr | 24.99€/yr 3vCPU/6GB/100GB NVME')).toEqual([' 3 6 24.99 EUR yearly']);
+    expect(short('Dedicated from $60/mo ϟ 16GB VPS $75/yr')).toEqual(['  16 75 USD yearly']);
+    expect(short('2核 | 2G | $5/月 | $50/年')).toEqual([' 2 2 5 USD monthly', ' 2 2 50 USD yearly']);
+    expect(short('KVM 2G $5/mo, $50/yr')).toEqual(['  2 5 USD monthly', '  2 50 USD yearly']);
+  });
+  it('存储和端口的 G 不当成内存，抽奖和按周的价格不算', () => {
+    expect(parseOffers('10G Dedis €159.99/mo | KVM €24.99/yr').every((o) => o.ram == null)).toBe(true);
+    expect(parseOffers('100 GB from $7.20/year | 1 TB from $6/month').every((o) => o.ram == null)).toBe(true);
+    expect(parseOffers('$300 Giveaway | $1000+ in Prizes | GPU $4.99/wk | 10 x $10 giveaway')).toEqual([]);
+    expect(parseOffers('2ND ANNUAL SALE 2G VPS $20')[0]).toMatchObject({ cycle: null, missing: ['付款周期'] });
+  });
+  it('英文 us 和币种符号不当成地区', () => {
+    expect(short('Contact us: 2G KVM US$20/yr')).toEqual(['  2 20 USD yearly']);
+    expect(short('2G HK$88/月')).toEqual(['  2 88 HKD monthly']);
   });
   it('赠金、立减和原价不算报价', () => {
     expect(short('充值送 $100，2核2G 年付 $30，立减 $5')).toEqual([' 2 2 30 USD yearly']);

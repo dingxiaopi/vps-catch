@@ -185,7 +185,7 @@ app.get('/api/plans', async (c) => {
 /** 促销文里认出的几档报价，一次估完。每个 o 是一档的查询字符串，按顺序返回，不合理的返回 null */
 app.get('/api/worth', async (c) => {
   const { deals, rates } = await snapshot(c);
-  return c.json((c.req.queries('o') ?? []).slice(0, 12).map((o) => {
+  return c.json((c.req.queries('o') ?? []).slice(0, 24).map((o) => {
     const offer = readQuote(Object.fromEntries(new URLSearchParams(o)));
     if (!offer.valid) return null;
     const year = yearOf(offer, rates), r = evaluate(deals, { ...offer, year }, rates);

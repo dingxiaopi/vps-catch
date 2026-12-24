@@ -1,13 +1,15 @@
 // 从一段促销文里认出每一档报价。在浏览器里运行，原文不发给服务器。拿不准的留空，不猜
 // 位数设上限，免得一长串数字让正则反复回溯
 const N = '(?<!\\d)(\\d{1,6}(?:\\.\\d{1,3})?)(?!\\d)';
+// us 和 la 是英文常用词，只认大写。HK$、US$ 是币种，不算地区
 const PLACES = [
-  ['hongkong', /香港|hong ?kong|\bhkg?\b/i], ['japan', /日本|东京|大阪|\bjapan\b|\btokyo\b|\bosaka\b|\bjp\b/i], ['singapore', /新加坡|狮城|\bsingapore\b|\bsg\b/i],
+  ['hongkong', /香港|hong ?kong|\bhkg?\b(?!\$)/i], ['japan', /日本|东京|大阪|\bjapan\b|\btokyo\b|\bosaka\b|\bjp\b/i], ['singapore', /新加坡|狮城|\bsingapore\b|\bsg\b/i],
   ['taiwan', /台湾|台北|\btaiwan\b|\btaipei\b|\btw\b/i], ['korea', /韩国|首尔|\bkorea\b|\bseoul\b|\bkr\b/i],
-  ['us_west', /美西|洛杉矶|圣何塞|西雅图|拉斯维加斯|凤凰城|los angeles|\blax?\b|san jose|seattle|las vegas|phoenix/i],
-  ['us_central', /美国中部|达拉斯|芝加哥|\bdallas\b|\bchicago\b|kansas/i], ['us_east', /美东|纽约|迈阿密|new york|\bnyc\b|new jersey|buffalo|miami|ashburn|atlanta/i],
+  ['us_west', /美西|洛杉矶|圣何塞|西雅图|拉斯维加斯|凤凰城|[Ll]os [Aa]ngeles|LOS ANGELES|\bLAX?\b|[Ss]an [Jj]ose|[Ss]eattle|[Ll]as [Vv]egas|[Pp]hoenix/],
+  ['us_central', /美国中部|达拉斯|芝加哥|\bdallas\b|\bchicago\b|kansas|texas|houston|denver|\bohio\b|detroit/i], ['us_east', /美东|纽约|迈阿密|new york|\bnyc\b|new jersey|buffalo|miami|ashburn|virginia|atlanta|tampa|florida/i],
   ['canada', /加拿大|\bcanada\b|toronto|montreal|vancouver/i], ['germany', /德国|法兰克福|\bgermany\b|frankfurt|falkenstein|nuremberg/i],
-  ['netherlands', /荷兰|阿姆斯特丹|netherlands|amsterdam/i], ['uk', /英国|伦敦|\bunited kingdom\b|\blondon\b|\buk\b/i], ['us', /美国|\busa?\b|united states/i],
+  ['netherlands', /荷兰|阿姆斯特丹|netherlands|amsterdam/i], ['uk', /英国|伦敦|\bunited kingdom\b|\blondon\b|\buk\b/i], ['europe', /欧洲|法国|芬兰|波兰|\b(?:europe|france|paris|poland|warsaw|finland|helsinki|sweden|stockholm|romania|spain|madrid|italy|milan|zurich|vienna)\b/i],
+  ['asia', /澳大利亚|悉尼|印度|越南|马来西亚|\b(?:australia|sydney|india|mumbai|vietnam|malaysia|thailand|indonesia)\b/i], ['us', /美国|\bUSA?\b(?!\s*\$)|United States/],
 ];
 /** 美西、美东同时算美国，写了具体的就不再报“美国” */
 function placesIn(text) {
@@ -32,13 +34,18 @@ function pricesIn(line) {
   return [...line.matchAll(PRICE)].flatMap((m) => {
     const price = Number(m[3] ?? m[4]);
     if (!(price > 0)) return [];
-    // “减 5 美元”“送 $100”“原价”不是要付的钱
-    if (/(?:减|省|送|返|立减|优惠券|原价|save|off|credit|worth|was)\s*$/i.test(line.slice(Math.max(0, m.index - 12), m.index)) || /^\s*(?:off|credit|代金券|余额|优惠券)/i.test(line.slice(m.index + m[0].length, m.index + m[0].length + 12))) return [];
+    // “减 5 美元”“送 $100”“原价”“$1000 奖金”不是要付的钱，按周、按天、按小时卖的也不比
+    const before = line.slice(Math.max(0, m.index - 12), m.index), after = line.slice(m.index + m[0].length, m.index + m[0].length + 40);
+    if (/(?:减|省|送|返|优惠券|原价|奖金|save|off|credit|worth|was|\d\s*x)\s*$/i.test(before)) return [];
+    if (/^\+?\s*(?:(?:in|account|christmas|xmas|cash|black friday|worth of)\s+)*(?:off\b|credits?\b|giveaway|prizes?\b|cash\b|gift|bonus|coupon|代金券|余额|优惠券|奖)/i.test(after)) return [];
+    if (/^\s*(?:\/|per|an?\b|每)\s*(?:wk|week|day|hr|hour|h\b|周|天|日|小时)/i.test(after)) return [];
     return [{ price, currency: currencyOf(m[2] ?? m[5]), cycle: cycleOf(m[6] ?? '') ?? cycleOf(m[1] ?? '') }];
   });
 }
 
 const DISK = '(?:nvme|ssd|hdd|硬盘|磁盘|系统盘|数据盘|存储|storage|disk|raid)', FLOW = '(?:流量|bandwidth|traffic|transfer|bw|data)', PORT = '(?:带宽|端口|口|port|uplink|network|网络)';
+/** 没写“内存”两个字时，只认内存常见的大小。5G、10G 多半是网络，100G 多半是硬盘 */
+const SIZES = new Set([0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128]);
 /** 先去掉价格、流量、硬盘和带宽，剩下的 G 才可能是内存 */
 function specsIn(text) {
   let s = text.replace(PRICE, ' ');
@@ -50,27 +57,57 @@ function specsIn(text) {
   cut(`${FLOW}\\s*[:：]?\\s*${N}\\s*[tg]i?b?(?![a-z])|${N}\\s*[tg]i?b?\\s*(?:/\\s*(?:月|mo(?:nth)?)|每月|monthly)?\\s*(?:的)?(?:premium\\s+)?(?:月)?${FLOW}|${N}\\s*[tg]i?b?\\s*/\\s*(?:月|mo(?:nth)?)`);
   cut(`${DISK}(?:\\s*(?:空间|space))?\\s*[:：]?\\s*${N}\\s*[tg]i?b?(?![a-z])|${N}\\s*[tg]i?b?\\s*(?:of\\s+)?(?:的)?(?:raid-?\\d+\\s*)?(?:pure\\s+)?(?:enterprise\\s+)?${DISK}`);
   // 先在剩下的文字里找，免得“硬盘 20G 内存 1G”读成 20G 内存；被误删了再回原文找
-  const bare = labeled(s) ?? labeled(whole) ?? /(?<![\d.])(\d+(?:\.\d+)?)\s*(g|m)i?b?(?![a-z])/i.exec(s);
+  const plain = [...s.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*(g|m)i?b?(?![a-z])/gi)].find((m) => /m/i.test(m[2]) || SIZES.has(Number(m[1])));
+  const bare = labeled(s) ?? labeled(whole) ?? plain;
   const n = Number(bare?.[1] ?? bare?.[3]), unit = bare?.[2] ?? bare?.[4];
   const ram = !bare ? null : /m/i.test(unit) ? (n >= 128 ? n / 1024 : null) : n;
   return { cpu: cpu ? Number(cpu[1] ?? cpu[2]) : null, ram: ram && ram <= 1024 ? ram : null };
 }
 
+/** 一行里写了几档的拆开，各用各的内存。只有一处写内存、后面跟着月付和年付两个价的，算同一档 */
+function split(line) {
+  const parts = line.split(/\s*(?:[|│·•ϟ;、]|,(?!\d{3}))\s*/).map((t) => ({ text: t, prices: pricesIn(t), ...specsIn(t) })), paid = parts.filter((p) => p.prices.length);
+  if (paid.length < 2 || !paid.some((p) => p.ram != null)) return [{ text: line, prices: pricesIn(line), ...specsIn(line) }];
+  const out = [];
+  for (const p of parts) {
+    const last = out.at(-1);
+    if (last?.prices.length && p.prices.length && !/[a-z\d\u4e00-\u9fff]/i.test(p.text.replace(PRICE, ''))) last.prices.push(...p.prices);
+    else out.push({ ...p, alone: true });
+  }
+  return out;
+}
+
+const HEADS = /^(?:套餐|名称|型号|配置|plan|name|package|v?cpu|v?cores?|核心数?|处理器|内存|ram|memory|硬盘|磁盘|存储|disk|storage|ssd|nvme|hdd|流量|月流量|bw|bandwidth|traffic|transfer|带宽|端口|port|价格|售价|price|月付|季付|半年付|年付|monthly|quarterly|annual(?:ly)?|yearly|地区|机房|location|region)\s*(?:\(([^)]*)\))?$/i;
+/** 从网页复制的表格，单位和付款周期写在表头里。把表头并进每一格，后面就能照普通文字认 */
+function table(lines) {
+  let heads = null;
+  return lines.map((line) => {
+    const cells = line.split(/\t|\|/).map((c) => c.trim());
+    if (cells.length < 3) { heads = null; return line; }
+    if (cells.filter((c) => HEADS.test(c)).length >= 3) { heads = cells; return ''; }
+    if (!heads || Math.abs(cells.length - heads.length) > 1) return line;
+    return cells.map((c, i) => {
+      const [, unit] = HEADS.exec(heads[i] ?? '') ?? [], name = (heads[i] ?? '').replace(/\(.*/, '');
+      return !c || /^(?:n\/?a|-+|—)$/i.test(c) ? '' : /^(?:套餐|名称|型号|plan|name|package|地区|机房|location|region)$/i.test(name) ? c : `${name} ${c}${unit && /^[\d.]+$/.test(c) ? unit : ''}`;
+    }).filter(Boolean).reverse().join(' ; ');
+  }).filter(Boolean);
+}
+
 /**
  * 一行写全的直接取；分行写的，把两次价格之间的几行算作一档。
- * 先写价格再列配置的帖子，从价格那一行开始算。最多 12 档，没认出内存或周期的在 missing 里注明。
+ * 先写价格再列配置的帖子，从价格那一行开始算。最多 24 档，没认出内存或周期的在 missing 里注明。
  */
 export function parseOffers(raw) {
-  const lines = raw.slice(0, 20000).normalize('NFKC').split(/\n|\s[|│]{2}\s|<br>/).map((l) => l.trim().slice(0, 1000)).filter(Boolean);
-  const rows = lines.map((text) => ({ text, prices: pricesIn(text), ...specsIn(text) }));
-  const everywhere = placesIn(raw), whole = cycleOf([...new Set(raw.match(/年付|月付|季付|annual|yearly|monthly/gi) ?? [])].length === 1 ? raw.match(/年付|月付|季付|annual|yearly|monthly/i)[0] : '');
+  const lines = table(raw.slice(0, 20000).normalize('NFKC').split(/\n|\s[|│]{2}\s|<br>/).map((l) => l.trim().slice(0, 1000)).filter(Boolean));
+  const rows = lines.flatMap(split);
+  const everywhere = placesIn(raw), terms = new Set(raw.match(/年付|月付|季付/g) ?? []), whole = terms.size === 1 ? cycleOf([...terms][0]) : null;
   const firstPrice = rows.findIndex((r) => r.prices.length), firstRam = rows.findIndex((r) => r.ram != null);
   const ahead = firstPrice >= 0 && firstRam > firstPrice;
   const groups = [];
   let open = [];
   for (const row of rows) {
     // 表格那样一行就有内存和价格的，自成一档，前面积累的只当标题
-    if (row.prices.length && row.ram != null) {
+    if (row.prices.length && (row.ram != null || row.alone)) {
       groups.push({ rows: [row], head: open });
       open = [];
     } else if (ahead) {
@@ -99,7 +136,10 @@ export function parseOffers(raw) {
       out.push({ region, cpu, ram, price: p.price, currency: p.currency, cycle, missing: [ram == null && '内存', !cycle && '付款周期'].filter(Boolean) });
     }
   }
+  // 标题和正文各写一遍的，留写了核心数的那条
+  const same = (a, b) => ['region', 'ram', 'price', 'currency', 'cycle'].every((k) => a[k] === b[k]);
+  const list = out.filter((o) => o.cpu != null || !out.some((x) => x.cpu != null && same(o, x)));
   // 有写全的，就不提那些缺东西的，多半是赠金、押金之类
-  const full = out.filter((o) => !o.missing.length);
-  return (full.length ? full : out).slice(0, 12);
+  const full = list.filter((o) => !o.missing.length);
+  return (full.length ? full : list).slice(0, 24);
 }
