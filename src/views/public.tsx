@@ -45,6 +45,15 @@ export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' 
 export const Guide = ({ rates, origin }: { rates: Rates; origin: string }) => (
   <main id="main" class="page prose panel">
     <h1>VPS 选购指南</h1>
+    <h2>想做什么，去哪里</h2>
+    <ul>
+      <li><b>知道要什么</b>：在<a href="/">首页</a>搜索框直接写，例如“<a href="/find?q=香港 1G 每年300以内">香港 1G 每年300以内</a>”。</li>
+      <li><b>不知道选哪台</b>：<a href="/catch">抓一台</a>，选用途、宽带和预算，给出三台和理由。</li>
+      <li><b>看到一段促销，想知道值不值</b>：整段贴进<a href="/tools">估价</a>，多档一起比。原文只在你的浏览器里识别，不会上传。</li>
+      <li><b>想知道底价在哪</b>：<a href="/map">行情图</a>按内存、硬盘或流量画出每一档的最低价。</li>
+      <li><b>几个地区各要一台</b>：<a href="/flock">拼一窝</a>，商家互不重复，算出总价最低的组合。</li>
+      <li><b>已经买了</b>：记到<a href="/nest">我的鸡窝</a>，快到期时页头会提示，续费前看看有没有更便宜的。</li>
+    </ul>
     <h2>先看你用什么宽带</h2>
     <p>从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路：</p>
     <div class="table-wrap"><table>
@@ -75,7 +84,7 @@ export const Guide = ({ rates, origin }: { rates: Rates; origin: string }) => (
     <p>多数套餐由程序从商家官网读取价格、配置和库存，论坛上的优惠由人工审核后发布。显示余量时，数字来自上次核验。仅有下单入口时标为“可下单”，不保证结账时仍有库存。超过 7 天没核验的标“可能已过期”，从没核验过的标“待核验”。标“未注明”表示来源里没有写，我们不会猜。</p>
     <p>人民币价格按最近获取的汇率折算，约为 1 美元 = ¥{toCny(100, 'USD', rates).toFixed(2)}，不含支付手续费。年均和月均价用于比较，按标注的原币周期付款。</p>
     <h2 id="ai">在 AI 助手里直接问</h2>
-    <p>支持 MCP 的 AI 助手可以接上本站数据，然后直接问“日本 2G 内存，一年 200 元以内有什么”或“这台 $39.99 一年值吗”。在助手里添加一个远程 MCP 服务，地址填：</p>
+    <p>支持 MCP 的 AI 助手可以接上本站数据，然后直接问“香港 1G 内存，一年 300 元以内有什么”或“这台 $39.99 一年值吗”。在助手里添加一个远程 MCP 服务，地址填：</p>
     <p><button class="code" type="button" data-copy={`${origin}/mcp`} title="点击复制">{origin}/mcp</button></p>
     <p>不用登录，只能查询公开报价，看不到你的鸡窝、收藏和关注。</p>
   </main>
