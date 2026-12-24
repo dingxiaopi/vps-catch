@@ -3,7 +3,7 @@ import { totalCny } from '../lib/cost';
 import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
 import { annualCny, beijingTime, money, traffic, port, type Rates, toCny } from '../lib/format';
 import { applyFilters, parseFilters } from '../lib/filter';
-import { evaluate } from '../lib/valuation';
+import { evaluate, readQuote, yearOf } from '../lib/valuation';
 import { BuyButton, Checked, DealCards, StockBadge, cpuRam, disk, Places } from './parts';
 
 type Catalog = { deals: Deal[]; rates: Rates };
@@ -334,29 +334,24 @@ export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
 
 const VERDICTS = { thin: '可比的套餐太少，不下结论', low: '价格偏低，值得考虑', fair: '价格正常', high: '价格偏高，有不少更便宜的' } as const;
 export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string | undefined> }) {
-  const region = isKey(REGIONS, q.region) ? q.region : '';
-  const currency = isKey(CURRENCIES, q.currency) ? q.currency : 'CNY';
-  const cycle = isKey(CYCLES, q.cycle) ? q.cycle : 'yearly';
-  const cpu = Number(q.cpu) || 0,
-    ram = Number(q.ram) || 0;
-  const price = Number(q.price);
-  const valid = Number.isFinite(price) && price > 0 && price <= 1e7 && ram > 0 && ram <= 100000 && cpu >= 0 && cpu <= 100000;
-  const year = toCny(Math.round(price * 100), currency, rates) * CYCLES[cycle].perYear;
+  const offer = readQuote(q), { region, currency, cycle, cpu, ram, price, valid } = offer;
+  const year = yearOf(offer, rates);
   const result = valid ? evaluate(deals, { region, cpu, ram, cycle, year }, rates) : null;
   return (
     <main class="page tools" id="main">
       <div>
         <h1>这台机器值吗？</h1>
-        <p class="lead">粘贴公开报价或手填配置。文字在本机识别，核对结果后再比较。</p>
+        <p class="lead">粘贴一条报价或整篇促销文，也可以手填。原文只在本机识别，比价时只发送认出的配置和价格。</p>
       </div>
       <section class="panel">
-        <textarea id="paste" rows={2} placeholder="日本 2核 2G 内存 $39.99/年" aria-label="报价文字" maxlength={2000} />
+        <textarea id="paste" rows={4} placeholder={'日本 2核 2G 内存 $39.99/年\n可以一次贴多档，逐档比价'} aria-label="报价文字" maxlength={20000} />
         <div class="row">
           <button class="btn small ghost" id="extract">
             识别报价
           </button>
           <span id="parsed" role="status" />
         </div>
+        <div id="offers" class="table-wrap" hidden />
         <form action="/tools" class="page-form" id="valuation">
           <div class="fields">
             <label class="field">
@@ -392,7 +387,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
             </label>
             <label class="field">
               付款周期
-              <select name="cycle">
+              <select required name="cycle">
                 {Object.entries(CYCLES).map(([k, v]) => (
                   <option value={k} selected={cycle === k}>
                     {v.label}付

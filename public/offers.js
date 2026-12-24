@@ -1,0 +1,105 @@
+// 从一段促销文里认出每一档报价。在浏览器里运行，原文不发给服务器。拿不准的留空，不猜
+// 位数设上限，免得一长串数字让正则反复回溯
+const N = '(?<!\\d)(\\d{1,6}(?:\\.\\d{1,3})?)(?!\\d)';
+const PLACES = [
+  ['hongkong', /香港|hong ?kong|\bhkg?\b/i], ['japan', /日本|东京|大阪|\bjapan\b|\btokyo\b|\bosaka\b|\bjp\b/i], ['singapore', /新加坡|狮城|\bsingapore\b|\bsg\b/i],
+  ['taiwan', /台湾|台北|\btaiwan\b|\btaipei\b|\btw\b/i], ['korea', /韩国|首尔|\bkorea\b|\bseoul\b|\bkr\b/i],
+  ['us_west', /美西|洛杉矶|圣何塞|西雅图|拉斯维加斯|凤凰城|los angeles|\blax?\b|san jose|seattle|las vegas|phoenix/i],
+  ['us_central', /美国中部|达拉斯|芝加哥|\bdallas\b|\bchicago\b|kansas/i], ['us_east', /美东|纽约|迈阿密|new york|\bnyc\b|new jersey|buffalo|miami|ashburn|atlanta/i],
+  ['canada', /加拿大|\bcanada\b|toronto|montreal|vancouver/i], ['germany', /德国|法兰克福|\bgermany\b|frankfurt|falkenstein|nuremberg/i],
+  ['netherlands', /荷兰|阿姆斯特丹|netherlands|amsterdam/i], ['uk', /英国|伦敦|\bunited kingdom\b|\blondon\b|\buk\b/i], ['us', /美国|\busa?\b|united states/i],
+];
+/** 美西、美东同时算美国，写了具体的就不再报“美国” */
+function placesIn(text) {
+  const all = PLACES.filter(([, re]) => re.test(text)).map(([k]) => k);
+  return all.some((k) => k.startsWith('us_')) ? all.filter((k) => k !== 'us') : all;
+}
+
+const CYCLES = [
+  ['triennial', /三年|3\s*年|trienn|(?:3|three)[- ]?years?/i], ['biennial', /两年|二年|2\s*年|bienn|(?:2|two)[- ]?years?/i],
+  ['semiannual', /半年|semi-?annual|(?:6|six)[- ]?months?/i], ['quarterly', /季|quarter|\bqtr\b|(?:3|three)[- ]?months?/i],
+  ['monthly', /月|month|\bmo\b|\/\s*m\b/i], ['yearly', /年|year|annual|annum|\byr\b|\/\s*y\b/i],
+];
+const cycleOf = (s) => CYCLES.find(([, re]) => re.test(s))?.[0] ?? null;
+const PERIOD = '三年付?|[两二]年付?|半年付?|季度?付?|个?月付?|年付?|[23]\\s*years?|[36]\\s*months?|semi-?annual(?:ly)?|bienn\\w+|trienn\\w+|quarter(?:ly)?|qtr|months?|monthly|mo|m|years?|yearly|annual(?:ly)?|annum|yr|y';
+const SIGN = 'US\\$|HK\\$|CA?\\$|USD|EUR|GBP|HKD|CAD|CNY|RMB|[$€£¥]';
+const UNIT = '美元|美金|美刀|刀|人民币|元|块|欧元|英镑|港币|港元|USD|EUR|GBP|HKD|CAD|CNY|RMB|[$€£¥]';
+const currencyOf = (s) => (/hk|港/i.test(s) ? 'HKD' : /^ca?\$|cad/i.test(s) ? 'CAD' : /[$]|usd|美|刀/i.test(s) ? 'USD' : /€|eur|欧/i.test(s) ? 'EUR' : /£|gbp|镑/i.test(s) ? 'GBP' : 'CNY');
+const PRICE = new RegExp(
+  `(?:(每个?月|每年|一年|(?:${PERIOD}))\\s*[:：]?\\s*(?:只要|仅需?|only)?\\s*)?(?:(?<![a-z])(${SIGN})\\s*${N}|(?<![\\d.])${N}\\s*(${UNIT})(?![a-z]))(?:\\s*(?:USD|EUR|GBP|CNY|RMB))?(?:\\s*(?:/|per|an?\\b|每|一)?\\s*(${PERIOD})(?![a-z]))?`, 'gi');
+
+function pricesIn(line) {
+  return [...line.matchAll(PRICE)].flatMap((m) => {
+    const price = Number(m[3] ?? m[4]);
+    if (!(price > 0)) return [];
+    // “减 5 美元”“送 $100”“原价”不是要付的钱
+    if (/(?:减|省|送|返|立减|优惠券|原价|save|off|credit|worth|was)\s*$/i.test(line.slice(Math.max(0, m.index - 12), m.index)) || /^\s*(?:off|credit|代金券|余额|优惠券)/i.test(line.slice(m.index + m[0].length, m.index + m[0].length + 12))) return [];
+    return [{ price, currency: currencyOf(m[2] ?? m[5]), cycle: cycleOf(m[6] ?? '') ?? cycleOf(m[1] ?? '') }];
+  });
+}
+
+const DISK = '(?:nvme|ssd|hdd|硬盘|磁盘|系统盘|数据盘|存储|storage|disk|raid)', FLOW = '(?:流量|bandwidth|traffic|transfer|bw|data)', PORT = '(?:带宽|端口|口|port|uplink|network|网络)';
+/** 先去掉价格、流量、硬盘和带宽，剩下的 G 才可能是内存 */
+function specsIn(text) {
+  let s = text.replace(PRICE, ' ');
+  const cut = (re) => (s = s.replace(new RegExp(re, 'gi'), ' '));
+  const cpu = new RegExp(`${N}\\s*[x×*]?\\s*(?:核心?|v?cpus?(?![a-z])|v?cores?(?![a-z])|c(?=\\s*\\d|\\b))|(?:cpu|v?cores?|处理器|核心)\\s*[:：]?\\s*${N}(?!\\s*[.\\d]*\\s*ghz)`, 'i').exec(s);
+  const labeled = (t) => new RegExp(`(?:内存|ram|memory)\\s*[:：]?\\s*${N}\\s*([gm])i?b?(?![a-z])|${N}\\s*([gm])i?b?\\s*(?:of\\s+)?(?:ddr\\d\\s*)?(?:ecc\\s*)?(?:的)?(?:内存|ram\\b|memory)`, 'i').exec(t);
+  const whole = s;
+  cut(`${N}\\s*[gm]bps|${N}\\s*[gm]bit(?:/s)?|${PORT}\\s*[:：]?\\s*${N}\\s*[gm]b?(?![a-z])|${N}\\s*[gm]b?\\s*(?:的)?(?:共享|独享)?${PORT}`);
+  cut(`${FLOW}\\s*[:：]?\\s*${N}\\s*[tg]i?b?(?![a-z])|${N}\\s*[tg]i?b?\\s*(?:/\\s*(?:月|mo(?:nth)?)|每月|monthly)?\\s*(?:的)?(?:premium\\s+)?(?:月)?${FLOW}|${N}\\s*[tg]i?b?\\s*/\\s*(?:月|mo(?:nth)?)`);
+  cut(`${DISK}(?:\\s*(?:空间|space))?\\s*[:：]?\\s*${N}\\s*[tg]i?b?(?![a-z])|${N}\\s*[tg]i?b?\\s*(?:of\\s+)?(?:的)?(?:raid-?\\d+\\s*)?(?:pure\\s+)?(?:enterprise\\s+)?${DISK}`);
+  // 先在剩下的文字里找，免得“硬盘 20G 内存 1G”读成 20G 内存；被误删了再回原文找
+  const bare = labeled(s) ?? labeled(whole) ?? /(?<![\d.])(\d+(?:\.\d+)?)\s*(g|m)i?b?(?![a-z])/i.exec(s);
+  const n = Number(bare?.[1] ?? bare?.[3]), unit = bare?.[2] ?? bare?.[4];
+  const ram = !bare ? null : /m/i.test(unit) ? (n >= 128 ? n / 1024 : null) : n;
+  return { cpu: cpu ? Number(cpu[1] ?? cpu[2]) : null, ram: ram && ram <= 1024 ? ram : null };
+}
+
+/**
+ * 一行写全的直接取；分行写的，把两次价格之间的几行算作一档。
+ * 先写价格再列配置的帖子，从价格那一行开始算。最多 12 档，没认出内存或周期的在 missing 里注明。
+ */
+export function parseOffers(raw) {
+  const lines = raw.slice(0, 20000).normalize('NFKC').split(/\n|\s[|│]{2}\s|<br>/).map((l) => l.trim().slice(0, 1000)).filter(Boolean);
+  const rows = lines.map((text) => ({ text, prices: pricesIn(text), ...specsIn(text) }));
+  const everywhere = placesIn(raw), whole = cycleOf([...new Set(raw.match(/年付|月付|季付|annual|yearly|monthly/gi) ?? [])].length === 1 ? raw.match(/年付|月付|季付|annual|yearly|monthly/i)[0] : '');
+  const firstPrice = rows.findIndex((r) => r.prices.length), firstRam = rows.findIndex((r) => r.ram != null);
+  const ahead = firstPrice >= 0 && firstRam > firstPrice;
+  const groups = [];
+  let open = [];
+  for (const row of rows) {
+    // 表格那样一行就有内存和价格的，自成一档，前面积累的只当标题
+    if (row.prices.length && row.ram != null) {
+      groups.push({ rows: [row], head: open });
+      open = [];
+    } else if (ahead) {
+      if (row.prices.length) groups.push({ rows: (open = [row]), head: [] });
+      else if (groups.length) open.push(row);
+    } else {
+      open.push(row);
+      if (row.prices.length) {
+        const last = groups.at(-1);
+        // 同一档分两行写月付和年付
+        if (last && !open.some((r) => r.ram != null)) last.rows.push(...open);
+        else groups.push({ rows: open, head: [] });
+        open = [];
+      }
+    }
+  }
+  const out = [], seen = new Set();
+  for (const { rows: list, head } of groups) {
+    const ram = list.find((r) => r.ram != null)?.ram ?? null, cpu = list.find((r) => r.cpu != null)?.cpu ?? null;
+    const near = placesIn([...head, ...list].map((r) => r.text).join('\n'));
+    const region = near.length === 1 ? near[0] : near.length === 0 && everywhere.length === 1 ? everywhere[0] : '';
+    for (const p of list.flatMap((r) => r.prices)) {
+      const cycle = p.cycle ?? whole, key = [region, cpu, ram, p.price, p.currency, cycle].join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ region, cpu, ram, price: p.price, currency: p.currency, cycle, missing: [ram == null && '内存', !cycle && '付款周期'].filter(Boolean) });
+    }
+  }
+  // 有写全的，就不提那些缺东西的，多半是赠金、押金之类
+  const full = out.filter((o) => !o.missing.length);
+  return (full.length ? full : out).slice(0, 12);
+}

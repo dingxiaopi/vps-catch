@@ -382,38 +382,49 @@
     };
   }
 
-  $('#extract')?.addEventListener('click', () => {
-    const t = $('#paste').value.trim(),
-      f = $('#valuation').elements;
-    const hit = [];
-    function set(name, value, label) {
-      f.namedItem(name).value = value;
-      hit.push(label);
+  $('#extract')?.addEventListener('click', async () => {
+    const f = $('#valuation').elements, out = $('#parsed'), box = $('#offers');
+    const { parseOffers } = await import('/offers.js');
+    const found = parseOffers($('#paste').value), text = (name, key) => [...f.namedItem(name).options].find((o) => o.value === key)?.text ?? '';
+    if (box) box.hidden = true;
+    if (!found.length) return (out.textContent = '没有认出价格，请手动填写。');
+    const [one] = found;
+    if (found.length === 1 || !box) {
+      for (const name of ['region', 'cpu', 'ram', 'price', 'currency', 'cycle']) f.namedItem(name).value = one[name] ?? '';
+      return (out.textContent = one.missing.length ? `没有认出${one.missing.join('和')}，请补上再比较。` : '已填好，请核对后比较。');
     }
-    const region = [...f.region.options].find((o) => o.value && t.includes(o.text));
-    if (region) set('region', region.value, '地区');
-    const ram = t.match(/(\d+(?:\.\d+)?)\s*(GB?|MB?)(?![a-z]|\s*(?:硬盘|流量|ssd|nvme|disk|hdd))/i);
-    const cpu = t.match(/(\d+(?:\.\d+)?)\s*(核|vcpu|cores?|c\b|c(?=\d))/i);
-    if (cpu) set('cpu', cpu[1], '核心');
-    if (ram) set('ram', Number(ram[1]) / (/^m/i.test(ram[2]) ? 1024 : 1), '内存');
-    const price = t.match(/(US\$|USD|CNY|EUR|[$¥￥€])\s*(\d+(?:\.\d{1,2})?)/i);
-    const yuan = t.match(/(\d+(?:\.\d{1,2})?)\s*(美元|美金|美刀|刀|元|块|欧元)/);
-    if (price || yuan) {
-      set('price', price?.[2] || yuan[1], '金额');
-      const unit = price?.[1] || yuan[2];
-      set('currency', /USD|\$|美|刀/i.test(unit) ? 'USD' : /€|EUR|欧元/i.test(unit) ? 'EUR' : 'CNY', '币种');
+    const ready = found.filter((o) => !o.missing.length);
+    if (!ready.length) return (out.textContent = `认出 ${found.length} 个价格，但没写清${found[0].missing.join('和')}，请手动填写。`);
+    const query = (o) => new URLSearchParams({ region: o.region, cpu: o.cpu ?? '', ram: o.ram, price: o.price, currency: o.currency, cycle: o.cycle }).toString();
+    out.textContent = '正在比价…';
+    let worth;
+    try {
+      const r = await fetch('/api/worth?' + new URLSearchParams(ready.map((o) => ['o', query(o)])));
+      if (!r.ok) throw 0;
+      worth = await r.json();
+    } catch {
+      return (out.textContent = `认出 ${ready.length} 档，但比价没有成功，请稍后再试。`);
     }
-    const cycles = [
-      ['triennial', /三年/],
-      ['biennial', /两年|二年/],
-      ['semiannual', /半年/],
-      ['quarterly', /季付|\/季|\/qtr/i],
-      ['monthly', /月付|每月|\/\s*(月|mo)/i],
-      ['yearly', /年付|每年|\/\s*(年|yr|y)/i],
-    ];
-    const cycle = cycles.find(([, re]) => re.test(t));
-    if (cycle) set('cycle', cycle[0], '周期');
-    $('#parsed').textContent = hit.length ? '识别到' + hit.join('、') + '，请核对其余字段。' : '未识别出配置，请手动填写。';
+    const rows = ready.map((o, i) => ({ o, w: worth[i] })).filter((x) => x.w).sort((a, b) => a.w.year - b.w.year);
+    const make = (tag, content, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(content); return e; };
+    const table = make('table', ''), head = make('tr', ''), body = make('tbody', '');
+    head.append(...['配置', '和在售的比', '折合年价', '报价', ''].map((t) => make('th', t)));
+    for (const { o, w } of rows) {
+      const tr = make('tr', ''), a = make('a', '看可比套餐');
+      a.href = '/tools?' + query(o);
+      const verdict = make('td', make('b', w.label, w.verdict === 'low' ? 'good' : ''));
+      if (w.verdict !== 'thin') verdict.append(make('small', w.below ? `${w.total} 款里 ${w.below} 款更便宜` : `${w.total} 款里没有更便宜的`));
+      tr.append(
+        make('td', [o.region && text('region', o.region), o.cpu && o.cpu + ' 核', o.ram < 1 ? Math.round(o.ram * 1024) + 'M' : o.ram + 'G'].filter(Boolean).join(' · ')),
+        verdict, make('td', '¥' + Math.round(w.year).toLocaleString('en-US')), make('td', `${o.price} ${o.currency}/${text('cycle', o.cycle).trim().replace(/付$/, '')}`), make('td', a),
+      );
+      body.append(tr);
+    }
+    const top = make('thead', head);
+    table.replaceChildren(top, body);
+    box.replaceChildren(table);
+    box.hidden = false;
+    out.textContent = `认出 ${rows.length} 档，按年价从低到高。请和原文核对。`;
   });
 
   const dialog = $('#follow-dialog');

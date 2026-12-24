@@ -586,3 +586,4 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .own { text-align: center; color: var(--link); font-size: 13px; } .own:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) { .nest-row { gap: 8px; } .nest-row > div { flex: 1 0 100%; } .nest-row .btn.small { padding: 0 11px; } }
 .nest-row small[data-plan] { display: block; } .nest-row small.good { color: var(--ok); }
+#paste { width: 100%; resize: vertical; } #offers .good { color: var(--ok); } #offers td small { display: block; color: var(--muted); }

@@ -25,6 +25,7 @@ import { standing } from './lib/market';
 import { Compare, Rankings, Nest, Tools } from './views/decision';
 import { changesFeed, watched, watchFeed } from './lib/watch';
 import { annualCny, money, toCny } from './lib/format';
+import { evaluate, readQuote, yearOf } from './lib/valuation';
 import { Home } from './views/market';
 type C = Context<AppEnv>;
 const app = new Hono<AppEnv>();
@@ -179,6 +180,17 @@ app.get('/api/plans', async (c) => {
     id: p.id, slug: d.slug, cents: p.price_cents, currency: p.currency, cycle: p.cycle, price: `${money(p.price_cents, p.currency)}/${CYCLES[p.cycle].label}`,
     year: annualCny(p, rates), stock: freshness(p.checked_at) === 'fresh' ? p.stock : 'unknown', checked_at: p.checked_at,
   }))));
+});
+
+/** 促销文里认出的几档报价，一次估完。每个 o 是一档的查询字符串，按顺序返回，不合理的返回 null */
+app.get('/api/worth', async (c) => {
+  const { deals, rates } = await snapshot(c);
+  return c.json((c.req.queries('o') ?? []).slice(0, 12).map((o) => {
+    const offer = readQuote(Object.fromEntries(new URLSearchParams(o)));
+    if (!offer.valid) return null;
+    const year = yearOf(offer, rates), r = evaluate(deals, { ...offer, year }, rates);
+    return { year, verdict: r.verdict, label: { thin: '可比的太少', low: '偏低', fair: '正常', high: '偏高' }[r.verdict], total: r.all.length, below: r.below };
+  }));
 });
 
 app.get('/find', async c => c.redirect(href(searchFilters(parseFilters(c.req.query()), (await snapshot(c)).rates))));

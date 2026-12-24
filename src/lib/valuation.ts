@@ -1,7 +1,7 @@
 import type { Deal } from '../db';
-import type { Cycle, Region } from './dict';
+import { CURRENCIES, CYCLES, REGIONS, isKey, type Currency, type Cycle, type Region } from './dict';
 import { applyFilters, parseFilters, type Match } from './filter';
-import { annualCny, type Rates } from './format';
+import { annualCny, toCny, type Rates } from './format';
 
 export type Offer = { region: '' | Region; cpu: number; ram: number; cycle: Cycle; year: number };
 export type Verdict = 'thin' | 'low' | 'fair' | 'high';
@@ -22,3 +22,14 @@ export function evaluate(deals: Deal[], offer: Offer, rates: Rates) {
   const middle = all.length ? annualCny(all[Math.floor((all.length - 1) / 2)]!.plan, rates) : null;
   return { all, same, below, belowSame: cheaper(same), verdict, middle };
 }
+
+export type Quote = { region: Region | ''; cpu: number; ram: number; price: number; currency: Currency; cycle: Cycle };
+/** 从网址参数读一条报价，数字不合理时 valid 为 false */
+export function readQuote(q: Record<string, string | undefined>): Quote & { valid: boolean } {
+  const cpu = Number(q.cpu) || 0, ram = Number(q.ram) || 0, price = Number(q.price);
+  return {
+    region: isKey(REGIONS, q.region) ? q.region : '', cpu, ram, price, currency: isKey(CURRENCIES, q.currency) ? q.currency : 'CNY', cycle: isKey(CYCLES, q.cycle) ? q.cycle : 'yearly',
+    valid: Number.isFinite(price) && price > 0 && price <= 1e7 && ram > 0 && ram <= 100000 && cpu >= 0 && cpu <= 100000,
+  };
+}
+export const yearOf = (o: Quote, rates: Rates) => toCny(Math.round(o.price * 100), o.currency, rates) * CYCLES[o.cycle].perYear;
