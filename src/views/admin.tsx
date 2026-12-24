@@ -44,7 +44,7 @@ export const Dashboard = ({ issues, stats, runs, top, notice }: { issues: Issue[
       <div class="row">{(Object.keys(JOBS) as JobName[]).map((j) => <form method="post" action={`/admin/jobs/${j}`}><button class="btn ghost">{JOBS[j].label}</button></form>)}</div>
     </section>
     <section class="panel"><h2>运行记录</h2>
-      {runs.length === 0 ? <p class="muted">还没有运行过。</p> : <div class="table-wrap"><table><tbody>{runs.map((r) => <tr><td>{beijingTime(r.at)}</td><td>{JOBS[r.job as JobName]?.label ?? r.job}</td><td><span class={`badge ${r.ok ? 'ok' : 'bad'}`}>{r.ok ? '完成' : '失败'}</span></td><td class="wrap">{r.message}</td></tr>)}</tbody></table></div>}
+      {runs.length === 0 ? <p class="muted">还没有运行过。</p> : <div class="table-wrap" tabindex={0} role="region" aria-label="运行记录"><table><tbody>{runs.map((r) => <tr><td>{beijingTime(r.at)}</td><td>{JOBS[r.job as JobName]?.label ?? r.job}</td><td><span class={`badge ${r.ok ? 'ok' : 'bad'}`}>{r.ok ? '完成' : '失败'}</span></td><td class="wrap">{r.message}</td></tr>)}</tbody></table></div>}
     </section>
     {top.length > 0 && <section class="panel"><h2>7 天点击最多</h2><div class="table-wrap"><table><tbody>{top.map((t) => <tr><td class="wrap"><a href={`/deals/${t.slug}`}>{t.title}</a></td><td>{t.n} 次</td></tr>)}</tbody></table></div></section>}
   </main>
