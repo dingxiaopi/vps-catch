@@ -218,6 +218,7 @@ export function Nest({ rates }: { rates: Rates }) {
           </div>
         </form>
         <div class="nest-total" id="total"></div>
+        <figure class="agenda" id="agenda" hidden><figcaption>未来 12 个月要付的钱</figcaption><div class="months" /><details class="history"><summary>按月列出</summary><div /></details></figure>
         <div id="machines"></div>
       </section>
       <section class="panel" id="renewal" hidden>

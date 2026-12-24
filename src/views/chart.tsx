@@ -2,7 +2,7 @@ import type { Deal } from '../db';
 import { CYCLES, REGIONS, isKey, type Region } from '../lib/dict';
 import { applyFilters, parseFilters } from '../lib/filter';
 import { annualCny, money, port, traffic, type Rates } from '../lib/format';
-import { LINES, bandLabel, floors, locate, offers, standing, type Floor, type Line, type Offer } from '../lib/market';
+import { LINES, METRICS, bandLabel, floors, locate, offers, standing, type Floor, type Line, type Metric, type Offer } from '../lib/market';
 import { Pick, cpuRam, disk } from './parts';
 
 const W = 1080, H = 440, LEFT = 62, TOP = 16, BOTTOM = 398, DOT = 9;
@@ -29,7 +29,7 @@ function swarm(ys: number[], half: number): number[] {
   });
 }
 
-function Plot({ list, line, mark }: { list: Offer[]; line: Floor[]; mark: number }) {
+function Plot({ list, line, mark, by }: { list: Offer[]; line: Floor[]; mark: number; by: Metric }) {
   const bands = line.map((f) => f.band), col = (W - LEFT - 12) / bands.length;
   const years = list.map((x) => x.year), lo = Math.log(Math.min(...years) * 0.68), hi = Math.log(Math.max(...years) * 1.15);
   const y = (v: number) => BOTTOM - ((BOTTOM - TOP) * (Math.log(v) - lo)) / (hi - lo);
@@ -43,9 +43,9 @@ function Plot({ list, line, mark }: { list: Offer[]; line: Floor[]; mark: number
   const step = line.map((f, i) => `${i ? 'V' : `M${LEFT} `}${y(f.best.year).toFixed(1)}H${(LEFT + col * (i + 1)).toFixed(1)}`).join('');
   return (
     <div class="plot" data-plot>
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${list.length} 个有货报价，按内存分列，越低越便宜。每一档的最低价见下表`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${list.length} 个有货报价，按${METRICS[by].label}分列，越低越便宜。每一档的最低价见下表`}>
         {ticks.map((t) => <g><path class="grid" d={`M${LEFT} ${y(t).toFixed(1)}H${W - 12}`} /><text class="tick" x={LEFT - 10} y={(y(t) + 4).toFixed(1)} text-anchor="end">{yuan(t)}</text></g>)}
-        {bands.map((b, i) => <text class="tick" x={(LEFT + col * (i + 0.5)).toFixed(1)} y={BOTTOM + 28} text-anchor="middle">{bandLabel(b)}{b === 32768 ? ' 以上' : ''}</text>)}
+        {bands.map((b, i) => <text class="tick" x={(LEFT + col * (i + 0.5)).toFixed(1)} y={BOTTOM + 28} text-anchor="middle">{bandLabel(b, by)}{b === METRICS[by].bands.at(-1) && b < Infinity ? ' 以上' : ''}</text>)}
         <path class="floor" d={step} />
         {points.map(({ x, cx, cy }) => {
           const on = best.has(x.plan.id), me = x.plan.id === mark;
@@ -60,19 +60,20 @@ function Plot({ list, line, mark }: { list: Offer[]; line: Floor[]; mark: number
 }
 
 export function MarketMap({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Record<string, string | undefined> }) {
-  const region = isKey(REGIONS, q.region) ? q.region : '', line = isKey(LINES, q.line) ? q.line : '', mark = Number(q.plan) || 0;
-  const list = offers(deals, rates, region, line), low = floors(list);
+  const region = isKey(REGIONS, q.region) ? q.region : '', line = isKey(LINES, q.line) ? q.line : '', by = isKey(METRICS, q.by) ? q.by : 'ram', mark = Number(q.plan) || 0, name = METRICS[by].label;
+  const list = offers(deals, rates, region, line, by), low = floors(list, by);
   // 整个地区都很贵，或者正在看的那档更贵时，跟着放宽
   const near = low.filter((f) => f.best.year <= CEILING), pinned = locate(list, mark);
   const top = near.length ? Math.max(CEILING, pinned?.year ?? 0) : Infinity, drawn = low.filter((f) => f.best.year <= top);
   const shown = list.filter((x) => x.year <= top);
-  const to = (r: string, l: string) => { const p = new URLSearchParams(Object.entries({ region: r, line: l }).filter(([, v]) => v)); return p.size ? `/map?${p}` : '/map'; };
+  const to = (r: string, l: string, m: string = by) => { const p = new URLSearchParams(Object.entries({ region: r, line: l, by: m === 'ram' ? '' : m }).filter(([, v]) => v)); return p.size ? `/map?${p}` : '/map'; };
   const none = parseFilters({ stock: '1' });
   const areas = (Object.keys(REGIONS) as Region[]).filter((r) => r !== 'other').map((r) => ({ r, n: applyFilters(deals, { ...none, region: r }, rates).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
   return (
     <main class="page market-map" id="main">
-      <div><h1>行情图</h1><p class="lead">一个点是一档在售配置，越低越便宜。黄线是捡漏线：想要至少这么多内存，最低要花多少钱。</p></div>
+      <div><h1>行情图</h1><p class="lead">一个点是一档在售配置，越低越便宜。黄线是捡漏线：想要至少这么多{name}，最低要花多少钱。</p></div>
       <div class="map-filters">
+        <nav class="seg" aria-label="按哪一项看">{(Object.keys(METRICS) as Metric[]).map((m) => <a rel="nofollow" href={to(region, line, m)} aria-current={m === by ? 'true' : undefined}>按{METRICS[m].label}</a>)}</nav>
         <nav class="chips" aria-label="地区"><a class="chip" href={to('', line)} aria-current={region ? undefined : 'true'}>全部地区</a>
           {areas.map(({ r }) => <a class="chip" rel="nofollow" href={to(r, line)} aria-current={r === region ? 'true' : undefined}>{REGIONS[r]}</a>)}</nav>
         <nav class="chips" aria-label="线路"><a class="chip" rel="nofollow" href={to(region, '')} aria-current={line ? undefined : 'true'}>线路不限</a>
@@ -81,15 +82,15 @@ export function MarketMap({ deals, rates, q }: { deals: Deal[]; rates: Rates; q:
       {pinned && <p class="notice plain">你在看的是 <b>{pinned.deal.provider_name} · {pinned.deal.title}</b>，折合 {yuan(pinned.year)}/年，图上用带黑圈的大点标出。</p>}
       {list.length ? <>
         <section class="panel">
-          <ul class="legend"><li><i class="on" />该内存起的最低价</li><li><i />其他在售配置</li><li class="muted">画出 {shown.length} 档{list.length > shown.length && `，另有 ${list.length - shown.length} 档年价超过 ${yuan(top)} 没画`}。纵轴按倍数拉开</li></ul>
-          <Plot list={shown} line={drawn} mark={pinned?.plan.id ?? 0} />
+          <ul class="legend"><li><i class="on" />该{name}起的最低价</li><li><i />其他在售配置</li><li class="muted">画出 {shown.length} 档{list.length > shown.length && `，另有 ${list.length - shown.length} 档年价超过 ${yuan(top)} 没画`}。纵轴按倍数拉开</li></ul>
+          <Plot list={shown} line={drawn} mark={pinned?.plan.id ?? 0} by={by} />
         </section>
         <section class="panel">
           <h2>捡漏线上有谁</h2>
           <div class="table-wrap"><table class="floors">
             <thead><tr><th>至少要</th><th>最低年价</th><th>比上一档</th><th>套餐</th><th>配置</th><th>第二便宜的商家</th><th><span class="sr-only">对比</span></th></tr></thead>
             <tbody>{low.map((f, i) => <tr>
-              <td>{f.band ? `${bandLabel(f.band)} 内存` : '内存不限'}</td>
+              <td>{f.band ? `${bandLabel(f.band, by)} ${name}` : `${name}随意`}</td>
               <td><b>{yuan(f.best.year)}</b><small>{paid(f.best)}</small></td>
               <td>{!i ? <span class="muted">起步价</span> : f.best.plan.id === low[i - 1]!.best.plan.id ? <>不加钱<small>同一台</small></> : `+${yuan(f.best.year - low[i - 1]!.best.year)}`}</td>
               <td><a href={link(f.best)}><b>{f.best.deal.provider_name}</b></a><small>{f.best.deal.title}</small></td>
@@ -98,7 +99,7 @@ export function MarketMap({ deals, rates, q }: { deals: Deal[]; rates: Rates; q:
               <td><Pick plan={f.best.plan} /></td>
             </tr>)}</tbody>
           </table></div>
-          <p class="muted">只算近 7 天核验有货、写明内存的配置，不含共享 IP 和仅 IPv6。年价按当前汇率折合，不代表续费价。优化线路本来就贵，比价时先选好线路。</p>
+          <p class="muted">只算近 7 天核验有货、写明{name}的配置，不含共享 IP 和仅 IPv6。年价按当前汇率折合，不代表续费价。优化线路本来就贵，比价时先选好线路。</p>
         </section>
       </> : <div class="empty"><p>这个地区和线路没有近期核验有货的报价。</p><a class="btn" href="/map">看全部行情</a></div>}
     </main>

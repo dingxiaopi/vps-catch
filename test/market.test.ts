@@ -31,6 +31,11 @@ describe('捡漏线', () => {
     expect(locate(list, 0)).toBeUndefined();
     expect(locate(list, 999999)).toBeUndefined();
   });
+  it('按流量看：不限流量是最高一档，也能满足所有低档', () => {
+    const some = deal([plan(100, { traffic_gb: 1000 })]), all = deal([plan(90, { traffic_gb: -1 })]), none = deal([plan(10, { traffic_gb: null })]);
+    const low = floors(offers([some, all, none], rates, '', '', 'traffic'), 'traffic');
+    expect(low.map((f) => [f.band, f.best.deal.id])).toEqual([[1000, all.id], [Infinity, all.id]]);
+  });
   it('价格位置不算自己，不足 4 款不下结论', () => {
     const me = deal([plan(100)]), rivals = [50, 90, 120, 200].map((y) => deal([plan(y)]));
     expect(standing([me, ...rivals], me, me.plans[0]!, rates)).toMatchObject({ cheaper: 2, years: [50, 90, 120, 200] });

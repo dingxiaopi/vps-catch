@@ -607,6 +607,45 @@
       notify('没有保存，请稍后重试');
     }
   }
+  /** 每月一根柱子，高度按金额。具体付哪几台在下面的清单里 */
+  async function renderAgenda(list) {
+    const box = $('#agenda');
+    if (!box) return;
+    box.hidden = !list.length;
+    if (!list.length) return;
+    const t = new Date(),
+      today = [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-');
+    let months;
+    try {
+      months = (await import('/renewal.js')).schedule(list.map((m) => ({ ...m, cost: yuan(m) })), today);
+    } catch {
+      box.hidden = true;
+      return;
+    }
+    const max = Math.max(...months.map((m) => m.total)),
+      name = (m) => Number(m.month.slice(5)) + '月',
+      full = (m) => m.month.slice(0, 4) + ' 年 ' + name(m);
+    box.querySelector('.months').replaceChildren(
+      ...months.map((m, i) => {
+        const col = node('div', ''),
+          bar = node('i', '');
+        bar.style.height = m.total ? Math.max(3, (m.total / max) * 100) + '%' : '0';
+        col.title = full(m) + '：' + (m.total ? money(m.total) + '，' + m.items.map((x) => x.label).join('、') : '不用付');
+        col.append(node('b', m.total ? '¥' + Math.round(m.total) : ''), bar, node('span', name(m)));
+        if (i && m.month.endsWith('-01')) col.lastChild.prepend(node('em', m.month.slice(2, 4) + '年'));
+        return col;
+      }),
+    );
+    box.querySelector('details > div').replaceChildren(
+      ...months
+        .filter((m) => m.total)
+        .map((m) => {
+          const p = node('p', '');
+          p.append(node('b', full(m) + ' ' + money(m.total)), ...m.items.map((x) => node('span', x.date.slice(5) + ' ' + x.label + ' ' + money(x.cost) + (x.late ? '（已过期）' : ''))));
+          return p;
+        }),
+    );
+  }
   function renderMachines() {
     closeRenewal();
     machines.replaceChildren();
@@ -616,6 +655,7 @@
       ? list.length + ' 台　月均 ' + money(year / 12) + '　年均 ' + money(year)
       : '添加第一台机器，计算年度续费预算。';
     syncDue();
+    renderAgenda(list);
     list
       .map((m, i) => ({ m, i }))
       .sort((a, b) => a.m.due.localeCompare(b.m.due))

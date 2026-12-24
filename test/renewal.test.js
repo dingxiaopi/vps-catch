@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { compareRenewal, nextDue } from '../public/renewal.js';
+import { describe, expect, it } from 'vitest';
+import { compareRenewal, nextDue, schedule } from '../public/renewal.js';
 
 const machine = { cost: 50, months: 1, region: 'japan' };
 const criteria = { fee: 20, overlap: 10, target: 100, ram: 2, cpu: 1, disk: 20, verified: false };
@@ -37,4 +37,25 @@ it('标记已续费时顺延到期日，月底不漂移', () => {
   expect(nextDue('2027-01-31', 1)).toBe('2027-02-28');
   expect(nextDue('2027-02-28', 1, 31)).toBe('2027-03-31');
   expect(nextDue('2028-02-29', 12)).toBe('2029-02-28');
+});
+
+describe('付款日历', () => {
+  const vps = (o) => ({ label: 'a', cost: 10, months: 1, due: '2026-12-31', ...o });
+  it('月底到期的每个月都有，不会越推越早', () => {
+    const list = schedule([vps()], '2026-12-25');
+    expect(list.map((m) => m.total)).toEqual(Array(12).fill(10));
+    expect([list[2].items[0].date, list[3].items[0].date]).toEqual(['2027-02-28', '2027-03-31']);
+  });
+  it('年付只在到期那个月出现，三年付超出范围就没有', () => {
+    const list = schedule([vps({ months: 12, due: '2027-03-05', cost: 99 }), vps({ months: 36, due: '2028-01-01' })], '2026-12-25');
+    expect(list.filter((m) => m.total).map((m) => [m.month, m.total])).toEqual([['2027-03', 99]]);
+  });
+  it('过期没续的算在本月一次，不把漏掉的都堆上来', () => {
+    const list = schedule([vps({ due: '2026-05-10' })], '2026-12-25');
+    expect(list[0].items).toMatchObject([{ date: '2026-05-10', late: true }]);
+    expect(list.slice(1).every((m) => m.total === 10)).toBe(true);
+  });
+  it('本月已过期的标出来', () => {
+    expect(schedule([vps({ due: '2026-12-20', months: 12 })], '2026-12-25')[0].items[0].late).toBe(true);
+  });
 });

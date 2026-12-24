@@ -564,3 +564,13 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .standing svg { display: block; width: 100%; height: auto; } .standing .grid { stroke: var(--line); } .standing .rival { stroke: var(--muted); stroke-width: 1.5; opacity: .55; } .standing circle { fill: var(--tag); stroke: var(--ink); stroke-width: 2; } .standing small { font-size: 12px; }
 .prose .code { max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: left; }
 .limit { padding: 12px 14px; border-radius: 12px; background: var(--tint); font-size: 13px; color: var(--muted); } .limit b { display: block; font-size: 14px; color: var(--text); } .limit a { color: var(--link); }
+
+/* 我的鸡窝：未来 12 个月的付款 */
+.agenda { display: grid; gap: 12px; margin: 0; } .agenda figcaption { font-size: 14px; color: var(--muted); }
+.months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); height: 170px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.months div { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; min-height: 0; padding-top: 24px; }
+.months i { width: min(24px, 60%); flex: none; max-height: calc(100% - 22px); border-radius: 4px 4px 0 0; background: var(--tag); } .months div:hover i { background: var(--ink); }
+.months b { font-size: 13px; } .months span { position: absolute; top: calc(100% + 6px); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.months em { font-style: normal; }
+.agenda .history p { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; } .agenda .history b { color: var(--text); min-width: 170px; } .agenda .history > div { display: grid; gap: 6px; }
+@media (max-width: 760px) { .months em { display: none; } .months b { font-size: 10px; } .months span { font-size: 10px; } .agenda .history b { flex: 1 0 100%; } }

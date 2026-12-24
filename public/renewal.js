@@ -30,3 +30,30 @@ export function nextDue(due, months, day = Number(due.slice(8))) {
   last.setUTCDate(Math.min(day, last.getUTCDate()));
   return last.toISOString().slice(0, 10);
 }
+
+/**
+ * 接下来 12 个月每月要付多少。machines 的 cost 是每期人民币金额。
+ * 已经过期还没续的，算在本月；同一个月付几次就加几次。
+ */
+export function schedule(machines, today) {
+  const start = today.slice(0, 7);
+  const months = Array.from({ length: 12 }, (_, i) => ({ month: nextDue(start + '-01', i).slice(0, 7), total: 0, items: [] }));
+  const at = new Map(months.map((m) => [m.month, m]));
+  for (const m of machines) {
+    const day = m.day ?? Number(m.due.slice(8));
+    // 每次都从最初的到期日往后推，免得月底的日子越推越早
+    for (let i = 0; ; i++) {
+      const date = nextDue(m.due, m.months * i, day);
+      const slot = at.get(date < start ? start : date.slice(0, 7));
+      if (!slot) break;
+      slot.total += m.cost;
+      slot.items.push({ label: m.label, date, cost: m.cost, late: date < today });
+      if (date < start) {
+        // 过期很久的，补交一次之后从本月往后算，不把漏掉的每一期都堆上来
+        while (nextDue(m.due, m.months * (i + 1), day).slice(0, 7) <= start) i++;
+      }
+    }
+  }
+  for (const m of months) m.items.sort((a, b) => a.date.localeCompare(b.date));
+  return months;
+}
