@@ -39,3 +39,9 @@ test('破云同一机房的几个规格归成一款，整机定制和官网看�
 test('核心数的几种写法', () => {
   for (const [text, n] of [['CPU Core: 2 AMD EPYC™ 7003 / Memory: 6GB', 2], ['4 AMD EPYC cores / 8 GB memory', 4], ['1+ vCore EPYC 7002 CPU / 1+ GB', 1]] as const) expect(specs(text, '').cpu).toBe(n);
 });
+test('名称里的“已售罄”去掉，卖完前后是同一款', () => {
+  const at = (name: string, status: string) => only(raw('newshop', { id: 'catalog-newshop:0123456789abcdef', name, status, region: '英国' }))!.plans[0]!;
+  const before = at('UK-ISP-A', 'available');
+  for (const name of ['UK-ISP-A 已售罄', 'UK-ISP-A（已售罄）', 'UK-ISP-A [Sold Out]', 'UK-ISP-A - 缺货']) expect(at(name, 'unavailable')).toMatchObject({ name: 'UK-ISP-A', ext_id: before.ext_id, stock: 'out_of_stock' });
+  expect(at('售罄', 'unavailable').name).toBe('售罄');
+});

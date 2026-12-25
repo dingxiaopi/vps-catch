@@ -117,7 +117,8 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
       const cents = Math.round((r.priceValue ?? 0) * 100);
       if (!currency || !cycle || !(cents > 0)) { skipped.push(`${r.provider} ${r.name}：价格看不懂（${price || '空'}）`); continue; }
 
-      const name = r.name.replace(/\s+\d+ 可用$/, '');
+      // 有的商家卖完后在名称里加“已售罄”。去掉它，才认得出是同一款，不会当成上新
+      const name = r.name.replace(/\s+\d+ 可用$/, '').replace(/\s*[-–|（(\[【]?\s*(?:已售罄|已售完|售罄|缺货|补货中|sold\s?out|out of stock)\s*[)）\]】]?$/i, '') || r.name;
       const [series, variant] = name.includes(' · ') ? [name.slice(0, name.indexOf(' · ')), name.slice(name.indexOf(' · ') + 3)] : [null, name];
       // 编号结尾是 16 位哈希时，它由网址算出来，同一款从不同页面读到会变，改用“地区 + 线路 + 名称 + 周期”
       const unstable = /:[0-9a-f]{16}$/.test(r.id);

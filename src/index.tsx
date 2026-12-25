@@ -226,7 +226,7 @@ app.get('/changes.rss', async (c) => c.body(changesFeed(await recentChanges(c.en
 app.get('/changes', async (c) => {
   const type = c.req.query('type');
   const [events, { deals }] = await Promise.all([recentChanges(c.env.DB), snapshot(c)]);
-  const added = arrivals(deals, now() - 30 * 86400).map(({ deal: d, plan: p, at }) => ({
+  const added = arrivals(deals, now() - 30 * 86400).filter((x) => x.plan.stock !== 'out_of_stock').map(({ deal: d, plan: p, at }) => ({
     plan_id: p.id, kind: 'new' as const, old_cents: p.price_cents, new_cents: p.price_cents, at, currency: p.currency, cycle: p.cycle, stock: p.stock, plan: p.name,
     deal_id: d.id, slug: d.slug, title: d.title, provider_name: d.provider_name, provider_slug: d.provider_slug,
   }));
