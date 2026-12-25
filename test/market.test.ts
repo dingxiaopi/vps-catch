@@ -1,3 +1,4 @@
+import { suits } from '../src/lib/learn';
 import { describe, expect, it } from 'vitest';
 import type { Deal, Plan } from '../src/db';
 import { now } from '../src/lib/format';
@@ -43,7 +44,7 @@ describe('捡漏线', () => {
   });
 });
 
-describe('抓一台', () => {
+describe('帮我选', () => {
   const wish = { use: 'site', net: '', region: '' as const, cap: 200 };
   it('三台各有理由，都在预算内', () => {
     const cheap = deal([plan(60)]), big = deal([plan(180, { ram_mb: 8192 })]), monthly = deal([plan(10, { cycle: 'monthly' })]), over = deal([plan(300, { ram_mb: 16384 })]);
@@ -59,7 +60,7 @@ describe('抓一台', () => {
     expect(choose([deal([plan(60)]), deal([plan(70)])], wish, rates).picks.map((p) => p.label)).toEqual(['最省钱']);
   });
   it('都不限流量时按价格排，不会因为无穷大出错', () => {
-    const a = deal([plan(90, { traffic_gb: -1 })]), b = deal([plan(80, { traffic_gb: -1 })]), c = deal([plan(50, { traffic_gb: 6000 })]);
+    const a = deal([plan(90, { traffic_gb: -1, disk_gb: 100 })]), b = deal([plan(80, { traffic_gb: -1, disk_gb: 100 })]), c = deal([plan(50, { traffic_gb: 12000, disk_gb: 100 })]);
     const { picks } = choose([a, b, c], { ...wish, use: 'flow' }, rates);
     expect(picks.map((p) => [p.label, p.deal.id])).toEqual([['最省钱', c.id], ['月流量最大', b.id]]);
   });
@@ -67,6 +68,21 @@ describe('抓一台', () => {
     const plain = deal([plan(60)]), gia = deal([plan(150)], { routes: ['cn2gia'] });
     expect(choose([plain, gia], { ...wish, net: 'ct' }, rates)).toMatchObject({ relaxed: false, pool: [{ year: 150 }] });
     expect(choose([plain, gia], { ...wish, net: 'ct', cap: 100 }, rates)).toMatchObject({ relaxed: true, pool: [{ year: 60 }] });
+  });
+  it('预算不够就往上加到有为止，并说多花多少', () => {
+    const list = [deal([plan(450)]), deal([plan(900)])];
+    expect(choose(list, { ...wish, cap: 100 }, rates)).toMatchObject({ raised: 500, picks: [{ deal: { id: list[0]!.id }, why: '符合条件的 1 款里年价最低，比你的预算多 ¥350' }] });
+    expect(choose([deal([plan(3000)])], wish, rates)).toMatchObject({ raised: Infinity });
+    expect(choose(list, { ...wish, cap: 500 }, rates).raised).toBeUndefined();
+    expect(choose([], wish, rates).picks).toEqual([]);
+  });
+  it('推荐的每一台，详情页都说够做这件事', () => {
+    const list = [5, 10, 20, 40, 80, 500].flatMap((disk_gb) => [512, 1024, 4096].map((ram_mb) => deal([plan(60, { disk_gb, ram_mb, cpu: 2, traffic_gb: -1 })])));
+    for (const [use, job] of [['site', '个人博客、作品集'], ['docker', 'Docker 自建服务'], ['store', '异地备份、网盘']] as const) {
+      const { pool } = choose(list, { ...wish, use }, rates);
+      expect(pool.length).toBeGreaterThan(0);
+      for (const x of pool) expect(suits(x.plan)!.ok.map((j) => j.name)).toContain(job);
+    }
   });
   it('均匀取样保留最便宜和最贵的', () => {
     expect(spread([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([1, 4, 7]);

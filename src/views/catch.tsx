@@ -34,7 +34,7 @@ const Booth = ({ first }: { first: { m: any; code: string }[] }) => (
 export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Record<string, string | undefined> }) {
   const use = q.use && Object.hasOwn(USES, q.use) ? q.use : 'site', net = q.net && Object.hasOwn(NETS, q.net) ? q.net : '';
   const region = isKey(REGIONS, q.region) ? q.region : '', cap = CAPS.includes(Number(q.cap)) ? Number(q.cap) : 200;
-  const { pool, picks, relaxed } = choose(deals, { use, net, region, cap }, rates);
+  const { pool, picks, relaxed, raised } = choose(deals, { use, net, region, cap }, rates);
   const none = parseFilters({ stock: '1' });
   const areas = (Object.keys(REGIONS) as Region[]).filter((r) => r !== 'other').map((r) => [r, applyFilters(deals, { ...none, region: r }, rates).length] as const).filter(([r, n]) => n > 0 || r === region).sort((a, b) => b[1] - a[1]);
   // 头 7 台先摆出来，尽量各种大小都有；其余的给“换一批”
@@ -53,6 +53,7 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
         <noscript><button class="btn">找一找</button></noscript>
         {picks.length > 0 && <a class="btn see" href="#picks">{pool.length} 款符合，看挑好的{['', '一', '两', '三'][picks.length]}台 ↓</a>}
       </form>
+      {raised && picks.length > 0 && <p class="notice warn">一年 ¥{cap} 买不到够用的，下面是{Number.isFinite(raised) ? ` ¥${raised} 以内` : '不限预算'}的。</p>}
       {relaxed && <p class="notice warn">预算内没有标注适合{NETS[net]!.label}线路的机器，下面是不挑线路的结果，访问速度要自己测。</p>}
       {picks.length ? <>
         <section class="trio" aria-labelledby="picks"><h2 id="picks">先看这{['', '一', '两', '三'][picks.length]}台 <small class="muted">{USES[use]!.tip}，符合的有 {pool.length} 款</small></h2>
@@ -71,7 +72,7 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
           <div id="prize" aria-live="polite"><p class="muted">移动爪子，对准机器正中再下爪。底下写着机房所在地，? 表示商家没写明</p></div>
         </section>
         <section class="panel trophies" id="trophies" aria-labelledby="won" hidden><h2 id="won">战利品 <small class="muted" /></h2><ul /></section>
-      </> : <div class="empty"><h2>这个预算里没有合适的</h2><p>{USES[use]!.label}：需要{USES[use]!.tip}，一年 ¥{cap} 以内没有有货的。加点预算，或者放宽机房。</p>
+      </> : <div class="empty"><h2>现在没有合适的</h2><p>{USES[use]!.label}：需要{USES[use]!.tip}，眼下没有有货的。换个机房试试。</p>
         {cap < 1000 && <a class="btn" href={`/catch?${new URLSearchParams({ use, cap: String(CAPS[CAPS.indexOf(cap) + 1]), net, region })}`}>加到 ¥{CAPS[CAPS.indexOf(cap) + 1]}</a>}</div>}</div>
       <p class="muted">只从近 7 天核验有货的套餐里选，不含共享 IP 和仅 IPv6。返佣不影响结果。线路以商家标注为准。</p>
     </main>

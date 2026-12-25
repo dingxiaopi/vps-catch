@@ -109,7 +109,7 @@ export function MarketMap({ deals, rates, q, past }: { deals: Deal[]; rates: Rat
           <Plot list={shown} line={drawn} mark={pinned?.plan.id ?? 0} by={by} />
         </section>
         <section class="panel">
-          <h2>捡漏线上有谁</h2>
+          <h2>每一档最便宜的是谁</h2>
           <div class="table-wrap"><table class="floors">
             <thead><tr><th>至少要</th><th>最低年价</th><th>比上一档</th><th>套餐</th><th>配置</th><th>第二便宜的商家</th><th><span class="sr-only">对比</span></th></tr></thead>
             <tbody>{low.map((f, i) => <tr>
