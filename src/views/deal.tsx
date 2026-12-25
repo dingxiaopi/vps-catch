@@ -3,16 +3,26 @@ import { totalCny, renewalCents } from '../lib/cost';
 import { CYCLES, FACTS, RENEWALS, STOCKS } from '../lib/dict';
 import { variants } from '../lib/filter';
 import { annualCny, beijingDay, beijingTime, money, port, ram, size, traffic, type Rates } from '../lib/format';
+import { needName, suits } from '../lib/learn';
 import { TREND_DAYS, priceStats, type Sample } from '../lib/history';
 import type { Alternative, alternatives, breakeven } from '../lib/similar';
 import type { standing, strength } from '../lib/market';
 import { Standing } from './chart';
+import { show } from '../../public/build.js';
 import { machineHeight } from '../../public/machine.js';
 import { FactLine } from './provider';
 import { Blueprint, BuyButton, CardSpecs, Checked, DealCards, Fav, Follow, Logo, Machine, Pick, Places, Price, StockBadge, Tags, cpuRam, disk } from './parts';
 
 const yuan = (n: number) => `¥${n.toFixed(n < 1000 ? 2 : 0)}`;
 const nameOf = (p: Plan) => p.name ?? cpuRam(p) ?? '基础款';
+
+/** 这一档够做什么，和百科里的起步配置比。共用 IP 或只有 IPv6 的，不推荐要让别人访问的用途 */
+function Suits({ deal, plan }: { deal: Deal; plan: Plan }) {
+  const fit = suits(plan, deal.routes.includes('nat') || /仅 IPv6/.test(deal.title));
+  if (!fit) return null;
+  return <div class="suits"><p>{fit.ok.length ? <><b>够做</b>{fit.ok.slice(0, 4).map((j) => <a href="/learn#jobs">{j.name}</a>)}</> : <span>配置比常见用途的起步要求小，适合只跑一个小程序</span>}</p>
+    {fit.next && <p class="muted">想做“{fit.next.job.name}”，{needName(fit.next.key)}最好有 {show(fit.next.key, fit.next.job.need[fit.next.key])}</p>}</div>;
+}
 
 /** 型号去掉共同的开头，例如 “Japan Standard - SMALL” 只留 “SMALL”，窄格子里才看得出区别 */
 export function shortNames(names: string[]): string[] {
@@ -139,6 +149,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
               {enough > 1 && enough < 12 && <p class="muted">要用 {enough} 个月以上，年付才比月付划算。{deal.renewal !== 'same' && '按首期价格算。'}</p>}
               {power.length > 0 && <dl class="power">{power.map((x) => <><dt>{x.label}</dt><dd><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" /><rect class="on" width={Math.max(2, x.below * 100).toFixed(1)} height="6" /></svg>
                 {x.below < 0.05 ? '在售里最小的一批' : `比 ${Math.min(99, Math.round(x.below * 100))}% 的在售机器大`}</dd></>)}</dl>}
+              <Suits deal={deal} plan={chosen} />
               <p class="muted how">机身多一层，内存翻一倍。底座盘位看硬盘，亮灯看带宽。<a href="/learn">参数是什么意思</a></p>
             </div>
           </div>

@@ -777,3 +777,5 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 .store #scene[hidden] { display: block !important; visibility: hidden; } #scene:empty { height: 268px; } #total:empty { min-height: 62px; }
 @media (max-width: 760px) { #scene:empty { height: 189px; } }
 @media (scripting: none) { .store :is(#scene, #total) { display: none !important; } }
+/* 详情页：这台够做什么 */
+.suits { display: grid; gap: 6px; font-size: 14px; } .suits p { margin: 0; } .suits p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .suits b { margin-right: 4px; font-weight: 600; } .suits a { padding: 0 10px; border-radius: 99px; background: var(--soft); font-size: 13px; line-height: 28px; } .suits a:hover { box-shadow: inset 0 0 0 1px var(--text); }

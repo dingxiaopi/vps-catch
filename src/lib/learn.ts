@@ -19,18 +19,37 @@ export const fileSeconds = (mbps: number, gb = 1) => (gb * GB) / mbps;
 export const perTb = { pages: Math.round(1e6 / 2), videoHours: Math.round((1000 * GB) / 5 / 3600), steadyMbps: (1000 * GB) / (30 * 86400) };
 export const span = (seconds: number) => (seconds < 60 ? `${Math.round(seconds * 10) / 10} 秒` : seconds < 3600 ? `${Math.round(seconds / 6) / 10} 分钟` : seconds < 172800 ? `${Math.round(seconds / 360) / 10} 小时` : `${Math.round(seconds / 8640) / 10} 天`);
 
-export type Job = { name: string; first: string; need: { ram: number; cpu: number; disk: number; traffic: number }; note: string };
+export type Job = { name: string; first: string; need: { ram: number; cpu: number; disk: number; traffic: number }; note: string; /** 要让别人直接访问，共用 IP 的机器不合适 */ open?: boolean };
 /** 用途对应的起步配置，单位和“捏一台”的刻度一致 */
 export const JOBS: Job[] = [
   { name: '学 Linux、练手', first: '价格', need: { ram: 512, cpu: 1, disk: 10, traffic: 0 }, note: '先买月付，弄坏了重装就行。' },
-  { name: '个人博客、作品集', first: '内存', need: { ram: 1024, cpu: 1, disk: 20, traffic: 500 }, note: '静态网站 512 MB 也够，WordPress 建议 1 GB 起。' },
+  { name: '个人博客、作品集', first: '内存', need: { ram: 1024, cpu: 1, disk: 20, traffic: 500 }, note: '静态网站 512 MB 也够，WordPress 建议 1 GB 起。', open: true },
   { name: '脚本、机器人、探针', first: '价格', need: { ram: 512, cpu: 1, disk: 10, traffic: 500 }, note: '几乎不占资源。别用唯一一台机器监控它自己。' },
   { name: 'Docker 自建服务', first: '内存', need: { ram: 2048, cpu: 2, disk: 40, traffic: 1000 }, note: '每多一个服务，大约多留 200 到 500 MB 内存。' },
   { name: '数据库、小型业务', first: '内存和硬盘', need: { ram: 4096, cpu: 2, disk: 80, traffic: 1000 }, note: '选 NVMe，并且在另一家商家放一份备份。' },
   { name: '异地备份、网盘', first: '硬盘', need: { ram: 512, cpu: 1, disk: 500, traffic: 1000 }, note: 'CPU 不重要。线路决定你上传有多快。' },
-  { name: '下载、大文件分发', first: '流量和带宽', need: { ram: 1024, cpu: 1, disk: 80, traffic: 10000 }, note: '先问清超量以后是限速还是停机。' },
+  { name: '下载、大文件分发', first: '流量和带宽', need: { ram: 1024, cpu: 1, disk: 80, traffic: 10000 }, note: '先问清超量以后是限速还是停机。', open: true },
   { name: 'Minecraft 开服', first: '单核性能和内存', need: { ram: 4096, cpu: 2, disk: 40, traffic: 1000 }, note: '原版几个人玩从 4 GB 起，大型整合包要 8 GB 以上。延迟比带宽重要。' },
 ];
+const NEED = { ram: '内存', cpu: '核心', disk: '硬盘', traffic: '月流量' } as const;
+type Specs = { cpu: number | null; ram_mb: number | null; disk_gb: number | null; traffic_gb: number | null };
+/**
+ * 这一档够做什么。要用到的配置有一项没注明，就不判断那种用途，也不猜。
+ * ok 从要求高的排到低的；next 是只差一项、而且差得最少的用途，差四倍以上的不提
+ */
+export function suits(p: Specs, shared = false): { ok: Job[]; next: { job: Job; key: keyof Job['need'] } | null } | null {
+  const have = { ram: p.ram_mb, cpu: p.cpu, disk: p.disk_gb, traffic: p.traffic_gb === -1 ? Infinity : p.traffic_gb };
+  if (have.ram == null) return null;
+  const heavy = (a: Job, b: Job) => b.need.ram - a.need.ram || b.need.disk - a.need.disk || b.need.traffic - a.need.traffic;
+  const judged = JOBS.filter((j) => !(shared && j.open)).flatMap((job) => {
+    const keys = (Object.keys(NEED) as (keyof Job['need'])[]).filter((k) => job.need[k] > 0);
+    return keys.some((k) => have[k] == null) ? [] : [{ job, lacks: keys.filter((k) => have[k]! < job.need[k]) }];
+  }).sort((a, b) => heavy(a.job, b.job));
+  if (!judged.length) return null;
+  const near = judged.filter((x) => x.lacks.length === 1).map(({ job, lacks: [key] }) => ({ job, key: key!, gap: job.need[key!] / have[key!]! })).filter((x) => x.gap <= 4).sort((a, b) => a.gap - b.gap)[0];
+  return { ok: judged.filter((x) => !x.lacks.length).map((x) => x.job), next: near ? { job: near.job, key: near.key } : null };
+}
+export const needName = (key: keyof Job['need']) => NEED[key];
 export const POOR_FIT = [
   ['跑大语言模型', '普通 VPS 没有显卡，内存够也很慢。租 GPU 服务器或直接用 API 更划算。'],
   ['长时间占满 CPU', '挖矿、转码、压测多半违反共享核心的使用条款，会被限速或停机。'],

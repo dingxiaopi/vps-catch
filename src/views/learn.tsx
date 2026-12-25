@@ -12,9 +12,12 @@ const PARAM = { ram: (v: number) => `ram=${v / 1024}`, disk: (v: number) => `dis
 const wantUrl = (n: { ram: number; cpu: number; disk: number; traffic: number }) => `/build?${PARAM.ram(n.ram)}&cpu=${n.cpu}&${PARAM.disk(n.disk)}&${PARAM.traffic(n.traffic)}`;
 const PARTS = [['ram', '内存', '同时能开多少程序'], ['cpu', '核心', '算得快不快'], ['disk', '硬盘', '能放多少东西'], ['traffic', '月流量', '一个月能传多少'], ['port', '带宽', '同一时刻传多快'], ['route', '线路', '从国内连快不快']] as const;
 
+const CORES = [[1, '网站、脚本'], [2, '几个服务同时跑'], [4, '编译、处理图片'], [8, '多人业务、大型游戏服']] as const;
+
 export function Learn({ deals, rates }: { deals: Deal[]; rates: Rates }) {
   const rows = unpack(pack(deals, rates));
   const jobs = JOBS.map((job) => ({ job, best: find(rows, { ...job.need, region: '', line: '' }) }));
+  const cores = CORES.map(([n, text]) => [n, text, find(rows, { ram: 256, cpu: n, disk: 0, traffic: 0, region: '', line: '' })[0]] as const);
   return (
     <main id="main" class="page learn">
       <div><h1>VPS 百科</h1><p class="lead">每个参数是什么意思，做什么事要多大配置。旁边的价格是本站现在收录的有货最低价，会跟着报价变。</p></div>
@@ -55,9 +58,10 @@ export function Learn({ deals, rates }: { deals: Deal[]; rates: Rates }) {
 
       <div class="cols">
         <section class="panel"><h2 id="cpu">核心</h2>
-          <p>做网站、跑脚本，1 核就够。多个服务同时跑，或者要编译、压缩、处理图片，选 2 核以上。</p>
-          <p>核心数不等于性能。同样是 1 核，新的 AMD Ryzen 比十年前的 Xeon 快好几倍，商品说明里写了型号的更放心。</p>
-          <p>便宜的 VPS 大多是共享核心，短时间跑满没事，一直跑满会被限速或警告。</p>
+          <p>同时能算几件事。做网站很少用满，内存往往先不够。</p>
+          <table class="ports"><thead><tr><th>核心</th><th>够做什么</th><th>有货最低</th></tr></thead>
+            <tbody>{cores.map(([n, text, best]) => <tr><td>{n} 核</td><td>{text}</td><td>{best ? <a href={wantUrl({ ram: 256, cpu: n, disk: 0, traffic: 0 })}>{yuan(best.year)}/年</a> : '暂无'}</td></tr>)}</tbody></table>
+          <p>核心数不等于性能。同样是 1 核，新的 AMD Ryzen 比十年前的 Xeon 快好几倍。便宜的 VPS 大多是共享核心，一直跑满会被限速或警告。</p>
         </section>
         <section class="panel"><h2 id="port">带宽</h2>
           <p>带宽是最高速度，流量是总量，两个都要看。</p>
