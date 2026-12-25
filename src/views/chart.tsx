@@ -1,3 +1,5 @@
+import { raw } from 'hono/html';
+import { AREAS, areaOf, machineBody, machineHeight } from '../../public/machine.js';
 import type { Deal, FloorDay } from '../db';
 import { TREND_DAYS } from '../lib/history';
 import { REGIONS, isKey, type Region } from '../lib/dict';
@@ -39,15 +41,18 @@ function Plot({ list, line, mark, by }: { list: Offer[]; line: Floor[]; mark: nu
     return mine.map((x, k) => ({ x, cx: LEFT + col * (i + 0.5) + xs[k]!, cy: y(x.year) }));
   }).sort((a, b) => Number(a.x.plan.id === mark) - Number(b.x.plan.id === mark) || Number(best.has(a.x.plan.id)) - Number(best.has(b.x.plan.id)));
   const step = line.map((f, i) => `${i ? 'V' : `M${LEFT} `}${y(f.best.year).toFixed(1)}H${(LEFT + col * (i + 1)).toFixed(1)}`).join('');
+  // 按内存看时，横轴每一档站一台那么高的机器
+  const size = 0.52, stand = by === 'ram' ? machineHeight(65536) * size - 26 : 0, tall = H + stand;
   return (
     <div class="plot" data-plot>
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${list.length} 个有货报价，按${METRICS[by].label}分列，越低越便宜。每一档的最低价见下表`}>
+      <svg viewBox={`0 0 ${W} ${tall}`} role="group" aria-label={`${list.length} 个有货报价，按${METRICS[by].label}分列，越低越便宜。每一档的最低价见下表`}>
         {ticks.map((t) => <g><path class="grid" d={`M${LEFT} ${y(t).toFixed(1)}H${W - 12}`} /><text class="tick" x={LEFT - 10} y={(y(t) + 4).toFixed(1)} text-anchor="end">{yuan(t)}</text></g>)}
-        {bands.map((b, i) => <text class="tick" x={(LEFT + col * (i + 0.5)).toFixed(1)} y={BOTTOM + 28} text-anchor="middle">{bandLabel(b, by)}{b === METRICS[by].bands.at(-1) && b < Infinity ? ' 以上' : ''}</text>)}
+        {by === 'ram' && bands.map((b, i) => <g aria-hidden="true" transform={`translate(${(LEFT + col * (i + 0.5)).toFixed(1)} ${BOTTOM + stand + 6}) scale(${size})`}>{raw(machineBody({ ram: b || 256 } as Parameters<typeof machineBody>[0]))}</g>)}
+        {bands.map((b, i) => <text class="tick" x={(LEFT + col * (i + 0.5)).toFixed(1)} y={BOTTOM + stand + 28} text-anchor="middle">{bandLabel(b, by)}{b === METRICS[by].bands.at(-1) && b < Infinity ? ' 以上' : ''}</text>)}
         <path class="floor" d={step} />
         {points.map(({ x, cx, cy }) => {
           const on = best.has(x.plan.id), me = x.plan.id === mark;
-          return <a href={link(x)} class={me ? 'me' : on ? 'on' : undefined} tabindex={on || me ? 0 : -1} aria-label={`${x.deal.provider_name} ${spec(x.plan)}，约 ${yuan(x.year)} 每年`} data-t={`${x.deal.provider_name} · ${x.deal.title}`} data-s={spec(x.plan)} data-p={`${yuan(x.year)}/年`} data-pay={`实付 ${paid(x.plan)}`} data-m={[x.plan.cpu, x.plan.ram_mb, x.plan.disk_gb, x.plan.port_mbps, ...x.deal.regions].join()}>
+          return <a href={link(x)} class={me ? 'me' : on ? 'on' : areaOf(x.deal.regions)} tabindex={on || me ? 0 : -1} aria-label={`${x.deal.provider_name} ${spec(x.plan)}，约 ${yuan(x.year)} 每年`} data-t={`${x.deal.provider_name} · ${x.deal.title}`} data-s={spec(x.plan)} data-p={`${yuan(x.year)}/年`} data-pay={`实付 ${paid(x.plan)}`} data-m={[x.plan.cpu, x.plan.ram_mb, x.plan.disk_gb, x.plan.port_mbps, ...x.deal.regions].join()}>
             <circle cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={me ? 9 : on ? 7 : 4} /></a>;
         })}
         {line.map((f, i) => f.best.band === f.band && <text class="cost" x={(LEFT + col * (i + 0.5)).toFixed(1)} y={(y(f.best.year) + 25).toFixed(1)} text-anchor="middle">{yuan(f.best.year)}</text>)}
@@ -100,7 +105,7 @@ export function MarketMap({ deals, rates, q, past }: { deals: Deal[]; rates: Rat
       {pinned && <p class="notice plain">你在看的是 <b>{pinned.deal.provider_name} · {pinned.deal.title}</b>，折合 {yuan(pinned.year)}/年，图上用带黑圈的大点标出。</p>}
       {list.length ? <>
         <section class="panel">
-          <ul class="legend"><li><i class="on" />该{name}起的最低价</li><li><i />其他在售配置</li><li class="muted">画出 {shown.length} 档{list.length > shown.length && `，另有 ${list.length - shown.length} 档年价超过 ${yuan(top)} 没画`}。纵轴按倍数拉开</li></ul>
+          <ul class="legend"><li><i class="on" />该{name}起的最低价</li>{(Object.keys(AREAS) as (keyof typeof AREAS)[]).map((k) => [k, shown.filter((x) => areaOf(x.deal.regions) === k).length] as const).filter(([, n]) => n > 0).map(([k, n]) => <li><i class={k} />{AREAS[k]} <span class="muted">{n}</span></li>)}<li class="muted">画出 {shown.length} 档{list.length > shown.length && `，另有 ${list.length - shown.length} 档年价超过 ${yuan(top)} 没画`}。纵轴按倍数拉开</li></ul>
           <Plot list={shown} line={drawn} mark={pinned?.plan.id ?? 0} by={by} />
         </section>
         <section class="panel">

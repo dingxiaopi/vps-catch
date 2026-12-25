@@ -61,7 +61,15 @@
   const stage = $('#machine-stage'), claw = $('#claw'), grab = $('#grab'), rope = $('#rope'), layer = $('#balls'), prize = $('#prize'), drop = $('#drop');
   const { machine, machineBody, machineHeight } = await import('/machine.js');
   const all = JSON.parse(booth.dataset.prizes), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MIN = 60, MAX = 660, SIZE = 0.78;
+  // 手机上舞台窄一些、机器大一些，一次摆 4 台
+  const small = matchMedia('(max-width: 480px)').matches, SIZE = small ? 0.9 : 0.78, MANY = small ? 4 : 7, MIN = small ? 190 : 60, MAX = 720 - MIN;
+  if (small && $('#ground')) {
+    stage.setAttribute('viewBox', '140 0 440 400');
+    $('#glass').setAttribute('x', 148);
+    $('#glass').setAttribute('width', 424);
+    $('#rail').setAttribute('d', 'M170 40H550');
+    $('#ground').setAttribute('d', 'M148 356H572V370a22 22 0 0 1-22 22H170a22 22 0 0 1-22-22z');
+  }
   let queue = [...all], fresh = true, balls = [], x = 360, busy = false, tries = 0, wins = 0;
   const hint = prize.innerHTML;
 
@@ -85,8 +93,8 @@
 
   function fill() {
     layer.replaceChildren();
-    if (queue.length < Math.min(7, all.length)) queue = shuffle([...all]);
-    const batch = queue.splice(0, 7), gap = Math.min(104, 560 / Math.max(1, batch.length));
+    if (queue.length < Math.min(MANY, all.length)) queue = shuffle([...all]);
+    const batch = queue.splice(0, MANY), gap = Math.min(104, (small ? 400 : 560) / Math.max(1, batch.length));
     const first = 360 - (gap * (batch.length - 1)) / 2;
     balls = batch.map((item, i) => {
       const b = { item, x: first + gap * i + (Math.random() - 0.5) * (fresh ? 0 : Math.max(0, gap - 88)), y: 358, turn: 0, top: machineHeight(item.m.ram) * SIZE, g: el('g', { class: 'prize' }) };
@@ -182,7 +190,7 @@
   booth.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => nudge(+b.dataset.move)));
   drop.addEventListener('click', go);
   $('#refill').addEventListener('click', () => { if (!busy) { fill(); prize.innerHTML = hint; } });
-  $('#refill').hidden = all.length <= 7;
+  $('#refill').hidden = all.length <= MANY;
   setClaw(x);
   fill();
   trophies();

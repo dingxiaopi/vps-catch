@@ -19,9 +19,9 @@ const Choice = ({ legend, name, value, options }: { legend: string; name: string
 /** 机器本体。爪子和扭蛋的位置由 play.js 控制，没有脚本时是一张静态图。第一批的位置和 play.js 的 fill 一致，接手时不跳 */
 const Booth = ({ first }: { first: { m: any; code: string }[] }) => (
   <svg id="machine-stage" viewBox="0 0 720 400" role="application" tabindex={0} aria-label="抓娃娃机。左右方向键移动爪子，空格键下爪">
-    <rect class="glass" x="8" y="8" width="704" height="384" rx="22" />
-    <path class="rail" d="M30 40H690" />
-    <path class="ground" d="M8 356H712V370a22 22 0 0 1-22 22H30a22 22 0 0 1-22-22z" />
+    <rect class="glass" id="glass" x="8" y="8" width="704" height="384" rx="22" />
+    <path class="rail" id="rail" d="M30 40H690" />
+    <path class="ground" id="ground" d="M8 356H712V370a22 22 0 0 1-22 22H30a22 22 0 0 1-22-22z" />
     <g id="balls">{first.map(({ m, code }, i) => {
       const gap = Math.min(104, 560 / first.length), x = +(360 + gap * (i - (first.length - 1) / 2)).toFixed(1);
       return <><text x={x} y="380">{code}</text><g class="prize" transform={`translate(${x} 358) scale(.78)`}>{raw(machineBody(m))}</g></>;

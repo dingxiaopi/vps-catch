@@ -13,6 +13,7 @@
 .plot .cost { fill: var(--text); font: 600 14px var(--sans); }
 .plot .floor { fill: none; stroke: var(--tag); stroke-width: 4; stroke-linejoin: round; }
 .plot circle { fill: var(--dot); stroke: var(--panel); stroke-width: 1; }
+.plot .asia circle { fill: #f4603f; } .plot .america circle { fill: #4a74ee; } .plot .europe circle { fill: #1fa577; } .legend .asia { background: #f4603f; } .legend .america { background: #4a74ee; } .legend .europe { background: #1fa577; }
 .plot .on circle { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; }
 .plot .me circle { fill: var(--tag); stroke: var(--ink); stroke-width: 4; }
 .plot a:focus-visible { outline: none; }
