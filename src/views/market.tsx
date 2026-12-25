@@ -137,13 +137,13 @@ function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: 
 }
 
 const STEPS = [100, 200, 300, 500, 1000, 2000, 5000];
-/** 按低价排时，每进入一个新的价位就插一行标题。只有一段时不插 */
+/** 按低价排时，每进入一个新的价位就插一行标题。只有一段，或者总共不到 24 款时不插，免得每段只有一两张卡片 */
 export function priceBands(all: Match[], shown: Match[], rates: Rates, monthly = false): Map<number, string> | undefined {
   const cuts = monthly ? STEPS.map((n) => n / 10) : STEPS;
   const at = (m: Match) => (m.plan.stock !== 'in_stock' ? -1 : cuts.filter((c) => annualCny(m.plan, rates) / (monthly ? 12 : 1) > c).length);
   const name = (i: number) => (i < 0 ? '缺货或待核验' : i === 0 ? `¥${cuts[0]} 以内` : i === cuts.length ? `¥${cuts.at(-1)} 以上` : `¥${cuts[i - 1]} – ${cuts[i]}`);
   const count = Map.groupBy(all, at);
-  if (count.size < 2) return undefined;
+  if (count.size < 2 || all.length < 24) return undefined;
   const out = new Map<number, string>();
   shown.forEach((m, i) => { if (!i || at(m) !== at(shown[i - 1]!)) out.set(m.plan.id, `${at(m) < 0 ? '' : monthly ? '每月 ' : '每年 '}${name(at(m))} · ${count.get(at(m))!.length} 款`); });
   return out;

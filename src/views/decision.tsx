@@ -11,6 +11,13 @@ import { blueprint, machineHeight } from '../../public/machine.js';
 import { Ruler } from './chart';
 
 type Catalog = { deals: Deal[]; rates: Rates };
+/** 唯一最突出的那一个的下标。没写明的不参与，并列或只有一个有值时返回 -1 */
+export function winner(values: (number | null)[], pick: 'min' | 'max'): number {
+  const known = values.filter((v) => v != null) as number[];
+  if (known.length < 2) return -1;
+  const top = Math[pick](...known);
+  return known.filter((v) => v === top).length === 1 ? values.indexOf(top) : -1;
+}
 export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
   const items = deals
     .flatMap((d) => d.plans.filter((p) => ids.includes(p.id)).map((p) => ({ d, p, year: annualCny(p, rates) })))
@@ -34,6 +41,10 @@ export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
     带宽: items.map(({ p }) => port(p.port_mbps)),
     线路标注: items.map(({ d }) => d.routes.map((k) => ROUTES[k]).join(' · ') || null),
     优惠码: items.map(({ d }) => d.promo_code),
+  };
+  const wins: Record<string, [string, number]> = {
+    折合年价: ['最低', winner(items.map((x) => Math.round(x.year * 100)), 'min')], '核心 / 内存': ['内存最大', winner(items.map((x) => x.p.ram_mb), 'max')], 硬盘: ['最大', winner(items.map((x) => x.p.disk_gb), 'max')],
+    月流量: ['最多', winner(items.map((x) => (x.p.traffic_gb === -1 ? Infinity : x.p.traffic_gb)), 'max')], 带宽: ['最高', winner(items.map((x) => x.p.port_mbps), 'max')],
   };
   return (
     <main class="page" id="main">
@@ -119,8 +130,8 @@ export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
                   {Object.entries(rows).map(([name, values]) => (
                     <tr data-equal={new Set(values).size === 1 ? 'yes' : 'no'} class={name === '折合年价' ? 'diff' : ''}>
                       <th>{name}</th>
-                      {values.map((v) => (
-                        <td>{v || '未注明'}</td>
+                      {values.map((v, i) => (
+                        <td>{wins[name]?.[1] === i ? <><strong>{v}</strong> <span class="win">{wins[name]![0]}</span></> : v || <span class="muted">未注明</span>}</td>
                       ))}
                     </tr>
                   ))}

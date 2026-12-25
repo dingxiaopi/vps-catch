@@ -731,3 +731,19 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 @media (max-width: 760px) { :root[data-view=wall] .market .deals { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } } :root { --w: 84px; } }
 
 .lost .machine { width: 150px; margin: 0 auto 18px; }
+
+/* 对比单：各列等宽，突出的一格标出来 */
+@media (min-width: 761px) { .compare { table-layout: fixed; } .compare td { max-width: none; } }
+.win { margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--tag); color: var(--tag-text); font-size: 12px; font-weight: 500; white-space: nowrap; }
+
+/* 指南 */
+.guide h3 { font-size: 17px; } .guide :is(ul, ol) { padding: 0; list-style: none; } .guide .lead a, .guide .after a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; } .guide .after { margin-top: 14px; font-size: 14px; }
+.doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.store .doors .panel { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 20px; align-items: end; padding: 22px; font-size: 14px; transition: box-shadow .18s; } .doors .panel:hover { box-shadow: var(--float); } .doors .machine { width: 100%; transition: transform .3s cubic-bezier(.2,.8,.3,1.2); } .doors .panel:hover .machine { transform: translateY(-5px); } .doors > li > div { display: grid; gap: 4px; align-self: center; } .store .doors h3 { font-size: 19px; } .store .doors h3 a { color: inherit; }
+.lines, .needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; font-size: 14px; }
+.lines li { display: grid; gap: 4px; align-content: start; padding: 20px; border-radius: 14px; background: var(--soft); } .lines h3 { font-size: 24px; letter-spacing: -.02em; } .lines h3 small { margin-left: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; } .lines b { font-size: 15px; }
+.lines a { margin-top: 6px; }
+.needs li { display: grid; gap: 6px; align-content: start; } .needs .machine { width: 104px; margin-bottom: 6px; }
+.checks { display: grid; gap: 12px; counter-reset: c; } .checks li { counter-increment: c; position: relative; padding-left: 38px; line-height: 26px; } .checks li::before { content: counter(c); position: absolute; left: 0; width: 26px; border-radius: 8px; background: var(--tag); color: var(--tag-text); font-size: 13px; font-weight: 600; text-align: center; }
+.guide .cols p { font-size: 14px; line-height: 1.75; } .guide .code { max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+@media (max-width: 760px) { .needs li { grid-template-columns: 76px minmax(0, 1fr); column-gap: 16px; } .needs .machine { grid-row: 1 / 3; width: 76px; margin: 0; } .needs h3 { align-self: end; } }

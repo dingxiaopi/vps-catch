@@ -49,53 +49,60 @@ export function Changes({ list, deals, type }: { deals: Deal[]; list: Change[]; 
   );
 }
 
-export const Guide = ({ rates, origin }: { rates: Rates; origin: string }) => (
-  <main id="main" class="page prose panel">
-    <h1>VPS 选购指南</h1>
-    <h2>想做什么，去哪里</h2>
-    <ul>
-      <li><b>知道要什么</b>：在<a href="/">首页</a>搜索框直接写，例如“<a href="/find?q=香港 1G 每年300以内">香港 1G 每年300以内</a>”。</li>
-      <li><b>配置还没想好</b>：<a href="/build">捏一台</a>，拖动滑块，看每加一点要多花多少。</li>
-      <li><b>不知道选哪台</b>：<a href="/catch">抓一台</a>，选用途、宽带和预算，给出三台和理由。</li>
-      <li><b>看到一段促销，想知道值不值</b>：整段贴进<a href="/tools">估价</a>，多档一起比。原文只在你的浏览器里识别，不会上传。</li>
-      <li><b>想转让或接手一台</b>：<a href="/remaining">剩余价值计算器</a>，按剩下的天数折算，看转让价有没有溢价。</li>
-      <li><b>想知道底价在哪</b>：<a href="/map">行情图</a>按内存、硬盘或流量画出每一档的最低价。</li>
-      <li><b>几个地区各要一台</b>：<a href="/flock">拼一窝</a>，商家互不重复，算出总价最低的组合。</li>
-      <li><b>已经买了</b>：记到<a href="/nest">我的鸡窝</a>，快到期时页头会提示，续费前看看有没有更便宜的。</li>
-    </ul>
-    <h2>先看你用什么宽带</h2>
-    <p>从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路：</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>你的宽带</th><th>优先看</th><th>普通线路</th></tr></thead>
-      <tbody>
-        <tr><td>电信</td><td>CN2 GIA（AS4809）</td><td>163（AS4134），晚上容易堵</td></tr>
-        <tr><td>联通</td><td>AS9929</td><td>AS4837，价格低，多数时候够用</td></tr>
-        <tr><td>移动</td><td>CMIN2（AS58807）</td><td>CMI（AS58453）</td></tr>
-      </tbody>
-    </table></div>
-    <p>只写“CN2”不等于 CN2 GIA。只写“国际 BGP”的，通常没有为国内访问做优化，适合放面向海外的服务。</p>
-    <h2>再看用途</h2>
-    <ul>
-      <li><b>个人博客、小工具</b>：1 核 1 GB 内存够用，流量一般用不完。</li>
-      <li><b>数据库、自动化任务</b>：从 2 GB 内存起步，优先选 NVMe 硬盘。</li>
-      <li><b>备份、下载</b>：先看硬盘和月流量，CPU 不重要。</li>
-      <li><b>NAT 共享 IP</b>：便宜，但没有独立 IPv4，只能用分配的端口，不适合直接建站。</li>
-    </ul>
-    <h2>下单前检查</h2>
-    <ul>
-      <li>续费价格是不是和首年一样。结账页没写，就发工单问。</li>
-      <li>能不能退款，促销款经常不支持。</li>
-      <li>超出流量后是限速、停机还是加收费用。</li>
-      <li>欧元价格是否含税。</li>
-      <li>商家成立多久。小商家先买短周期，重要数据在别处留一份备份。</li>
-    </ul>
+/** 站内去处：图、问题、入口、一句说明 */
+const DOORS: [string, string, string, string, Parameters<typeof machine>[0]][] = [
+  ['配置还没想好', '/build', '捏一台', '拖动滑块，看每加一点要多花多少', { ram: 8192, cpu: 4, off: true }],
+  ['不知道选哪台', '/catch', '抓一台', '选用途、宽带和预算，给出三台和理由', { ram: 1024, cpu: 1, disk: 20, port: 500, regions: ['japan'] }],
+  ['看到一段促销，想知道值不值', '/tools', '估价', '整段贴进去，多档一起比。原文只在你的浏览器里识别，不会上传', { ram: 2048, cpu: 2, disk: 40, port: 1000, regions: ['us'] }],
+  ['想知道底价在哪', '/map', '行情图', '按内存、硬盘或流量画出每一档的最低价', { ram: 4096, cpu: 2, disk: 80, port: 500, regions: ['germany'] }],
+  ['几个地区各要一台', '/flock', '拼一窝', '商家互不重复，算出总价最低的组合', { ram: 512, cpu: 1, disk: 10, port: 100, regions: ['hongkong'] }],
+  ['想转让或接手一台', '/remaining', '剩余价值计算器', '按剩下的天数折算，看转让价有没有溢价', { ram: 1024, cpu: 1, disk: 30, regions: [] }],
+];
+const NEEDS: [string, string, Parameters<typeof machine>[0]][] = [
+  ['个人博客、小工具', '1 核 1 GB 内存够用，流量一般用不完。', { ram: 1024, cpu: 1, disk: 20, port: 200, regions: ['japan'] }],
+  ['数据库、自动化任务', '从 2 GB 内存起步，优先选 NVMe 硬盘。', { ram: 2048, cpu: 2, disk: 40, port: 500, regions: ['us'] }],
+  ['备份、下载', '先看硬盘和月流量，CPU 不重要。', { ram: 1024, cpu: 1, disk: 1000, port: 1000, regions: ['germany'] }],
+  ['NAT 共享 IP', '便宜，但没有独立 IPv4，只能用分配的端口，不适合直接建站。', { ram: 256, cpu: 1, disk: 5, port: 100, regions: [] }],
+];
+const Art = ({ spec, tall }: { spec: Parameters<typeof machine>[0]; tall: number }) => raw(machine(spec, { tall: machineHeight(tall) + 6 }));
+
+export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string; routes: Set<string> }) => (
+  <main id="main" class="page guide">
+    <div><h1>VPS 选购指南</h1><p class="lead">知道要什么，就在<a href="/">首页</a>搜索框直接写，例如“<a href="/find?q=香港 1G 每年300以内">香港 1G 每年300以内</a>”。还没想好，从下面挑一个入口。</p></div>
+    <section aria-labelledby="doors"><h2 id="doors" class="sr-only">想做什么，去哪里</h2>
+      <ul class="doors">{DOORS.map(([ask, url, name, text, spec]) => <li class="panel"><Art spec={spec} tall={8192} /><div><p class="muted">{ask}</p><h3><a class="primary-link" href={url}>{name}</a></h3><p>{text}</p></div></li>)}</ul>
+      <p class="muted after">已经买了的，记到<a href="/nest">我的鸡窝</a>，快到期时页头会提示，续费前看看有没有更便宜的。</p>
+    </section>
+    <section class="panel">
+      <div><h2>先看你用什么宽带</h2><p class="muted">从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路。</p></div>
+      <ul class="lines">{([['电信', 'CN2 GIA', 'AS4809', '163（AS4134），晚上容易堵', '/vps/cn2gia'], ['联通', 'AS9929', '', 'AS4837，价格低，多数时候够用', '/vps/as9929'], ['移动', 'CMIN2', 'AS58807', 'CMI（AS58453）', '/vps/cmin2']] as const).map(([net, best, as, plain, url]) =>
+        <li><b>{net}</b><p>优先看</p><h3>{best}{as && <small class="muted">{as}</small>}</h3><p>普通线路：{plain}</p>{routes.has(url) && <a href={url}>看有哪些 →</a>}</li>)}</ul>
+      <p>只写“CN2”不等于 CN2 GIA。只写“国际 BGP”的，通常没有为国内访问做优化，适合放面向海外的服务。</p>
+    </section>
+    <section class="panel">
+      <h2>再看用途</h2>
+      <ul class="needs">{NEEDS.map(([name, text, spec]) => <li><Art spec={spec} tall={2048} /><h3>{name}</h3><p>{text}</p></li>)}</ul>
+    </section>
+    <section class="panel">
+      <h2>下单前检查</h2>
+      <ol class="checks">
+        <li><b>续费价</b>是不是和首年一样。结账页没写，就发工单问。</li>
+        <li><b>能不能退款</b>，促销款经常不支持。</li>
+        <li><b>超出流量后</b>是限速、停机还是加收费用。</li>
+        <li><b>欧元价格</b>是否含税。</li>
+        <li><b>商家成立多久</b>。小商家先买短周期，重要数据在别处留一份备份。</li>
+      </ol>
+    </section>
+    <div class="cols"><section class="panel">
     <h2>本站数据怎么来的</h2>
     <p>多数套餐由程序从商家官网读取价格、配置和库存，论坛上的优惠由人工审核后发布。显示余量时，数字来自上次核验。仅有下单入口时标为“可下单”，不保证结账时仍有库存。超过 7 天没核验的标“可能已过期”，从没核验过的标“待核验”。标“未注明”表示来源里没有写，我们不会猜。</p>
     <p>人民币价格按最近获取的汇率折算，约为 1 美元 = ¥{toCny(100, 'USD', rates).toFixed(2)}，不含支付手续费。年均和月均价用于比较，按标注的原币周期付款。</p>
+    </section><section class="panel">
     <h2 id="ai">在 AI 助手里直接问</h2>
     <p>支持 MCP 的 AI 助手可以接上本站数据，然后直接问“香港 1G 内存，一年 300 元以内有什么”或“这台 $39.99 一年值吗”。在助手里添加一个远程 MCP 服务，地址填：</p>
     <p><button class="code" type="button" data-copy={`${origin}/mcp`} title="点击复制">{origin}/mcp</button></p>
     <p>不用登录，只能查询公开报价，看不到你的鸡窝、收藏和关注。</p>
+    </section></div>
   </main>
 );
 

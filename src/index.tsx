@@ -265,7 +265,10 @@ app.get('/providers/:slug', async (c) => {
   return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} deals={mine} rates={rates} level={levels(deals, provider.id, rates)} />);
 });
 
-app.get('/guide', async (c) => render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} />));
+app.get('/guide', async (c) => {
+  const { deals, rates } = await snapshot(c);
+  return render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={rates} origin={new URL(c.req.url).origin} routes={new Set(deals.flatMap((d) => d.routes.map((r) => `/vps/${r}`)))} />);
+});
 
 app.get('/go/:id{[0-9]+}', async (c) => {
   const plan = await c.env.DB.prepare('SELECT * FROM plans WHERE id = ?').bind(Number(c.req.param('id'))).first<Plan>();
