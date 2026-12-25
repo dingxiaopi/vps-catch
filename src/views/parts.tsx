@@ -180,8 +180,8 @@ function Where({ deal }: { deal: Deal }) {
 }
 const sameRenewal = (d: Deal, p: Plan) => (p.renewal_cents ? p.renewal_cents === p.price_cents : d.renewal === 'same');
 
-/** 换行只断在分隔点后面 */
-const dots = (list: unknown[]) => list.map((t, i) => <><span>{t}{i < list.length - 1 && ' ·'}</span> </>);
+/** 分隔点由样式加在每项前面，换到新一行时自动藏起来 */
+const dots = (list: unknown[]) => list.map((t) => <><span>{t}</span> </>);
 /** 配置写成两行字，没写明的不占位置，详情页会注明 */
 export function SpecLines({ plan: p }: { plan: Specs }) {
   const hard = [p.cpu != null && `${p.cpu} 核`, ram(p.ram_mb)?.replace(/([MG])$/, ' $1B'), p.disk_gb != null && [size(p.disk_gb), p.disk_type ?? '硬盘'].join(' ')].filter(Boolean);

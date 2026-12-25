@@ -4,7 +4,8 @@
   if (plot) {
     const svg = plot.querySelector('svg'), tip = plot.querySelector('.tip');
     const points = [...svg.querySelectorAll('a')].map((a) => ({ a, x: +a.firstElementChild.getAttribute('cx'), y: +a.firstElementChild.getAttribute('cy') }));
-    let hot;
+    let hot, draw;
+    import('/machine.js').then((m) => (draw = m)).catch(() => {});
     const show = (p) => {
       if (hot === p) return;
       hot?.a.classList.remove('hot');
@@ -17,10 +18,17 @@
       tip.children[1].textContent = d.pay;
       tip.children[2].textContent = d.t;
       tip.children[3].textContent = d.s;
-      const scale = svg.clientWidth / svg.viewBox.baseVal.width, left = svg.offsetLeft + p.x * scale, top = svg.offsetTop + p.y * scale;
-      const right = plot.scrollLeft + plot.clientWidth;
-      tip.style.left = Math.max(plot.scrollLeft, left + 16 + tip.offsetWidth > right ? left - 16 - tip.offsetWidth : left + 16) + 'px';
-      tip.style.top = Math.max(0, Math.min(svg.clientHeight - tip.offsetHeight, top - tip.offsetHeight / 2)) + 'px';
+      if (draw && d.m && tip.children[4]) {
+        const [cpu, ram, disk, port, ...regions] = d.m.split(',');
+        tip.children[4].innerHTML = draw.machine({ cpu: +cpu, ram: +ram, disk: +disk, port: +port, regions: regions.filter(Boolean) }, { tall: draw.machineHeight(+ram) + 6 });
+      }
+      const scale = svg.clientWidth / svg.viewBox.baseVal.width, box = svg.getBoundingClientRect(), from = plot.getBoundingClientRect();
+      const left = box.left - from.left + plot.scrollLeft + p.x * scale, top = box.top - from.top + p.y * scale;
+      const right = plot.scrollLeft + plot.clientWidth, w = tip.offsetWidth, h = tip.offsetHeight;
+      const side = left + 16 + w <= right ? left + 16 : left - 16 - w >= plot.scrollLeft ? left - 16 - w : null;
+      // 屏幕窄，左右都放不下时放到点的上面或下面，免得盖住点
+      tip.style.left = (side ?? Math.max(plot.scrollLeft, Math.min(right - w, left - w / 2))) + 'px';
+      tip.style.top = (side == null ? (top - h - 14 >= 0 ? top - h - 14 : top + 14) : Math.max(0, Math.min(svg.clientHeight - h, top - h / 2))) + 'px';
     };
     // 点很小，找离指针最近的一个，不要求点准
     const nearest = (e) => {

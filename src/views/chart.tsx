@@ -47,12 +47,12 @@ function Plot({ list, line, mark, by }: { list: Offer[]; line: Floor[]; mark: nu
         <path class="floor" d={step} />
         {points.map(({ x, cx, cy }) => {
           const on = best.has(x.plan.id), me = x.plan.id === mark;
-          return <a href={link(x)} class={me ? 'me' : on ? 'on' : undefined} tabindex={on || me ? 0 : -1} aria-label={`${x.deal.provider_name} ${spec(x.plan)}，约 ${yuan(x.year)} 每年`} data-t={`${x.deal.provider_name} · ${x.deal.title}`} data-s={spec(x.plan)} data-p={`${yuan(x.year)}/年`} data-pay={`实付 ${paid(x.plan)}`}>
+          return <a href={link(x)} class={me ? 'me' : on ? 'on' : undefined} tabindex={on || me ? 0 : -1} aria-label={`${x.deal.provider_name} ${spec(x.plan)}，约 ${yuan(x.year)} 每年`} data-t={`${x.deal.provider_name} · ${x.deal.title}`} data-s={spec(x.plan)} data-p={`${yuan(x.year)}/年`} data-pay={`实付 ${paid(x.plan)}`} data-m={[x.plan.cpu, x.plan.ram_mb, x.plan.disk_gb, x.plan.port_mbps, ...x.deal.regions].join()}>
             <circle cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={me ? 9 : on ? 7 : 4} /></a>;
         })}
         {line.map((f, i) => f.best.band === f.band && <text class="cost" x={(LEFT + col * (i + 0.5)).toFixed(1)} y={(y(f.best.year) + 25).toFixed(1)} text-anchor="middle">{yuan(f.best.year)}</text>)}
       </svg>
-      <div class="tip" hidden><b></b><span></span><p></p><small></small></div>
+      <div class="tip" hidden><b></b><span></span><p></p><small></small><i class="tip-art" /></div>
     </div>
   );
 }

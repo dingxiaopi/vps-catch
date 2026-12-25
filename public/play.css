@@ -18,6 +18,7 @@
 .plot a:focus-visible { outline: none; }
 .plot a:is(.hot, :focus-visible) circle { fill: var(--ink); stroke: var(--ink); stroke-width: 4; }
 .plot .tip { position: absolute; z-index: 2; top: 0; left: 0; width: max-content; max-width: 270px; padding: 11px 14px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); font-size: 13px; line-height: 1.5; pointer-events: none; }
+.plot .tip { padding-right: 86px; min-height: 92px; } .tip-art { position: absolute; right: 12px; bottom: 8px; width: 62px; } .plot .tip .machine { width: 62px; }
 .tip b { font-size: 18px; margin-right: 8px; } .tip span, .tip small { color: var(--muted); } .tip small { font-size: 13px; }
 .floors { width: 100%; } .floors small { display: block; color: var(--muted); font-size: 13px; } .floors td { vertical-align: top; } .floors a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .floors :is(th, td) { text-align: left; }

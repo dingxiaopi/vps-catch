@@ -48,6 +48,7 @@ export const Guide = ({ rates, origin }: { rates: Rates; origin: string }) => (
     <h2>想做什么，去哪里</h2>
     <ul>
       <li><b>知道要什么</b>：在<a href="/">首页</a>搜索框直接写，例如“<a href="/find?q=香港 1G 每年300以内">香港 1G 每年300以内</a>”。</li>
+      <li><b>配置还没想好</b>：<a href="/build">捏一台</a>，拖动滑块，看每加一点要多花多少。</li>
       <li><b>不知道选哪台</b>：<a href="/catch">抓一台</a>，选用途、宽带和预算，给出三台和理由。</li>
       <li><b>看到一段促销，想知道值不值</b>：整段贴进<a href="/tools">估价</a>，多档一起比。原文只在你的浏览器里识别，不会上传。</li>
       <li><b>想转让或接手一台</b>：<a href="/remaining">剩余价值计算器</a>，按剩下的天数折算，看转让价有没有溢价。</li>
