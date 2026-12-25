@@ -1,4 +1,5 @@
-import { machineHeight } from '../../public/machine.js';
+import { raw } from 'hono/html';
+import { machine, machineHeight } from '../../public/machine.js';
 import type { Change, Deal } from '../db';
 import { CYCLES } from '../lib/dict';
 import { ago, beijingTime, money, toCny, type Rates } from '../lib/format';
@@ -99,5 +100,5 @@ export const Guide = ({ rates, origin }: { rates: Rates; origin: string }) => (
 );
 
 export const Message = ({ title, text }: { title: string; text: string }) => (
-  <main id="main" class="page"><div class="empty"><h1>{title}</h1><p>{text}</p><a class="btn" href="/">看全部套餐</a></div></main>
+  <main id="main" class="page"><div class="empty lost">{raw(machine({ ram: 2048, off: true }, { tall: machineHeight(2048) + 6 }))}<h1>{title}</h1><p>{text}</p><a class="btn" href="/">看全部套餐</a></div></main>
 );

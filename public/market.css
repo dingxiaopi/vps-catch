@@ -633,7 +633,7 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .hints a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); } .hints a i { font-weight: 600; }
 .hints small { padding: 8px 10px 4px; color: var(--muted); font-size: 13px; }
 .store :is(.limit, .facts, .muted, .prose p, .prose li, .standing) a:not(.btn, .chip) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.own { text-align: center; color: var(--link); font-size: 13px; } .own:hover { text-decoration: underline; text-underline-offset: 3px; }
+.own { border: 0; background: none; font-family: inherit; cursor: pointer; text-align: center; color: var(--link); font-size: 13px; } .own:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) { .nest-row { gap: 8px; } .nest-row > div { flex: 1 0 100%; } .nest-row .btn.small { padding: 0 11px; } }
 .nest-row small:is([data-plan], [data-left]) { display: block; } .nest-row small.good { color: var(--ok); }
 #paste { width: 100%; resize: vertical; } #offers .good { color: var(--ok); } #offers td small { display: block; color: var(--muted); }
@@ -726,6 +726,8 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 /* 货架上悬停时弹出完整信息 */
 .peek { position: absolute; left: 50%; z-index: 6; width: max-content; max-width: 250px; padding: 12px 14px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); color: var(--muted); font-size: 13px; line-height: 1.6; text-align: left; transform: translateX(-50%); pointer-events: none; } .peek b { display: block; color: var(--text); font-weight: 600; } .peek.to-left { right: 0; left: auto; transform: none; } .peek.to-right { left: 0; transform: none; }
 :root:not([data-view=wall]) .peek { display: none; }
-@media (max-width: 374px) { .store .display select[name=sort] { width: 78px; } }
+@media (max-width: 374px) { .store .display select[name=sort] { width: 64px; padding-right: 0; background-image: none; } .store .display .seg a:not([data-value=year], [data-value=month]) { padding: 0 6px; } }
 @media (max-width: 480px) { .store .toolbar { gap: 6px; } .store .display { gap: 6px; } .store .display .seg a { padding: 0 9px; } .store .display .seg [data-value=cards], .store .display .seg [data-value=list], .store .display .seg [data-value=wall] { padding: 0 8px; } .store #expand { padding: 0 8px; } }
 @media (max-width: 760px) { :root[data-view=wall] .market .deals { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } } :root { --w: 84px; } }
+
+.lost .machine { width: 150px; margin: 0 auto 18px; }

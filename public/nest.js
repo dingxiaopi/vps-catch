@@ -29,15 +29,18 @@ export function nestScene(list, { names = true, ghosts = 1 } = {}) {
       + (names ? `<text class="ns-name" x="${x}" y="${y + 46}">${esc(clip(m.label, 9))}</text>` : '') + '</g>';
   }
   const left = -rows * X - 16, width = (cols + rows) * X + 32, bottom = (cols + rows) * Y + 26;
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" class="nest-scene" viewBox="${left} ${high - 6} ${width} ${bottom - high + 6}" aria-hidden="true">${ground}${body}</svg>`, width, height: bottom - high + 6 };
+  return { svg: `<svg class="nest-scene" viewBox="${left} ${high - 6} ${width} ${bottom - high + 6}" aria-hidden="true">${ground}${body}</svg>`, width, height: bottom - high + 6 };
 }
 
-/** 存图用：把页面样式表里和机器、小鸡有关的规则一起放进 svg，颜色只维护一份。固定用浅色 */
-export async function nestImage(list) {
-  const { svg, width, height } = nestScene(list, { names: false, ghosts: 0 });
+/** 把页面里的 svg 变成能画到画布上的图：样式表里和机器、小鸡有关的规则一起放进去，颜色只维护一份。固定用浅色 */
+export async function raster(svg, width, height) {
   const rules = [...document.styleSheets].flatMap((sheet) => { try { return [...sheet.cssRules]; } catch { return []; } }).filter((r) => /^\.(mc|ns-|ck-)/.test(r.selectorText ?? '')).map((r) => r.cssText).join('');
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg width="${width * 2}" height="${height * 2}" `).replace('>', `><style>:root{color-scheme:light;--sans:sans-serif;--text:#18181b}${rules}</style>`));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" `).replace('>', `><style>:root{color-scheme:light;--sans:sans-serif;--text:#18181b}${rules}</style>`));
   await img.decode();
-  return { img, ratio: height / width };
+  return img;
+}
+export async function nestImage(list) {
+  const { svg, width, height } = nestScene(list, { names: false, ghosts: 0 });
+  return { img: await raster(svg, width * 2, height * 2), ratio: height / width };
 }

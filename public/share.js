@@ -20,7 +20,7 @@ async function sheet(height, site, host) {
     ctx.font = `${weight} ${size}px ${FONT}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
-    ctx.fillText(fit(ctx, value, width), x, y);
+    if (value) ctx.fillText(fit(ctx, value, width), x, y);
   };
   ctx.fillStyle = '#f6f6f4';
   ctx.fillRect(0, 0, W, canvas.height);
@@ -75,5 +75,36 @@ export async function drawNest({ list, year }, site, host) {
   ctx.drawImage(img, (W - w) / 2, TOP, w, h);
   text(areas.join(' · '), PAD, height - 84, 28, 500, '#18181b', 'left', W - 2 * PAD);
   text(list.length > 35 ? `还有 ${list.length - 35} 台没有画出来` : '机器越高内存越大，只画了地区，没有机器名称', PAD, height - 40, 24, 400, '#696970');
+  return save();
+}
+
+/** 一台机器的海报：黄底，机器站在黑色台面上。没写明的配置照实写“未注明” */
+export async function drawPlan(x, site, host) {
+  const [{ raster }, { machine, machineHeight }] = await Promise.all([import('./nest.js'), import('./machine.js')]);
+  const H = 1350, FLOOR = 800, tall = machineHeight(x.m.ram) + 6, w = Math.min(560, (580 * 112) / tall), h = (w * tall) / 112;
+  const img = await raster(machine(x.m, { tall }), Math.round(w * 2), Math.round(h * 2));
+  const { ctx, text, save } = await sheet(H, '', '');
+  ctx.fillStyle = '#ffda30';
+  ctx.fillRect(0, 0, W, FLOOR - 60);
+  ctx.fillStyle = '#18181b';
+  ctx.fillRect(0, FLOOR - 60, W, H);
+  text(x.name, PAD, 120, 60, 600, '#18181b', 'left', 700);
+  text(x.title, PAD, 172, 30, 400, '#18181b', 'left', 700);
+  text(site, W - PAD, 104, 30, 600, '#18181b', 'right');
+  if (x.out) text('已缺货', W - PAD, 172, 30, 600, '#b3262d', 'right');
+  ctx.drawImage(img, (W - w) / 2, FLOOR - h, w, h);
+  // 四项配置平分一行，太长就缩小，不截断
+  const step = (W - 2 * PAD) / 4;
+  x.specs.forEach(([value, label], i) => {
+    ctx.font = `600 44px ${FONT}`;
+    text(value, PAD + step * i, 905, Math.floor(Math.min(44, (44 * (step - 20)) / ctx.measureText(value).width)), 600, value === '未注明' ? '#8a8a90' : '#fff');
+    text(label, PAD + step * i, 946, 24, 400, '#a0a0a6');
+  });
+  ctx.fillStyle = '#3a3a40';
+  ctx.fillRect(PAD, 990, W - 2 * PAD, 2);
+  text(x.price, PAD, 1112, 96, 600, '#ffda30', 'left', W - 2 * PAD);
+  text(x.pay, PAD, 1166, 30, 400, '#fff', 'left', W - 2 * PAD);
+  text(x.checked ? `北京时间 ${x.checked} 核验，价格和库存会变，以结账页为准` : '尚未核验，价格和库存以结账页为准', PAD, 1262, 24, 400, '#a0a0a6', 'left', W - 2 * PAD);
+  text(host + x.path, PAD, 1300, 24, 400, '#a0a0a6', 'left', W - 2 * PAD);
   return save();
 }

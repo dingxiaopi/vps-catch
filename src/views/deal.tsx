@@ -2,7 +2,7 @@ import type { Deal, Fact, Plan, PlanEvent, Quote } from '../db';
 import { totalCny, renewalCents } from '../lib/cost';
 import { CYCLES, FACTS, RENEWALS, STOCKS } from '../lib/dict';
 import { variants } from '../lib/filter';
-import { annualCny, beijingDay, beijingTime, money, port, traffic, type Rates } from '../lib/format';
+import { annualCny, beijingDay, beijingTime, money, port, ram, size, traffic, type Rates } from '../lib/format';
 import { TREND_DAYS, priceStats, type Sample } from '../lib/history';
 import type { Alternative, alternatives, breakeven } from '../lib/similar';
 import type { standing, strength } from '../lib/market';
@@ -93,6 +93,15 @@ function Rows({ title, note, items }: { title: string; note: string; items: Alte
   );
 }
 
+/** 存图要用的内容。图是在浏览器里画的 */
+const poster = (deal: Deal, p: Plan, year: number, renewal: number | null) => ({
+  m: { cpu: p.cpu, ram: p.ram_mb, disk: p.disk_gb, port: p.port_mbps, regions: deal.regions, off: p.stock === 'out_of_stock' }, out: p.stock === 'out_of_stock',
+  name: deal.provider_name, title: [deal.title, p.name].filter(Boolean).join(' · '), path: `/deals/${deal.slug}?plan=${p.id}`,
+  specs: [[p.cpu == null ? '未注明' : `${p.cpu} 核`, 'CPU'], [ram(p.ram_mb) ?? '未注明', '内存'], [size(p.disk_gb) ?? '未注明', p.disk_type ?? '硬盘'], [traffic(p.traffic_gb) ?? '未注明', '每月流量']],
+  price: `${p.currency === 'CNY' ? '' : '约 '}¥${Math.round(year)}/年`, checked: p.checked_at ? beijingTime(p.checked_at) : '',
+  pay: `实付 ${money(p.price_cents, p.currency)}/${CYCLES[p.cycle].label}${p.setup_cents ? `，另有设置费 ${money(p.setup_cents, p.currency)}` : ''}，${renewal == null ? RENEWALS[deal.renewal] : renewal === p.price_cents ? RENEWALS.same : `续费 ${money(renewal, p.currency)}`}`,
+});
+
 type Props = { deal: Deal; live: boolean; rates: Rates; selected: number; quotes: Quote[]; events: PlanEvent[]; facts: Fact[]; chosen: Plan; others: ReturnType<typeof alternatives>; at: ReturnType<typeof standing>; limit: ReturnType<typeof breakeven>; power: ReturnType<typeof strength> };
 export function DealPage({ deal, live, rates, selected, quotes, events, facts, chosen, others, at, limit, power }: Props) {
   const groups = variants(deal.plans, rates);
@@ -158,6 +167,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
           <div class="row-meta"><StockBadge plan={chosen} /><Checked plan={chosen} /></div>
           {live && <><BuyButton deal={deal} plan={chosen} /><div class="acts"><Fav deal={deal} plan={chosen} /><Follow deal={deal} plan={chosen} /><Pick plan={chosen} /></div>
             <a class="own" rel="nofollow" href={`/nest?${new URLSearchParams({ add: `${deal.provider_name} · ${deal.title}`.slice(0, 80), cost: String((renewal ?? chosen.price_cents) / 100), currency: chosen.currency, months: String(12 / CYCLES[chosen.cycle].perYear), region: deal.regions[0] ?? '', ram: chosen.ram_mb ? String(chosen.ram_mb / 1024) : '', plan: String(chosen.id), slug: deal.slug })}`}>买了这台？记到我的鸡窝，到期提醒你</a></>}
+          <button class="own" type="button" id="poster" data-plan={JSON.stringify(poster(deal, chosen, year, renewal))}>存成图片，发给朋友</button>
         </aside>
         <div class="stack">
           <History deal={deal} plan={chosen} quotes={quotes} events={events} live={live} />

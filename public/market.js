@@ -113,6 +113,17 @@
     }
     b.disabled = false;
   });
+  $('#poster')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      const { drawPlan } = await import('/share.js');
+      saveImage(await drawPlan(JSON.parse(b.dataset.plan), $('.brand').textContent.trim(), location.host), 'vps-plan.png');
+    } catch {
+      notify('没有生成图片，请刷新后再试');
+    }
+    b.disabled = false;
+  });
   $('#different')?.addEventListener('change', (e) => $$('[data-equal=yes]').forEach((r) => (r.hidden = e.target.checked)));
   window.addEventListener('pageshow', sync);
   window.addEventListener('storage', sync);
