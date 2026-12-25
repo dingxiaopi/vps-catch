@@ -1,3 +1,4 @@
+import { USES } from '../lib/picker';
 import { raw } from 'hono/html';
 import { machine, machineHeight } from '../../public/machine.js';
 import type { Change, Deal } from '../db';
@@ -58,34 +59,25 @@ const DOORS: [string, string, string, string, Parameters<typeof machine>[0]][] =
   ['几个地区各要一台', '/flock', '多地各买一台', '商家互不重复，算出总价最低的组合', { ram: 512, cpu: 1, disk: 10, port: 100, regions: ['hongkong'] }],
   ['想转让或接手一台', '/remaining', '二手转让', '按剩下的天数折算，看转让价有没有溢价', { ram: 1024, cpu: 1, disk: 30, regions: [] }],
 ];
-const NEEDS: [string, string, Parameters<typeof machine>[0]][] = [
-  ['个人博客、小工具', '1 核 1 GB 内存够用，流量一般用不完。', { ram: 1024, cpu: 1, disk: 20, port: 200, regions: ['japan'] }],
-  ['数据库、自动化任务', '从 2 GB 内存起步，优先选 NVMe 硬盘。', { ram: 2048, cpu: 2, disk: 40, port: 500, regions: ['us'] }],
-  ['备份、下载', '先看硬盘和月流量，CPU 不重要。', { ram: 1024, cpu: 1, disk: 1000, port: 1000, regions: ['germany'] }],
-  ['NAT 共享 IP', '便宜，但没有独立 IPv4，只能用分配的端口，不适合直接建站。', { ram: 256, cpu: 1, disk: 5, port: 100, regions: [] }],
-];
+const ART = ['japan', 'us', 'germany', 'hongkong'];
 const Art = ({ spec, tall }: { spec: Parameters<typeof machine>[0]; tall: number }) => raw(machine(spec, { tall: machineHeight(tall) + 6 }));
 
 export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string; routes: Set<string> }) => (
   <main id="main" class="page guide">
-    <div><h1>VPS 选购指南</h1><p class="lead">知道要什么，就在<a href="/">首页</a>搜索框直接写，例如“<a href="/find?q=香港 1G 每年300以内">香港 1G 每年300以内</a>”。还没想好，从下面挑一个入口。</p></div>
-    <section aria-labelledby="doors"><h2 id="doors" class="sr-only">想做什么，去哪里</h2>
-      <ul class="doors">{DOORS.map(([ask, url, name, text, spec]) => <li class="panel"><Art spec={spec} tall={8192} /><div><p class="muted">{ask}</p><h3><a class="primary-link" href={url}>{name}</a></h3><p>{text}</p></div></li>)}</ul>
-      <p class="muted after">已经买了的，记到<a href="/nest">我的 VPS</a>，快到期时页头会提示，续费前看看有没有更便宜的。</p>
+    <div><h1>第一次买 VPS，照这四步走</h1><p class="lead">VPS 就是租一台一直开着的远程电脑。先想好拿来做什么，再看从你家连过去快不快，核对清楚再付钱。</p></div>
+    <section class="panel step">
+      <div><h2>想好拿来做什么</h2><p class="muted">点一个，直接看够用的三台。配置不用自己算。</p></div>
+      <ul class="needs">{Object.entries(USES).map(([key, u], i) => <li><a href={`/catch?use=${key}`}><Art spec={{ ram: Number(u.need.ram) * 1024, cpu: Number(u.need.cpu), disk: Number(u.need.disk), port: 500, regions: [ART[i % ART.length]!] }} tall={4096} /><h3>{u.label}</h3><p>{u.tip}</p></a></li>)}
+        <li><a href="/learn"><Art spec={{ ram: 1024, off: true }} tall={4096} /><h3>看不懂这些参数</h3><p>内存、流量、线路是什么意思，看这里</p></a></li></ul>
     </section>
-    <section class="panel">
-      <div><h2>先看你用什么宽带</h2><p class="muted">从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路。</p></div>
+    <section class="panel step">
+      <div><h2>看你家用什么宽带</h2><p class="muted">从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路。</p></div>
       <ul class="lines">{([['电信', 'CN2 GIA', 'AS4809', '163（AS4134），晚上容易堵', '/vps/cn2gia'], ['联通', 'AS9929', '', 'AS4837，价格低，多数时候够用', '/vps/as9929'], ['移动', 'CMIN2', 'AS58807', 'CMI（AS58453）', '/vps/cmin2']] as const).map(([net, best, as, plain, url]) =>
         <li><b>{net}</b><p>优先看</p><h3>{best}{as && <small class="muted">{as}</small>}</h3><p>普通线路：{plain}</p>{routes.has(url) && <a href={url}>看有哪些 →</a>}</li>)}</ul>
       <p>只写“CN2”不等于 CN2 GIA。只写“国际 BGP”的，通常没有为国内访问做优化，适合放面向海外的服务。</p>
     </section>
-    <section class="panel">
-      <h2>再看用途</h2>
-      <ul class="needs">{NEEDS.map(([name, text, spec]) => <li><Art spec={spec} tall={2048} /><h3>{name}</h3><p>{text}</p></li>)}</ul>
-      <p><a href="/learn#jobs">更多用途和每个参数的意思，看参数和名词 →</a></p>
-    </section>
-    <section class="panel">
-      <h2>下单前检查</h2>
+    <section class="panel step">
+      <h2>付钱前核对五件事</h2>
       <ol class="checks">
         <li><b>续费价</b>是不是和首年一样。结账页没写，就发工单问。</li>
         <li><b>能不能退款</b>，促销款经常不支持。</li>
@@ -93,6 +85,17 @@ export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string;
         <li><b>欧元价格</b>是否含税。</li>
         <li><b>商家成立多久</b>。小商家先买短周期，重要数据在别处留一份备份。</li>
       </ol>
+    </section>
+    <section class="panel step">
+      <h2>买完当天做三件事</h2>
+      <ol class="checks">
+        <li><b>晚上 8–11 点测速</b>。这时候最堵，太慢就趁还能退款时换。</li>
+        <li><b>记下续费日</b>。记到<a href="/nest">我的 VPS</a>，到期前一周页头会提醒，顺便看看有没有更便宜的。</li>
+        <li><b>做一份备份</b>。放到另一家或自己电脑上，别只留在这台机器里。</li>
+      </ol>
+    </section>
+    <section aria-labelledby="doors"><h2 id="doors">其他情况，去这里</h2>
+      <ul class="doors">{DOORS.map(([ask, url, name, text, spec]) => <li class="panel"><Art spec={spec} tall={8192} /><div><p class="muted">{ask}</p><h3><a class="primary-link" href={url}>{name}</a></h3><p>{text}</p></div></li>)}</ul>
     </section>
     <div class="cols"><section class="panel">
     <h2>本站数据怎么来的</h2>

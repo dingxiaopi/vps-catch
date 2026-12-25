@@ -72,7 +72,7 @@ export function Learn({ deals, rates }: { deals: Deal[]; rates: Rates }) {
       </div>
       <section class="panel"><h2 id="route">线路</h2>
         <p>同样在洛杉矶，好线路晚上照样流畅，差线路可能打开网页都慢。给国内用的机器，线路比配置更值得花钱。只给海外用，就不用为线路多付钱。</p>
-        <p><a href="/guide">按你的宽带选线路，看选购指南 →</a></p>
+        <p><a href="/guide">按你的宽带选线路，看新手入门 →</a></p>
       </section>
       <section aria-labelledby="poor"><h2 id="poor">这些事别指望 VPS</h2><ul class="poor">{POOR_FIT.map(([name, text]) => <li class="panel"><h3>{name}</h3><p>{text}</p></li>)}</ul></section>
 

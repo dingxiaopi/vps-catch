@@ -200,7 +200,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             {test && <><dt>线路测试</dt><dd><FactLine fact={test} /></dd></>}
           </dl>
           <p>{deal.test_ip || test ? '用你自己的宽带测上面的地址，' : '向商家要一个测试 IP，用你自己的宽带去测，'}白天和晚上 8–11 点各测一次。电信、联通、移动的结果可能差很多。</p>
-          <p><a href="/guide">线路怎么选，看选购指南</a>，<a href="/learn#terms">看不懂的词，查名词解释</a></p>
+          <p><a href="/guide">线路怎么选，看新手入门</a>，<a href="/learn#terms">看不懂的词，查名词解释</a></p>
         </section>
         </div>
       </section>

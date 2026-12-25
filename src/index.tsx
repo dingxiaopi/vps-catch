@@ -271,7 +271,7 @@ app.get('/sources', async (c) => render(c, { title: '数据从哪来', descripti
 
 app.get('/guide', async (c) => {
   const { deals, rates } = await snapshot(c);
-  return render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={rates} origin={new URL(c.req.url).origin} routes={new Set(deals.flatMap((d) => d.routes.map((r) => `/vps/${r}`)))} />);
+  return render(c, { title: '第一次买 VPS 怎么选', description: '四步买到合适的 VPS：想好用途，看宽带线路，付钱前核对五件事，买完当天做三件事。' }, <Guide rates={rates} origin={new URL(c.req.url).origin} routes={new Set(deals.flatMap((d) => d.routes.map((r) => `/vps/${r}`)))} />);
 });
 
 app.get('/go/:id{[0-9]+}', async (c) => {

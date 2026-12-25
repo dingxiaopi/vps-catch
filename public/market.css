@@ -743,10 +743,10 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 .lines, .needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; font-size: 14px; }
 .lines li { display: grid; gap: 4px; align-content: start; padding: 20px; border-radius: 14px; background: var(--soft); } .lines h3 { font-size: 24px; letter-spacing: -.02em; } .lines h3 small { margin-left: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; } .lines b { font-size: 15px; }
 .lines a { margin-top: 6px; }
-.needs li { display: grid; gap: 6px; align-content: start; } .needs .machine { width: 104px; margin-bottom: 6px; }
-.checks { display: grid; gap: 12px; counter-reset: c; } .checks li { counter-increment: c; position: relative; padding-left: 38px; line-height: 26px; } .checks li::before { content: counter(c); position: absolute; left: 0; width: 26px; border-radius: 8px; background: var(--tag); color: var(--tag-text); font-size: 13px; font-weight: 600; text-align: center; }
+.needs { grid-template-columns: repeat(4, minmax(0, 1fr)); } .needs .machine { width: 104px; margin-bottom: 6px; }
+.checks { display: grid; gap: 12px; counter-reset: c; } .checks li { counter-increment: c; position: relative; padding-left: 38px; line-height: 26px; } .checks li::before { content: counter(c); position: absolute; left: 0; width: 26px; border-radius: 8px; background: var(--soft); color: var(--muted); font-size: 13px; font-weight: 600; text-align: center; }
 .guide .cols p { font-size: 14px; line-height: 1.75; } .guide .code { max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: left; }
-@media (max-width: 760px) { .needs li { grid-template-columns: 76px minmax(0, 1fr); column-gap: 16px; } .needs .machine { grid-row: 1 / 3; width: 76px; margin: 0; } .needs h3 { align-self: end; } }
+@media (max-width: 760px) { .store .needs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px; } .needs .machine { width: 76px; } .needs h3 { font-size: 15px; } }
 
 /* 百科和数据来源 */
 .learn :is(ul, ol) { padding: 0; list-style: none; } .learn h3 { font-size: 16px; } .learn .panel p { max-width: 72ch; line-height: 1.75; } .learn .panel p a { color: var(--link); }
@@ -790,3 +790,5 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 @media (max-width: 400px) { .nest-link .ico { display: none; } .store .top-in { gap: 0 8px; } .store .top-end { gap: 10px; } .store .brand { gap: 7px; font-size: 16px; } .store .brand img { width: 27px; height: 27px; } }
 .touch { display: none; } @media (hover: none) { .touch { display: inline; } }
 .store .flags .short { background: var(--warn-bg); color: var(--warn); } .notice a { text-decoration: underline; text-underline-offset: 3px; }
+.guide { counter-reset: step; } .guide .step { counter-increment: step; } .guide .step h2::before { content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 9px; background: var(--tag); color: var(--tag-text); font-size: 16px; } .guide .checks a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.store .guide .needs a { display: block; height: 100%; padding: 14px; border-radius: 14px; background: var(--soft); color: var(--text); } .guide .needs a:hover { background: var(--line); text-decoration: none; } #doors { margin-bottom: 14px; }

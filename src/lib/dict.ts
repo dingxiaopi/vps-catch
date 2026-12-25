@@ -17,7 +17,7 @@ export const ROUTES = {
   softbank: '软银 / IIJ', isp: '双 ISP / 住宅', bgp: '国际 BGP', nat: 'NAT 共享 IP',
 } as const;
 
-/** 线路页上的说明，和选购指南里的说法保持一致 */
+/** 线路页上的说明，和新手入门里的说法保持一致 */
 export const ROUTE_NOTES: Record<keyof typeof ROUTES, string> = {
   cn2gia: '电信的高端线路（AS4809），晚高峰通常比普通线路稳，价格也更高。电信宽带优先看。',
   as9929: '联通的高端线路，比普通的 AS4837 更稳。联通宽带优先看。',
