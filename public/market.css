@@ -789,3 +789,4 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 .weigh.solo { grid-template-columns: minmax(0, 1fr); } @media (max-width: 960px) { .weigh.done .verdict { order: -1; } }
 @media (max-width: 400px) { .nest-link .ico { display: none; } .store .top-in { gap: 0 8px; } .store .top-end { gap: 10px; } .store .brand { gap: 7px; font-size: 16px; } .store .brand img { width: 27px; height: 27px; } }
 .touch { display: none; } @media (hover: none) { .touch { display: inline; } }
+.store .flags .short { background: var(--warn-bg); color: var(--warn); } .notice a { text-decoration: underline; text-underline-offset: 3px; }

@@ -455,7 +455,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
       {result && result.all.length > 0 && (
         <section class="rivals">
           <h2>拿来比的套餐</h2>
-          <p class="muted">近 7 天核验有货，每款取最低的折合年价，付款周期不限。没有比较线路质量、硬盘和续费，优化线路本来就会贵一些。</p>
+          <p class="muted">近 7 天核验有货，每款取最低的折合年价，付款周期不限，不含共用 IP 和仅 IPv6。没有比较线路质量、硬盘和续费，优化线路本来就会贵一些。</p>
           <DealCards items={result.all.slice(0, 10)} rates={rates} mode="list" />
         </section>
       )}

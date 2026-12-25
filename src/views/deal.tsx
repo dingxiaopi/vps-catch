@@ -1,4 +1,5 @@
 import type { Deal, Fact, Plan, PlanEvent, Quote } from '../db';
+import { catchOf } from '../lib/highlights';
 import { totalCny, renewalCents } from '../lib/cost';
 import { CYCLES, FACTS, RENEWALS, STOCKS } from '../lib/dict';
 import { variants } from '../lib/filter';
@@ -18,7 +19,7 @@ const nameOf = (p: Plan) => p.name ?? cpuRam(p) ?? '基础款';
 
 /** 这一档够做什么，和名词页里的起步配置比。共用 IP 或只有 IPv6 的，不推荐要让别人访问的用途 */
 function Suits({ deal, plan }: { deal: Deal; plan: Plan }) {
-  const fit = suits(plan, deal.routes.includes('nat') || /仅 IPv6/.test(deal.title));
+  const fit = suits(plan, !!catchOf(deal));
   if (!fit) return null;
   return <div class="suits"><p>{fit.ok.length ? <><b>够做</b>{fit.ok.slice(0, 4).map((j) => <a href="/learn#jobs">{j.name}</a>)}</> : <span>配置比常见用途的起步要求小，适合只跑一个小程序</span>}</p>
     {fit.next && <p class="muted">想做“{fit.next.job.name}”，{needName(fit.next.key)}最好有 {show(fit.next.key, fit.next.job.need[fit.next.key])}</p>}</div>;
@@ -124,6 +125,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
   const year = annualCny(chosen, rates), renewal = renewalCents(deal, chosen), two = totalCny(deal, chosen, 2, rates);
   const test = facts.find((f) => f.kind === 'test');
   const rules = (['payment', 'refund', 'renewal'] as const).flatMap((k) => facts.find((f) => f.kind === k) ?? []);
+  const missing = catchOf(deal);
   const link = (p: Plan) => `/deals/${deal.slug}?plan=${p.id}`;
   const unit = CYCLES[chosen.cycle].label;
   // 月付几个月就够买一年。付得比 12 个月还多的年付没有意义，不提
@@ -140,6 +142,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             <Logo name={deal.provider_name} slug={deal.provider_slug} />
             <div><h1>{deal.provider_name} {deal.title}</h1><div class="sub"><Places deal={deal} />{deal.routes.length ? <Tags deal={deal} /> : <><span class="muted">线路未注明</span><Tags deal={deal} /></>}</div></div>
           </header>
+          {missing && <p class="notice warn"><b>{missing.name}。</b>{missing.text}<a href="/learn#terms">名词解释</a></p>}
           {deal.note && <p class="note">{deal.note}</p>}
           <div class="showcase">
             <Blueprint deal={deal} plan={chosen} />

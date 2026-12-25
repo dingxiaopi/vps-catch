@@ -2,6 +2,7 @@ import type { Deal } from '../db';
 import { CURRENCIES, CYCLES, REGIONS, isKey, type Currency, type Cycle, type Region } from './dict';
 import { applyFilters, parseFilters, type Match } from './filter';
 import { annualCny, toCny, type Rates } from './format';
+import { ordinary } from './highlights';
 
 export type Offer = { region: '' | Region; cpu: number; ram: number; cycle: Cycle; year: number };
 export type Verdict = 'thin' | 'low' | 'fair' | 'high';
@@ -10,9 +11,11 @@ export const ENOUGH = 4;
 
 /**
  * 拿一条报价和在售套餐比：同地区、配置不低于它、近 7 天核验有货，每款取最低的折合年价。
+ * 共用 IP 和仅 IPv6 的便宜是因为少了东西，不拿来比。
  * same 只算同付款周期的，all 不限周期。结论看不限周期的样本，避免同周期只有一两款时说不出话。
  */
-export function evaluate(deals: Deal[], offer: Offer, rates: Rates) {
+export function evaluate(every: Deal[], offer: Offer, rates: Rates) {
+  const deals = every.filter(ordinary);
   const filters = parseFilters({ region: offer.region, ram: String(offer.ram), cpu: String(offer.cpu), stock: '1' });
   const all = applyFilters(deals, filters, rates);
   const same = applyFilters(deals.map((d) => ({ ...d, plans: d.plans.filter((p) => p.cycle === offer.cycle) })), filters, rates);

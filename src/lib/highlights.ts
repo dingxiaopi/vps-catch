@@ -24,7 +24,13 @@ export function arrivals(deals: Deal[], since: number): { deal: Deal; plan: Plan
 
 const buyable = (p: Plan, at: number) => p.stock === 'in_stock' && (p.checked_at ?? 0) > at - DAY;
 /** 共享 IP 和仅 IPv6 的机器用途受限，不和普通机器比价格 */
-export const ordinary = (d: Deal) => !d.routes.includes('nat') && !/仅 IPv6/.test(d.title);
+export const ordinary = (d: Deal) => !catchOf(d);
+/** 便宜的原因是少了东西的，说清楚少了什么。先后顺序：没有 IPv4 比共用 IPv4 更要紧 */
+export function catchOf(d: Deal): { name: string; text: string } | null {
+  if (/仅 IPv6/.test(d.title)) return { name: '没有 IPv4', text: '这台只有 IPv6 地址。你的宽带或手机网络不支持 IPv6 就连不上，访客也一样。第一次买，建议选带独立 IPv4 的。' };
+  if (d.routes.includes('nat')) return { name: '共用 IP', text: '这台和别人共用一个 IPv4，只分给你几个端口，不能直接用 80、443 端口建站。跑脚本、练手够用。' };
+  return null;
+}
 
 const AREAS: Region[] = ['hongkong', 'japan', 'singapore', 'us', 'taiwan', 'korea', 'germany', 'uk'];
 /** 优化线路、住宅 IP 和普通线路价格差好几倍，只在同类里比 */

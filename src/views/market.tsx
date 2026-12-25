@@ -1,3 +1,4 @@
+import { ordinary } from '../lib/highlights';
 import { raw } from 'hono/html';
 import { machine } from '../../public/machine.js';
 import type { Deal } from '../db';
@@ -30,7 +31,7 @@ function overview(deals: Deal[], rates: Rates) {
     presets: PRESETS.map((p) => {
       const f = { ...none, ...p.set };
       const hits = applyFilters(deals, f, rates);
-      return { name: p.name, tip: p.tip, url: href(f), n: hits.length, from: hits.find((m) => m.plan.stock === 'in_stock') };
+      return { name: p.name, tip: p.tip, url: href(f), n: hits.length, from: hits.find((m) => m.plan.stock === 'in_stock' && ordinary(m.deal)) };
     }).filter((p) => p.n > 0),
   };
   memo.set(deals, data);

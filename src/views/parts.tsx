@@ -1,3 +1,4 @@
+import { catchOf } from '../lib/highlights';
 import { raw } from 'hono/html';
 import type { Deal, Plan } from '../db';
 import { CYCLES, REGION_CODES, RENEWALS, REGIONS, ROUTES, STOCKS } from '../lib/dict';
@@ -208,7 +209,7 @@ export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /
       {items.map(({ deal, plan }) => {
         const n = variants(deal.plans, rates).length;
         const same = sameRenewal(deal, plan), renewal = renewalCents(deal, plan), two = renewal == null ? null : totalCny(deal, plan, 2, rates);
-        const why = best?.get(plan.id), out = plan.stock === 'out_of_stock';
+        const short = catchOf(deal), why = best?.get(plan.id), out = plan.stock === 'out_of_stock';
         const band = bands?.get(plan.id);
         return (<>
           {band && <li class="band"><h3>{band}</h3></li>}
@@ -224,7 +225,8 @@ export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /
             <SpecLines plan={plan} />
             <div class="priced">
               <PriceTag plan={plan} rates={rates} />
-              {(same || renewal != null || why || unit) && <div class="flags">
+              {(same || renewal != null || why || unit || short) && <div class="flags">
+                {short && <span class="short" title={short.text}>{short.name}</span>}
                 {unit?.has(plan.id) && <span>{unit.get(plan.id)}</span>}
                 {why && <span title={why}>同档最低</span>}
                 {same ? <span>{RENEWALS.same}</span> : renewal != null && <span class="plain">续费 {money(renewal, plan.currency)}</span>}
