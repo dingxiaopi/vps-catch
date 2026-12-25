@@ -261,7 +261,7 @@ kbd { padding: 0 7px; border-radius: 5px; background: var(--soft); color: var(--
 .offer .brief p { white-space: normal; } .offer .brief p span { white-space: nowrap; }
 /* 缺货：资料照样能看清，只把价格降下来 */
 .offer.off { background: none; } .offer.off > .acts { background: var(--bg); }
-.offer.off :is(.label, .brief p) { color: var(--muted); } .offer.off .logo { opacity: .6; }
+.offer.off :is(.label, .brief p) { color: var(--muted); } .offer.off img.logo { opacity: .6; }
 
 /* 详情页的配置 */
 .specs { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
@@ -426,8 +426,11 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .tiers a[aria-current] { background: var(--panel); box-shadow: 0 0 0 2px var(--ink); }
 /* 点卡片时，小机器移动放大成详情页的大图。不支持的浏览器照常跳转 */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+/* 只让机器移动，整页不参与：整页淡入时，刚打开的零点几秒里点什么都没反应 */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+::view-transition-old(rig), ::view-transition-new(rig) { height: 100%; object-fit: contain; }
 ::view-transition-group(*) { animation-duration: .28s; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
 .blueprint.rig { view-transition-name: rig; }
 /* 大图：引线标到对应的部件 */
 .showcase { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 12px 32px; }

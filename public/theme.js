@@ -4,7 +4,7 @@ for (const key of ['theme', 'view', 'unit']) {
 }
 // 点机器进详情时，让卡片上的小图和详情页的大图接上。要赶在新页面画出来之前登记，所以放在这里
 const rig = (url) => {
-  if (document.querySelector('.blueprint') || !url) return;
+  if (document.querySelector('.blueprint.rig') || !url) return;
   const link = [...document.querySelectorAll('.offer a, .picks a')].find((a) => a.href === url);
   const art = link?.closest('.offer, .picks li')?.querySelector('.machine');
   if (art) art.style.viewTransitionName = 'rig';
