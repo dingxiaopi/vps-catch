@@ -12,7 +12,7 @@ import { Standing } from './chart';
 import { show } from '../../public/build.js';
 import { machineHeight } from '../../public/machine.js';
 import { FactLine } from './provider';
-import { Blueprint, BuyButton, CardSpecs, Checked, DealCards, Fav, Follow, Logo, Machine, Pick, Places, Price, StockBadge, Tags, cpuRam, disk } from './parts';
+import { Blueprint, BuyButton, CardSpecs, Checked, DealCards, Fav, Follow, Logo, Machine, Pick, Places, Price, StockBadge, Tags, buyTarget, cpuRam, disk } from './parts';
 
 const yuan = (n: number) => `¥${n.toFixed(n < 1000 ? 2 : 0)}`;
 const nameOf = (p: Plan) => p.name ?? cpuRam(p) ?? '基础款';
@@ -183,6 +183,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             <a class="own" rel="nofollow" href={`/nest?${new URLSearchParams({ add: `${deal.provider_name} · ${deal.title}`.slice(0, 80), cost: String((renewal ?? chosen.price_cents) / 100), currency: chosen.currency, months: String(12 / CYCLES[chosen.cycle].perYear), region: deal.regions[0] ?? '', ram: chosen.ram_mb ? String(chosen.ram_mb / 1024) : '', plan: String(chosen.id), slug: deal.slug })}`}>买了这台？记下来，到期前提醒你</a></>}
           <button class="own" type="button" id="poster" data-plan={JSON.stringify(poster(deal, chosen, year, renewal))}>存成图片，发给朋友</button>
         </aside>
+        {live && buyTarget(deal, chosen) && <div class="buy-bar" id="buy-bar" role="region" aria-label="快捷购买" hidden><p><b>{money(chosen.price_cents, chosen.currency)}</b>/{unit}<small><StockBadge plan={chosen} /> {renewal == null ? RENEWALS[deal.renewal] : renewal === chosen.price_cents ? RENEWALS.same : `续费 ${money(renewal, chosen.currency)}`}</small></p><BuyButton deal={deal} plan={chosen} /></div>}
         <div class="stack">
           <History deal={deal} plan={chosen} quotes={quotes} events={events} live={live} />
           {rules.length > 0 && <section class="panel">

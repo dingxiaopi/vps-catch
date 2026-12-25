@@ -60,6 +60,9 @@
       );
     });
   }
+  // 手机上价格卡片在两屏以下，没滑到时底部先放一条
+  const bar = $('#buy-bar'), priced = $('.overview aside');
+  if (bar && priced) new IntersectionObserver(([e]) => (bar.hidden = e.isIntersecting)).observe(priced);
   // 触屏上卡片的“更多”：展开关注和对比，点别处收起
   document.addEventListener('click', (e) => {
     const card = e.target.closest?.('[data-menu]')?.closest('.offer');
