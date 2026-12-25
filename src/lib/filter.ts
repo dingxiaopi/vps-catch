@@ -183,7 +183,7 @@ export function activeFilters(f: Filters, shops: Map<string, string>): { label: 
   add(f.port, `带宽 ${port(f.port)} 起`, { port: 0 });
   add(f.stock, '只看有货', { stock: false });
   add(f.same, '续费同价', { same: false });
-  add(f.fresh, '7 天内核验', { fresh: false });
+  add(f.fresh, '7 天内核过价', { fresh: false });
   return out;
 }
 

@@ -97,7 +97,7 @@ function FilterBar({ f, shops, regions, count, active }: { f: Filters; shops: Ma
         <div class="switches">
           <label class="toggle"><input type="checkbox" name="stock" value="1" checked={f.stock} data-submit /><span>只看有货</span></label>
           <label class="toggle"><input type="checkbox" name="same" value="1" checked={f.same} data-submit /><span>续费同价</span></label>
-          <label class="toggle"><input type="checkbox" name="fresh" value="1" checked={f.fresh} data-submit /><span>7 天内核验</span></label>
+          <label class="toggle"><input type="checkbox" name="fresh" value="1" checked={f.fresh} data-submit /><span>7 天内核过价</span></label>
         </div>
         <Pills label="地区" name="region" value={f.region} options={!f.region || regions.some(([k]) => k === f.region) ? regions : [...regions, [f.region, REGIONS[f.region]]]} />
         <Pills label="每年预算" name="cap" value={f.cap} options={pick('cap', [100, 200, 300, 500, 1000], (n) => `≤ ¥${n}`)} />
@@ -120,7 +120,10 @@ function FilterBar({ f, shops, regions, count, active }: { f: Filters; shops: Ma
 /** 没有结果时，告诉用户去掉哪个条件能找到东西 */
 function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: Rates; active: ReturnType<typeof activeFilters> }) {
   if (!deals.length) return <div class="empty"><h2>还没有套餐数据</h2><p>先运行一次采集，或到后台录入。</p></div>;
-  const ways = active.map((t) => ({ ...t, n: applyFilters(deals, { ...f, ...t.off }, rates).length })).filter((t) => t.n > 0).sort((a, b) => b.n - a.n).slice(0, 4);
+  // 搜的字哪儿都没有，先不管它，看其余条件够不够、哪个卡住了
+  const lost = f.q && !cityIn(f.q) && !applyFilters(deals, { ...parseFilters({}), q: f.q }, rates).length ? f.q : '', base = lost ? { ...f, q: '' } : f;
+  const rest = lost && active.length > 1 ? applyFilters(deals, base, rates).length : 0;
+  const ways = rest ? [] : active.filter((t) => !(lost && 'q' in t.off)).map((t) => ({ ...t, off: { ...(lost && { q: '' }), ...t.off }, n: applyFilters(deals, { ...base, ...t.off }, rates).length })).filter((t) => t.n > 0).sort((a, b) => b.n - a.n).slice(0, 4);
   // 商家没写明城市时，按城市搜不到，改看所在地区。地区已经选了就只去掉城市
   const hit = cityIn(f.q), wide = hit && { ...f, q: f.q.replace(hit.city, ' ').replace(/\s+/g, ' ').trim(), region: f.region || hit.region };
   const near = wide ? applyFilters(deals, wide, rates).length : 0;
@@ -128,7 +131,9 @@ function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: 
     <div class="empty">
       <Claw empty />
       <h2>没有找到符合的</h2>
-      <p>{ways.length && active.length > 1 ? '没有同时满足这些条件的套餐，去掉其中一个试试：' : f.same ? '目前还没有核实过续费同价的套餐。续费规则需要逐家查证，没查到的都写“续费待确认”。' : '没有符合条件的套餐。'}</p>
+      {lost && <p>名称、地区和线路里都没有“{lost}”。可以这样搜：<a class="chip" rel="nofollow" href={`/find?q=${encodeURIComponent('日本 2G 每年300以内')}`}>日本 2G 每年300以内</a></p>}
+      {rest > 0 && <p>不管这几个字，其余条件都满足的有：<a class="chip" rel="nofollow" href={href(base)}>看这 <i>{rest}</i> 款</a></p>}
+      {!(lost && !ways.length) && <p>{ways.length && active.length > 1 ? lost ? '其余条件也没有同时满足的，去掉其中一个试试：' : '没有同时满足这些条件的套餐，去掉其中一个试试：' : f.same ? '目前还没有核实过续费同价的套餐。续费规则需要逐家查证，没查到的都写“续费待确认”。' : '没有符合条件的套餐。'}</p>}
       {hit && wide && near > 0 && <p>按“{hit.city}”没有找到，很多套餐只写了国家。<a class="chip" rel="nofollow" href={href(wide)}>看{REGIONS[wide.region as keyof typeof REGIONS]}的 <i>{near}</i></a></p>}
       {ways.length > 0 && active.length > 1 && <div class="row chips">{ways.map((t) => <a class="chip" rel="nofollow" href={href(f, t.off)}>去掉 {t.label} <i>{t.n}</i></a>)}</div>}
       <div class="row"><a class="btn" href="/">看全部套餐</a><a class="btn ghost" href="/catch">不知道选什么，帮我选</a></div>
@@ -180,7 +185,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
             <a href="/catch">不知道选哪台？<b>帮我选</b></a><a href="/tools">看到一条促销？<b>查值不值</b></a><a href="/guide">第一次买？<b>先看入门</b></a>
           </nav>}
         </div>
-        {presets.length > 0 && <Shelf presets={presets} here={here} rates={rates} />}
+        {presets.length > 0 && matches.length > 0 && <Shelf presets={presets} here={here} rates={rates} />}
         {halted && <p class="notice warn">最近一次核验是 {ago(updated)}（北京时间 {beijingTime(updated)}），价格和库存可能已经变了，下单前请到官网确认。</p>}
         {plain && !landing && picks.length > 0 && <Today items={picks} rates={rates} />}
 

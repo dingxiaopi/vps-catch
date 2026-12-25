@@ -162,7 +162,7 @@ export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
         </>
       ) : (
         <div class="empty">
-          <p>点套餐右侧的 ＋，最多可同时比较 4 档。</p>
+          <p>拿不准选哪个？在套餐上点 ＋ 加进来，并排看配置、价格和两年总花费，最多 4 档。<span class="touch">手机上先点 ⋯ 才会出现 ＋。</span></p>
           <a href="/" class="btn">
             去选套餐
           </a>
