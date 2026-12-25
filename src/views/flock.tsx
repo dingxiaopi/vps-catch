@@ -4,7 +4,7 @@ import { MOST, flock } from '../lib/flock';
 import { ram, traffic, type Rates } from '../lib/format';
 import { LINES, offers, type Line } from '../lib/market';
 import { machineHeight } from '../../public/machine.js';
-import { Logo, Machine, cpuRam, disk, paid, yuan } from './parts';
+import { Logo, Machine, Ways, cpuRam, disk, paid, yuan } from './parts';
 
 export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: Rates; areas: string[]; lineKey?: string }) {
   const line: Line | '' = isKey(LINES, lineKey) ? lineKey : '';
@@ -15,7 +15,7 @@ export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: 
   const rungs = chosen.length > 1 ? flock(deals, chosen, line, rates) : [];
   return (
     <main class="page catch" id="main">
-      <div><h1>拼一窝</h1><p class="lead">几个地区各来一台，分散在不同商家，一家出事不会全灭。看看一年最少要花多少。</p></div>
+      <div class="title-row"><div><h1>拼一窝</h1><p class="lead">几个地区各来一台，分散在不同商家，一家出事不会全灭。看看一年最少要花多少。</p></div><Ways here="/flock" /></div>
       <form class="panel catch-form flock-form" action="/flock">
         <fieldset class="pills"><legend>要哪些地区（2 到 {MOST} 个）</legend>
           {counts.map(([r, n]) => <label><input type="checkbox" name="r" value={r} checked={chosen.includes(r)} /><span>{REGIONS[r]} <i>{n}</i></span></label>)}

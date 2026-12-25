@@ -78,6 +78,11 @@ export const Blueprint = ({ deal, plan: p }: { deal: Deal; plan: Plan }) => raw(
   net: [port(p.port_mbps), p.traffic_gb == null ? '带宽，流量未注明' : p.traffic_gb === -1 ? '不限流量' : `每月 ${traffic(p.traffic_gb)} 流量`],
 }));
 
+/** 三种挑法互相切换 */
+export const Ways = ({ here }: { here: string }) => (
+  <nav class="seg ways-nav" aria-label="挑机器的方式">{[['/catch', '说用途'], ['/build', '捏配置'], ['/flock', '拼一窝']].map(([h, t]) => <a href={h} aria-current={h === here ? 'page' : undefined}>{t}</a>)}</nav>
+);
+
 /** 说明小机器每个部位代表什么 */
 export const Key = () => (
   <details class="key"><summary>图怎么看</summary><div class="key-card">

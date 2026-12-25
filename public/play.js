@@ -149,3 +149,60 @@
   fill();
   booth.hidden = false;
 })();
+
+// 捏一台：拖动滑块，机器、最低价和每项的加减价当场重算，全在浏览器里，不发请求
+(async () => {
+  const bench = document.querySelector('#bench');
+  if (!bench) return;
+  const [B, { blueprint }] = await Promise.all([import('/build.js'), import('/machine.js')]);
+  const { names, ...data } = JSON.parse(document.querySelector('#build-data').textContent), rows = B.unpack(data);
+  const model = document.querySelector('#model'), answer = document.querySelector('#answer');
+  const regions = [...bench.elements.region].map((r) => r.value), lines = [...bench.elements.line].map((r) => r.value);
+  const query = new URLSearchParams(location.search);
+  let want = B.readWant((k) => query.get(k), regions, lines), frame;
+  const dials = [...bench.querySelectorAll('.dial')].map((el) => ({ el, key: el.dataset.key, input: el.querySelector('input'), out: el.querySelector('output'), least: el.querySelector('label span'), trades: el.querySelector('.trades') }));
+  function draw() {
+    frame = 0;
+    model.innerHTML = blueprint({ cpu: want.cpu, ram: want.ram, disk: want.disk, port: null, regions: want.region ? [want.region] : [] }, {
+      cpu: [B.show('cpu', want.cpu), 'CPU'], ram: [B.show('ram', want.ram), '内存'], disk: [B.show('disk', want.disk), '硬盘'], net: [B.show('traffic', want.traffic), '每月流量'],
+    });
+    const deltas = B.trades(rows, want);
+    for (const d of dials) {
+      const text = B.show(d.key, want[d.key]);
+      d.input.value = B.DIALS[d.key].steps.indexOf(want[d.key]);
+      d.input.setAttribute('aria-valuetext', text);
+      d.out.textContent = text;
+      d.least.textContent = want[d.key] ? '至少' : '';
+      const html = B.tradeHtml(deltas.find((t) => t.key === d.key));
+      if (d.trades.innerHTML !== html) d.trades.innerHTML = html;
+    }
+    for (const k of ['region', 'line']) bench.elements[k].value = want[k];
+    answer.innerHTML = B.resultHtml(rows, want, names);
+    document.querySelector('#tag').innerHTML = B.tagHtml(rows, want);
+  }
+  function set(change) {
+    want = { ...want, ...change };
+    // 拖得快时一帧只画一次
+    frame ||= requestAnimationFrame(draw);
+    clearTimeout(set.timer);
+    // Safari 限制改网址的频率，停下来再写
+    set.timer = setTimeout(() => history.replaceState(null, '', '/build' + (B.writeWant(want) && '?' + B.writeWant(want))), 300);
+  }
+  for (const d of dials) d.input.addEventListener('input', () => set({ [d.key]: B.DIALS[d.key].steps[+d.input.value] }));
+  bench.addEventListener('change', (e) => { if (e.target.type === 'radio') set({ [e.target.name]: e.target.value }); });
+  bench.addEventListener('submit', (e) => e.preventDefault());
+  bench.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-set-key]');
+    if (!b) return;
+    const key = b.dataset.setKey;
+    set({ [key]: key in B.DIALS ? Number(b.dataset.to) : b.dataset.to });
+    // 按钮重画后会消失，焦点交给对应的滑块
+    dials.find((d) => d.key === key)?.input.focus({ preventScroll: true });
+  });
+  document.querySelector('#reset-build').onclick = () => set(B.readWant(() => null, regions, lines));
+  document.querySelector('#copy-build').onclick = async (e) => {
+    const url = location.origin + '/build' + (B.writeWant(want) && '?' + B.writeWant(want)), b = e.currentTarget, was = '复制这个配置的链接';
+    try { await navigator.clipboard.writeText(url); b.textContent = '已复制'; setTimeout(() => (b.textContent = was), 1500); } catch { prompt('复制链接', url); }
+  };
+  draw();
+})();

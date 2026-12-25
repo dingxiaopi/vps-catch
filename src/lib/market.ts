@@ -7,7 +7,7 @@ import { lineOf, ordinary } from './highlights';
 /** 线路分三类比价，差几倍的不混在一起 */
 export const LINES = { plain: '普通线路', premium: '优化线路', isp: '住宅 IP' } as const;
 export type Line = keyof typeof LINES;
-const lineKey = (d: Deal): Line => ({ 优化线路: 'premium', '住宅 IP': 'isp' } as Record<string, Line>)[lineOf(d)] ?? 'plain';
+export const lineKey = (d: Deal): Line => ({ 优化线路: 'premium', '住宅 IP': 'isp' } as Record<string, Line>)[lineOf(d)] ?? 'plain';
 
 /** 行情图可以按哪几项看。bands 是每一档的下限，第一档从 0 开始，最后一档含更大的 */
 export const METRICS = {

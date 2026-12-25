@@ -1,3 +1,5 @@
+import { raw } from 'hono/html';
+import { machine } from '../../public/machine.js';
 import type { Deal } from '../db';
 import { CYCLES, REGIONS, ROUTES } from '../lib/dict';
 import { PRESETS, activeFilters, undecided, UNLIMITED_TB, applyFilters, href, variants, parseFilters, ramLabel, type Filters, type Match } from '../lib/filter';
@@ -41,6 +43,7 @@ const Shelf = ({ presets, here, rates }: { presets: { name: string; tip: string;
     {presets.map(({ name, tip, url, n, from }) => <a href={url} title={tip} aria-current={url === here ? 'true' : undefined}>
       {from ? <Machine deal={from.deal} plan={from.plan} tall={132} /> : <span />}
       <p>{name} <i>{n} 款</i>{from && <b>¥{Math.round(annualCny(from.plan, rates))}<small>/年起</small></b>}</p></a>)}
+    <a class="own-build" href="/build" title="拖动滑块选配置，当场看最低价">{raw(machine({ ram: 2048, off: true }, { tall: 132 }))}<p>捏一台<b class="go">自己调 →</b></p></a>
   </nav>
 );
 
@@ -189,7 +192,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
 
       <h2 class="sr-only">套餐列表</h2>
       <div class="results">
-        <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，{total} 档配置，{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p><Key />
+        <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，<span class="wide">{total} 档配置，</span>{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p><Key />
         {later && later.matches.length > 0 && <p class="elsewhere muted">另有 {later.matches.length} 款下单时才选机房，没有算进来：{[...new Set(later.matches.map((m) => m.deal.provider_name))].slice(0, 4).join('、')}。<a rel="nofollow" href={href(later.filters)}>去看看有没有{later.area}</a></p>}
         {active.length > 0 && (
           <div class="tokens">
