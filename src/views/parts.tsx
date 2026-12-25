@@ -1,9 +1,11 @@
+import { raw } from 'hono/html';
 import type { Deal, Plan } from '../db';
 import { CYCLES, REGION_CODES, RENEWALS, REGIONS, ROUTES, STOCKS } from '../lib/dict';
 import { affLink, annualCny, ago, annualUsd, beijingTime, freshness, money, port, ram, size, toCny, traffic, type Rates } from '../lib/format';
 import { renewalCents, totalCny } from '../lib/cost';
 import { variants } from '../lib/filter';
 import { LOGOS } from '../lib/logos';
+import { machine } from '../../public/machine.js';
 
 export const Logo = ({ name, slug }: { name: string; slug: string }) =>
   LOGOS.has(slug) ? <img class="logo" src={`/logos/${slug}.png`} alt="" width="40" height="40" loading="lazy" />
@@ -64,6 +66,10 @@ export const Icon = ({ id, size = 18 }: { id: string; size?: number }) => (
     <use href={`/hardware.svg#${id}`} />
   </svg>
 );
+
+/** 按这一档的配置画出来的小机器。配置都有文字，图只帮忙一眼比大小，读屏跳过 */
+export const Machine = ({ deal, plan: p, tall, cls }: { deal: Deal; plan: Plan; tall?: number; cls?: string }) => raw(
+  machine({ cpu: p.cpu, ram: p.ram_mb, disk: p.disk_gb, port: p.port_mbps, regions: deal.regions, off: p.stock === 'out_of_stock' }, { tall, cls }));
 
 export const Pick = ({ plan }: { plan: Plan }) =>
   <button class="pick" data-pick={plan.id} type="button" title="加入对比单" aria-label={`加入对比单 ${plan.name ?? plan.id}`} aria-pressed="false">+</button>;
@@ -153,12 +159,14 @@ function Where({ deal }: { deal: Deal }) {
 }
 const sameRenewal = (d: Deal, p: Plan) => (p.renewal_cents ? p.renewal_cents === p.price_cents : d.renewal === 'same');
 
+/** 换行只断在分隔点后面 */
+const dots = (list: unknown[]) => list.map((t, i) => <><span>{t}{i < list.length - 1 && ' ·'}</span> </>);
 /** 配置写成两行字，没写明的不占位置，详情页会注明 */
 export function SpecLines({ plan: p }: { plan: Specs }) {
   const hard = [p.cpu != null && `${p.cpu} 核`, ram(p.ram_mb)?.replace(/([MG])$/, ' $1B'), p.disk_gb != null && [size(p.disk_gb), p.disk_type ?? '硬盘'].join(' ')].filter(Boolean);
   const net = [p.traffic_gb != null && (p.traffic_gb === -1 ? '不限流量' : `${traffic(p.traffic_gb)} 流量`), port(p.port_mbps)].filter(Boolean);
   if (!hard.length && !net.length) return <p class="brief muted">配置未写明，请看官网</p>;
-  return <div class="brief"><p>{hard.join(' · ')}</p><p>{net.join(' · ')}</p></div>;
+  return <div class="brief"><p>{dots(hard)}</p><p>{dots(net)}</p></div>;
 }
 
 /**
@@ -201,6 +209,7 @@ export const DealCards = ({ items, rates, mode, best, unit }: Items & { mode?: '
                 : <small class="renewal" title="续费价待确认：官网没有写明，可能会涨，下单前先问清楚"><span aria-hidden="true">续费 ?</span><span class="sr-only">{RENEWALS.unknown}</span></small>)}
               <span class="more" aria-hidden="true">{n > 1 ? `${n} 档可选` : '看详情'} →</span>
             </div>
+            <Machine deal={deal} plan={plan} cls="rig" />
             <div class="acts">
               <button class="tool menu" type="button" data-menu aria-label={`${deal.provider_name} 的更多操作`} aria-expanded="false"><Icon id="more" /></button>
               <Pick plan={plan} /><Follow deal={deal} plan={plan} /><Fav deal={deal} plan={plan} />

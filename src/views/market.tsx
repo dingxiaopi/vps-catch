@@ -5,12 +5,12 @@ import { ago, annualCny, beijingTime, freshness, money, now, port, type Rates } 
 import { bargains, highlights, lastUpdate, type Highlight } from '../lib/highlights';
 import { cityIn } from '../lib/search';
 import { Claw } from './claw';
-import { DealCards, Icon } from './parts';
+import { DealCards, Icon, Machine } from './parts';
 
 const none = parseFilters({});
 
 /** 首页固定要算的几样东西，同一份数据只算一次 */
-const memo = new WeakMap<Deal[], { shops: Map<string, string>; total: number; count: number; updated: number; picks: Highlight[]; best: Map<number, string>; regions: Option[]; presets: { name: string; tip: string; url: string; n: number }[] }>();
+const memo = new WeakMap<Deal[], { shops: Map<string, string>; total: number; count: number; updated: number; picks: Highlight[]; best: Map<number, string>; regions: Option[]; presets: { name: string; tip: string; url: string; n: number; from?: Match }[] }>();
 function overview(deals: Deal[], rates: Rates) {
   const hit = memo.get(deals);
   if (hit) return hit;
@@ -27,12 +27,22 @@ function overview(deals: Deal[], rates: Rates) {
       .sort((a, b) => Number(a.t.endsWith('其他')) - Number(b.t.endsWith('其他')) || b.n - a.n).map((r): Option => [r.k, r.t]),
     presets: PRESETS.map((p) => {
       const f = { ...none, ...p.set };
-      return { name: p.name, tip: p.tip, url: href(f), n: applyFilters(deals, f, rates).length };
+      const hits = applyFilters(deals, f, rates);
+      return { name: p.name, tip: p.tip, url: href(f), n: hits.length, from: hits.find((m) => m.plan.stock === 'in_stock') };
     }).filter((p) => p.n > 0),
   };
   memo.set(deals, data);
   return data;
 }
+
+/** 各类条件眼下的最低价，点进去就是那一类的全部套餐 */
+const Shelf = ({ presets, here, rates }: { presets: { name: string; tip: string; url: string; n: number; from?: Match }[]; here: string; rates: Rates }) => (
+  <nav class="shelf" aria-label="常用条件和各自的最低价">
+    {presets.map(({ name, tip, url, n, from }) => <a href={url} title={tip} aria-current={url === here ? 'true' : undefined}>
+      {from ? <Machine deal={from.deal} plan={from.plan} tall={132} /> : <span />}
+      <p>{name} <i>{n} 款</i>{from && <b>¥{Math.round(annualCny(from.plan, rates))}<small>/年起</small></b>}</p></a>)}
+  </nav>
+);
 
 const KIND = { cut: '降价', restock: '补货', new: '上新', best: '同档最低' } as const;
 function Today({ items, rates }: { items: Highlight[]; rates: Rates }) {
@@ -149,13 +159,9 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
               <kbd aria-hidden="true">/</kbd>
               <button class="btn">搜索</button>
             </div>
-            {presets.length > 0 && (
-              <nav class="presets" aria-label="常用条件">
-                {presets.map((p) => <a class="chip" href={p.url} title={p.tip} aria-current={p.url === here ? 'true' : undefined}>{p.name} <i>{p.n}</i></a>)}
-              </nav>
-            )}
           </div>
         </div>
+        {presets.length > 0 && <Shelf presets={presets} here={here} rates={rates} />}
         {halted && <p class="notice warn">最近一次核验是 {ago(updated)}（北京时间 {beijingTime(updated)}），价格和库存可能已经变了，下单前请到官网确认。</p>}
         {plain && !landing && picks.length > 0 && <Today items={picks} rates={rates} />}
 
