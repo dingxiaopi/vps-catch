@@ -94,7 +94,7 @@ export function MarketMap({ deals, rates, q, past }: { deals: Deal[]; rates: Rat
   const areas = (Object.keys(REGIONS) as Region[]).filter((r) => r !== 'other').map((r) => ({ r, n: applyFilters(deals, { ...none, region: r }, rates).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
   return (
     <main class="page market-map" id="main">
-      <div><h1>行情图</h1><p class="lead">一个点是一档在售配置，越低越便宜。黄线是捡漏线：想要至少这么多{name}，最低要花多少钱。</p></div>
+      <div><h1>价格分布</h1><p class="lead">一个点是一档在售配置，越低越便宜。黄线是最低价：想要至少这么多{name}，最低要花多少钱。</p></div>
       <div class="map-filters">
         <nav class="seg" aria-label="按哪一项看">{(Object.keys(METRICS) as Metric[]).map((m) => <a rel="nofollow" href={to(region, line, m)} aria-current={m === by ? 'true' : undefined}>按{METRICS[m].label}</a>)}</nav>
         <nav class="chips" aria-label="地区"><a class="chip" href={to('', line)} aria-current={region ? undefined : 'true'}>全部地区</a>
@@ -140,7 +140,7 @@ export function Ruler({ years, year }: { years: number[]; year: number }) {
 export function Standing({ at, plan }: { at: NonNullable<ReturnType<typeof standing>>; plan: number }) {
   return (
     <div class="standing">
-      <p>{at.cheaper === 0 ? '同类里最便宜' : `同类 ${at.years.length} 款里，${at.cheaper} 款更便宜`}<a href={`/map?region=${at.region}&line=${at.line}&plan=${plan}`}>看行情图</a></p>
+      <p>{at.cheaper === 0 ? '同类里最便宜' : `同类 ${at.years.length} 款里，${at.cheaper} 款更便宜`}<a href={`/map?region=${at.region}&line=${at.line}&plan=${plan}`}>看价格分布</a></p>
       <Ruler years={at.years} year={at.year} />
       <small class="muted">同类指{at.area}、{LINES[at.line]}、内存不低于它的有货套餐，左边便宜，右边贵</small>
     </div>

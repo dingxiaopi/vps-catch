@@ -1,4 +1,4 @@
-// “捏一台”的计算。服务端首屏和浏览器拖动滑块时用的是同一份，不用每动一下就请求
+// “按配置选”的计算。服务端首屏和浏览器拖动滑块时用的是同一份，不用每动一下就请求
 /** @typedef {{ram:number,cpu:number,disk:number,traffic:number,region:string,line:string}} Want */
 /** @type {Record<'ram'|'cpu'|'disk'|'traffic', {label:string, steps:number[], start:number}>} */
 export const DIALS = {

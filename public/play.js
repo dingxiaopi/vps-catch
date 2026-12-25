@@ -1,4 +1,4 @@
-// 行情图的悬停提示和抓娃娃机。两页都能在没有脚本时看到全部数字
+// 价格分布图的悬停提示和抓娃娃机。两页都能在没有脚本时看到全部数字
 (async () => {
   const plot = document.querySelector('[data-plot]');
   if (plot) {
@@ -53,7 +53,10 @@
     svg.addEventListener('focusout', () => show(null));
   }
 
-  document.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('change', () => el.form.requestSubmit()));
+  // 改一个选项就重新挑，回来时停在原来的位置，不跳回顶部
+  const KEEP = 'vps:keep' + location.pathname, kept = sessionStorage.getItem(KEEP);
+  if (kept) { sessionStorage.removeItem(KEEP); scrollTo(0, Number(kept)); }
+  document.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('change', () => { sessionStorage.setItem(KEEP, String(scrollY)); el.form.requestSubmit(); }));
 
   const booth = document.querySelector('#booth');
   if (!booth) return;
@@ -197,7 +200,7 @@
   booth.hidden = false; // 旧页面缓存里这一块是藏着的
 })();
 
-// 捏一台：拖动滑块，机器、最低价和每项的加减价当场重算，全在浏览器里，不发请求
+// 按配置选：拖动滑块，机器、最低价和每项的加减价当场重算，全在浏览器里，不发请求
 (async () => {
   const bench = document.querySelector('#bench');
   if (!bench) return;

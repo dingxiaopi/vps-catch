@@ -29,10 +29,11 @@ export function Remaining({ rates, origin, q, today = beijingDay() }: { rates: R
   const share = left && `${origin}/remaining?${new URLSearchParams({ price: String(price), currency, cycle, due, ...(ask == null ? {} : { ask: String(ask) }) })}`;
   return (
     <main class="page tools" id="main">
-      <div><h1>剩余价值计算器</h1><p class="lead">转让或接手一台 VPS 前，先按剩下的天数算算它还值多少钱。</p></div>
+      <div><h1>二手 VPS 值多少？</h1><p class="lead">转让或接手一台之前，按剩下的天数算算它还值多少钱。</p></div>
       <div class="weigh"><section class="panel">
         <textarea id="transfer" rows={3} placeholder={'把转让帖贴进来，自动填表\n例如 年付 $49.99，2027-03-01 到期，出 200 元'} aria-label="转让帖" maxlength={5000} />
         <p id="transfer-read" class="muted" role="status" hidden />
+        {!q.price && <p class="samples"><span class="muted">手边没有？</span><a class="chip" rel="nofollow" href={`/remaining?${new URLSearchParams({ price: '49.99', currency: 'USD', cycle: 'yearly', due: beijingDay(Math.floor(Date.parse(today) / 1000) + 150 * 86400), ask: '200' })}`}>看个例子</a></p>}
         <form action="/remaining" class="page-form" id="remaining">
           <div class="fields">
             <label class="field">续费金额<input required name="price" type="number" min=".01" max="10000000" step=".01" value={price || ''} /></label>

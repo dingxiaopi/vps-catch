@@ -20,7 +20,7 @@ export function Learn({ deals, rates }: { deals: Deal[]; rates: Rates }) {
   const cores = CORES.map(([n, text]) => [n, text, find(rows, { ram: 256, cpu: n, disk: 0, traffic: 0, region: '', line: '' })[0]] as const);
   return (
     <main id="main" class="page learn">
-      <div><h1>VPS 百科</h1><p class="lead">每个参数是什么意思，做什么事要多大配置。旁边的价格是本站现在收录的有货最低价，会跟着报价变。</p></div>
+      <div><h1>参数和名词</h1><p class="lead">每个参数是什么意思，做什么事要多大配置。旁边的价格是本站现在收录的有货最低价，会跟着报价变。</p></div>
       <section class="panel learn-top" aria-labelledby="parts">
         {raw(blueprint({ cpu: 4, ram: 4096, disk: 80, port: 1000, regions: ['japan'] }, { cpu: ['4 核', 'CPU'], ram: ['4 GB', '内存'], disk: ['80 GB', 'NVMe 硬盘'], net: ['1 Gbps', '2 TB/月'] }, 'plain'))}
         <div><h2 id="parts">一台 VPS 看六样</h2>

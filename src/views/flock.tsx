@@ -4,7 +4,7 @@ import { MOST, flock } from '../lib/flock';
 import { ram, traffic, type Rates } from '../lib/format';
 import { LINES, offers, type Line } from '../lib/market';
 import { machineHeight } from '../../public/machine.js';
-import { Logo, Machine, Ways, cpuRam, disk, paid, yuan } from './parts';
+import { Logo, Machine, cpuRam, disk, paid, yuan } from './parts';
 
 export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: Rates; areas: string[]; lineKey?: string }) {
   const line: Line | '' = isKey(LINES, lineKey) ? lineKey : '';
@@ -15,7 +15,7 @@ export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: 
   const rungs = chosen.length > 1 ? flock(deals, chosen, line, rates) : [];
   return (
     <main class="page catch" id="main">
-      <div class="title-row"><div><h1>拼一窝</h1><p class="lead">几个地区各来一台，分散在不同商家，一家出事不会全灭。看看一年最少要花多少。</p></div><Ways here="/flock" /></div>
+      <div><h1>多地各买一台</h1><p class="lead">选几个地区，每个地区配一台，商家互不重复，一家出事不会全断。看看一年最少要花多少。</p></div>
       <form class="panel catch-form flock-form" action="/flock">
         <fieldset class="pills"><legend>要哪些地区（2 到 {MOST} 个）</legend>
           {counts.map(([r, n]) => <label><input type="checkbox" name="r" value={r} checked={chosen.includes(r)} /><span>{REGIONS[r]} <i>{n}</i></span></label>)}
@@ -23,7 +23,7 @@ export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: 
         <fieldset class="pills"><legend>线路</legend>
           {([['', '不限'], ...Object.entries(LINES)] as [string, string][]).map(([k, v]) => <label><input type="radio" name="line" value={k} checked={k === line} /><span>{v}</span></label>)}
         </fieldset>
-        <div><button class="btn">拼一窝</button></div>
+        <div><button class="btn">算总价</button></div>
       </form>
       {all.length > MOST && <p class="notice warn">最多选 {MOST} 个地区，这次只算了{asked.map((r) => REGIONS[r]).join('、')}。</p>}
       {rungs.length > 0 ? <section aria-labelledby="rungs"><h2 id="rungs">{chosen.map((r) => REGIONS[r]).join(' + ')}</h2>
@@ -37,7 +37,7 @@ export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: 
             {x.year - x.loose > 1 && <p class="muted">不要求分散的话可以省 {yuan(x.year - x.loose)}。</p>}
             <a class="btn ghost small" rel="nofollow" href={`/compare?ids=${x.picks.map((o) => o.plan.id).join(',')}`}>放在一起对比</a>
           </li>); })}</ul>
-      </section> : <div class="empty"><h2>{chosen.length < 2 ? '至少选两个地区' : '拼不出来'}</h2><p>{chosen.length < 2 ? '只要一台的话，去「抓一台」更合适。' : '有的地区没有符合的有货套餐，或者只有同一家在卖。换个地区或放宽线路试试。'}</p><a class="btn ghost" href="/catch">抓一台</a></div>}
+      </section> : <div class="empty"><h2>{chosen.length < 2 ? '至少选两个地区' : '配不出来'}</h2><p>{chosen.length < 2 ? '只要一台的话，去“按用途选”更合适。' : '有的地区没有符合的有货套餐，或者只有同一家在卖。换个地区或放宽线路试试。'}</p><a class="btn ghost" href="/catch">按用途选</a></div>}
       <p class="muted">只从近 7 天核验有货、写明内存的套餐里选，不含共享 IP 和仅 IPv6。年价按当前汇率折合，不代表续费价。返佣不影响结果。</p>
     </main>
   );

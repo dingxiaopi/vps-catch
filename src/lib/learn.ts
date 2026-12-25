@@ -1,4 +1,4 @@
-/** 百科页的内容。数字能算的都在这里算，不凭印象写 */
+/** 名词页的内容。数字能算的都在这里算，不凭印象写 */
 export type Tier = [at: number, text: string];
 /** 每一档大概够做什么，at 对应 market.ts 里 METRICS 的分档 */
 export const LADDERS: { key: 'ram' | 'disk' | 'traffic'; title: string; what: string; tip: string; tiers: Tier[] }[] = [
@@ -20,7 +20,7 @@ export const perTb = { pages: Math.round(1e6 / 2), videoHours: Math.round((1000 
 export const span = (seconds: number) => (seconds < 60 ? `${Math.round(seconds * 10) / 10} 秒` : seconds < 3600 ? `${Math.round(seconds / 6) / 10} 分钟` : seconds < 172800 ? `${Math.round(seconds / 360) / 10} 小时` : `${Math.round(seconds / 8640) / 10} 天`);
 
 export type Job = { name: string; first: string; need: { ram: number; cpu: number; disk: number; traffic: number }; note: string; /** 要让别人直接访问，共用 IP 的机器不合适 */ open?: boolean };
-/** 用途对应的起步配置，单位和“捏一台”的刻度一致 */
+/** 用途对应的起步配置，单位和“按配置选”的刻度一致 */
 export const JOBS: Job[] = [
   { name: '学 Linux、练手', first: '价格', need: { ram: 512, cpu: 1, disk: 10, traffic: 0 }, note: '先买月付，弄坏了重装就行。' },
   { name: '个人博客、作品集', first: '内存', need: { ram: 1024, cpu: 1, disk: 20, traffic: 500 }, note: '静态网站 512 MB 也够，WordPress 建议 1 GB 起。', open: true },
@@ -103,9 +103,9 @@ export const TERMS: { group: string; id: string; items: Term[] }[] = [
     ['续费同价', '第二年还是这个价。没写明的，可能会恢复原价，先问再买。'],
     ['设置费', '只在第一次付款时收。比价时要算进去。'],
     ['年付、月付', '年付通常更便宜，月付随时能走。第一次买的商家，先月付试试。'],
-    ['小鸡', 'VPS 的昵称。所以本站有“我的鸡窝”。'],
+    ['小鸡', 'VPS 的昵称。“我的 VPS”里每台机器顶上都蹲着一只。'],
     ['传家宝', '价格低、配置好，而且续费不涨价的绝版套餐。'],
-    ['溢价', '二手转让时，价格高出剩余价值的部分。可以用剩余价值计算器算。'],
+    ['溢价', '二手转让时，价格高出剩余价值的部分。可以在“值不值”的“二手转让”里算。'],
     ['灵车', '便宜但不靠谱、随时可能出问题的商家或套餐。'],
     ['跑路', '商家突然关门、联系不上。小商家别一次付好几年。'],
     ['吃灰', '买了不用。先想好用途再下单。'],

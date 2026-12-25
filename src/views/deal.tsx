@@ -16,7 +16,7 @@ import { Blueprint, BuyButton, CardSpecs, Checked, DealCards, Fav, Follow, Logo,
 const yuan = (n: number) => `¥${n.toFixed(n < 1000 ? 2 : 0)}`;
 const nameOf = (p: Plan) => p.name ?? cpuRam(p) ?? '基础款';
 
-/** 这一档够做什么，和百科里的起步配置比。共用 IP 或只有 IPv6 的，不推荐要让别人访问的用途 */
+/** 这一档够做什么，和名词页里的起步配置比。共用 IP 或只有 IPv6 的，不推荐要让别人访问的用途 */
 function Suits({ deal, plan }: { deal: Deal; plan: Plan }) {
   const fit = suits(plan, deal.routes.includes('nat') || /仅 IPv6/.test(deal.title));
   if (!fit) return null;
@@ -177,7 +177,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
           {live && at && <Standing at={at} plan={chosen.id} />}
           <div class="row-meta"><StockBadge plan={chosen} /><Checked plan={chosen} /></div>
           {live && <><BuyButton deal={deal} plan={chosen} /><div class="acts"><Fav deal={deal} plan={chosen} /><Follow deal={deal} plan={chosen} /><Pick plan={chosen} /></div>
-            <a class="own" rel="nofollow" href={`/nest?${new URLSearchParams({ add: `${deal.provider_name} · ${deal.title}`.slice(0, 80), cost: String((renewal ?? chosen.price_cents) / 100), currency: chosen.currency, months: String(12 / CYCLES[chosen.cycle].perYear), region: deal.regions[0] ?? '', ram: chosen.ram_mb ? String(chosen.ram_mb / 1024) : '', plan: String(chosen.id), slug: deal.slug })}`}>买了这台？记到我的鸡窝，到期提醒你</a></>}
+            <a class="own" rel="nofollow" href={`/nest?${new URLSearchParams({ add: `${deal.provider_name} · ${deal.title}`.slice(0, 80), cost: String((renewal ?? chosen.price_cents) / 100), currency: chosen.currency, months: String(12 / CYCLES[chosen.cycle].perYear), region: deal.regions[0] ?? '', ram: chosen.ram_mb ? String(chosen.ram_mb / 1024) : '', plan: String(chosen.id), slug: deal.slug })}`}>买了这台？记下来，到期前提醒你</a></>}
           <button class="own" type="button" id="poster" data-plan={JSON.stringify(poster(deal, chosen, year, renewal))}>存成图片，发给朋友</button>
         </aside>
         <div class="stack">
@@ -197,7 +197,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             {test && <><dt>线路测试</dt><dd><FactLine fact={test} /></dd></>}
           </dl>
           <p>{deal.test_ip || test ? '用你自己的宽带测上面的地址，' : '向商家要一个测试 IP，用你自己的宽带去测，'}白天和晚上 8–11 点各测一次。电信、联通、移动的结果可能差很多。</p>
-          <p><a href="/guide">线路怎么选，看选购指南</a>，<a href="/learn#terms">看不懂的词，查百科</a></p>
+          <p><a href="/guide">线路怎么选，看选购指南</a>，<a href="/learn#terms">看不懂的词，查名词解释</a></p>
         </section>
         </div>
       </section>

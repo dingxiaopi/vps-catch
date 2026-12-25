@@ -187,26 +187,16 @@ export function Nest({ rates }: { rates: Rates }) {
   return (
     <main class="page tools" id="main">
       <div>
-        <h1>我的鸡窝</h1>
-        <p class="lead">机器和保存的条件仅存于此浏览器。清理网站数据会删除这些记录，请及时导出备份。</p>
-        <noscript><p class="notice warn">鸡窝的记录存在浏览器里，要靠脚本读写。当前没有启用脚本，这一页用不了，比价和搜索不受影响。</p></noscript>
+        <h1>我的 VPS</h1>
+        <p class="lead">买了的、看中的、在等降价的，都收在这里。不用注册，记录只存在你的浏览器里。</p>
+        <noscript><p class="notice warn">记录存在浏览器里，要靠脚本读写。当前没有启用脚本，这一页用不了，比价和搜索不受影响。</p></noscript>
       </div>
       <section class="panel">
         <div class="row">
-          <h2>我的机器</h2>
+          <h2>已经买的</h2>
           <button id="new-machine" class="btn small">
             ＋ 添加机器
           </button>
-          <button class="btn ghost small" id="backup">
-            导出备份
-          </button>
-          <button class="btn ghost small" id="carry" title="复制一条链接，在另一台设备打开就能接着用。记录在链接里，不经过服务器">
-            带到另一台设备
-          </button>
-          <label class="btn ghost small">
-            导入备份
-            <input type="file" id="restore" accept=".json" class="sr-only" />
-          </label>
         </div>
         <form id="machine" hidden class="page-form" data-rates={JSON.stringify(Object.fromEntries(Object.keys(CURRENCIES).map((k) => [k, toCny(100, k as keyof typeof CURRENCIES, rates)])))}>
           <input type="hidden" name="plan" />
@@ -255,7 +245,7 @@ export function Nest({ rates }: { rates: Rates }) {
           </div>
         </form>
         <div id="scene" hidden></div>
-        <div class="nest-total" id="total"></div>
+        <div class="nest-total" id="total">买过 VPS？点“添加机器”记下续费价和到期日，到期前一周页头会提醒你，还能看到一年一共要付多少。</div>
         <figure class="agenda" id="agenda" hidden><figcaption>未来 12 个月要付的钱</figcaption><div class="months" /><details class="history"><summary>按月列出</summary><div /></details><div class="row" id="nest-more" /></figure>
         <div id="machines"></div>
       </section>
@@ -308,16 +298,32 @@ export function Nest({ rates }: { rates: Rates }) {
         </p>
       </section>
       <section class="panel">
-        <h2>我的收藏</h2>
-        <p class="muted">点卡片上的星标收藏。这里显示最新收录的报价，并和收藏时的价格对比。</p>
+        <h2>看中的</h2>
+        <p class="muted">点套餐上的 ☆ 收藏，会出现在这里，价格变了能看出比收藏时贵了还是便宜了。</p>
         <div id="favs"></div>
       </section>
       <section class="panel">
-        <h2>我的捡漏提醒</h2>
-        <p class="muted">打开此页会检查符合条件的有货套餐。用 RSS 阅读器订阅可在离站后接收匹配报价、降价和补货动态。</p>
+        <h2>在等降价或补货的</h2>
+        <p class="muted">点套餐上的铃铛关注一款，或在首页筛选后点“保存条件”。每次打开这一页会查一遍现在有没有合适的。想不打开网站也收到，把 RSS 链接加进阅读器。</p>
         <div id="watches"></div>
         <div>
-          <a href="/">去首页保存条件 →</a>
+          <a href="/">去首页找一款 →</a>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>备份和换设备</h2>
+        <p class="muted">清理浏览器数据会把这些记录一起删掉，记得存一份。</p>
+        <div class="row">
+          <button class="btn ghost small" id="backup">
+            导出备份
+          </button>
+          <button class="btn ghost small" id="carry" title="复制一条链接，在另一台设备打开就能接着用。记录在链接里，不经过服务器">
+            带到另一台设备
+          </button>
+          <label class="btn ghost small">
+            导入备份
+            <input type="file" id="restore" accept=".json" class="sr-only" />
+          </label>
         </div>
       </section>
     </main>
@@ -326,7 +332,7 @@ export function Nest({ rates }: { rates: Rates }) {
 
 export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
   const groups = [
-    ['budget', '百元内', { cap: '100' }],
+    ['budget', '一年百元内', { cap: '100' }],
     ['ram', '2G 内存起', { ram: '2' }],
     ['traffic', '月流量 1T 起', { tb: '1' }],
     ['hk', '香港机房', { region: 'hongkong' }],
@@ -341,9 +347,9 @@ export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
     <main class="page market" id="main">
       <div>
         <h1>低价榜</h1>
-        <p class="lead">{unit ? `按单价从低到高，每款取最划算的一档，不含共享 IP 和仅 IPv6。${unit.by === 'traffic' ? '不限流量的算不出单价，没有列入。' : ''}大套餐单价低，总价不一定低。` : '每款取满足条件的最低价，按人民币折合年价升序。'}仅含 7 天内核验有货的套餐。</p>
+        <p class="lead">{unit ? `按单价从低到高，每款取最划算的一档，不含共享 IP 和仅 IPv6。${unit.by === 'traffic' ? '不限流量的算不出单价，没有列入。' : ''}大套餐单价低，总价不一定低。` : '按一年要花的钱从低到高排，每款只列满足条件的最便宜一档。'}都是近 7 天核对过、有货的。</p>
       </div>
-      <nav class="row" aria-label="榜单">
+      <nav class="row" aria-label="按什么排">
         {groups.map(([k, label]) => <a class="chip" href={'/rank?tab=' + k} aria-current={!unit && k === key ? 'true' : undefined}>{label}</a>)}
         {(Object.keys(UNITS) as Unit[]).map((k) => <a class="chip" href={'/rank?tab=' + k} aria-current={k === tab ? 'true' : undefined}>{UNITS[k].label}</a>)}
       </nav>
@@ -353,6 +359,10 @@ export function Rankings({ deals, rates, tab }: Catalog & { tab: string }) {
   );
 }
 
+const SAMPLES = [
+  ['一条报价', '日本 2核 2G 内存 40G 硬盘 1T 流量 $39.99/年'],
+  ['一篇促销文', '双旦特惠，数量有限\n美国洛杉矶 1核 1G 20G SSD 1T 流量 $10.99/年\n美国洛杉矶 2核 2G 40G SSD 3T 流量 $18.99/年\n美国洛杉矶 4核 8G 100G SSD 5T 流量 $69.99/年'],
+] as const;
 const VERDICTS = { thin: '可比的套餐太少，不下结论', low: '价格偏低，值得考虑', fair: '价格正常', high: '价格偏高，有不少更便宜的' } as const;
 export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string | undefined> }) {
   const offer = readQuote(q), { region, currency, cycle, cpu, ram, price, valid } = offer;
@@ -361,19 +371,19 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
   return (
     <main class="page tools" id="main">
       <div>
-        <h1>这台机器值吗？</h1>
-        <p class="lead">粘贴一条报价或整篇促销文，也可以手填。原文只在本机识别，比价时只发送认出的配置和价格。二手转让的机器用<a href="/remaining">剩余价值计算器</a>。</p>
+        <h1>这个报价值不值？</h1>
+        <p class="lead">在群里、论坛看到促销，先别急着买。把那段话贴进来，和在售的同类比一比，告诉你是便宜、正常还是贵了。</p>
       </div>
-      <div class="weigh">
+      <div class={result ? 'weigh done' : 'weigh'}>
       <section class="panel">
         <textarea id="paste" rows={4} placeholder={'日本 2核 2G 内存 $39.99/年\n可以一次贴多档，逐档比价'} aria-label="报价文字" maxlength={20000} />
         <div class="row">
-          <button class="btn small ghost" id="extract">
-            识别报价
-          </button>
+          <button class="btn" type="button" id="extract">看看值不值</button>
           <span id="parsed" role="status" />
         </div>
+        {!result && <div class="samples"><span class="muted">手边没有？点一个试试</span>{SAMPLES.map(([name, text]) => <button type="button" class="chip" data-sample={text}>{name}</button>)}</div>}
         <div id="offers" class="table-wrap" hidden />
+        <details class="by-hand" id="by-hand" open={!!q.price && !result}><summary>{result ? '改一改配置和价格' : '没有原文？自己填配置和价格'}</summary>
         <form action="/tools" class="page-form" id="valuation">
           <div class="fields">
             <label class="field">
@@ -419,11 +429,13 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
             </label>
           </div>
           <div>
-            <button class="btn">比较在售报价</button>
+            <button class="btn ghost">重新比较</button>
           </div>
         </form>
+        </details>
+        <p class="muted">文字只在你的浏览器里识别，不会上传，比价时只用到认出的配置和价格。</p>
       </section>
-      <section class="panel verdict" aria-label="估价结果">
+      <section class="panel verdict" aria-label="比价结果">
         {raw(blueprint({ cpu: cpu || null, ram: ram ? ram * 1024 : 2048, disk: null, port: null, regions: region ? [region] : [], off: !result }, result
           ? { cpu: [cpu ? `${cpu} 核` : null, 'CPU'], ram: [ram < 1 ? `${Math.round(ram * 1024)} MB` : `${ram} GB`, '内存'], disk: null, net: null } : {}))}
         {result ? <div class="valuation">
@@ -437,7 +449,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
             {result.same.length > 0 && result.same.length < result.all.length && `同样${CYCLES[cycle].label}付的有 ${result.same.length} 款，${result.belowSame} 款更便宜。`}
           </p>
           {result.all.length > 0 && <p class="muted">尺上每条短线是一款同类，圆点是你这台，越靠左越便宜。</p>}
-        </div> : <div class="valuation"><p class="call">等你贴一条报价</p><p class="muted">会和同地区、配置不低于它的在售套餐比，告诉你偏低、正常还是偏高。</p></div>}
+        </div> : <div class="valuation"><p class="call">结论会出现在这里</p><p class="muted">拿同地区、配置不低于它的在售套餐来比，看有几款比它便宜。</p></div>}
       </section>
       </div>
       {result && result.all.length > 0 && (

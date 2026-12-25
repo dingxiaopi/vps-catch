@@ -28,7 +28,8 @@
 .sparks li { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 2px 10px; } .sparks h3 { font-size: 14px; } .sparks li > .muted { font-size: 13px; }
 .sparks svg { grid-column: 1 / -1; display: block; width: 100%; height: auto; } .sparks path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .sparks circle { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; } .sparks small { grid-column: 1 / -1; }
 
-.arcade { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto 1fr; gap: 24px; } .arcade > * { min-width: 0; } .arcade > :is(.notice, .trio) { grid-column: 1 / -1; } .arcade > .trio { order: 1; } .arcade > .catch-form { grid-area: 1 / 1; } .arcade > .booth { grid-area: 1 / 2 / 3; } .arcade > .trophies { grid-area: 2 / 1; } .arcade:has(> .notice) > .notice { grid-row: 3; }
+.arcade { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 24px; } .arcade > * { min-width: 0; } .arcade > :is(.notice, .booth, .trophies) { grid-column: 1 / -1; } .arcade > .notice { order: -1; } .arcade .picks { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 761px) { .arcade > .catch-form { position: sticky; top: 84px; } }
 .trophies { gap: 12px; } .trophies ul { display: flex; gap: 6px; margin: 0 -8px; padding: 0; overflow-x: auto; list-style: none; } .trophies a { display: grid; justify-items: center; width: 92px; padding: 8px 4px; border-radius: 12px; color: var(--muted); font-size: 13px; text-align: center; } .trophies a:hover { background: var(--soft); text-decoration: none; } .trophies i { width: 60px; } .trophies .machine { display: block; width: 100%; } .trophies b { max-width: 100%; overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } 
 .arcade.none { grid-template-columns: minmax(0, 1fr); } .arcade.none > .catch-form { grid-area: auto; }
 .catch-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
@@ -54,7 +55,7 @@
 #prize { min-height: 92px; display: grid; justify-items: center; align-content: center; gap: 4px; text-align: center; }
 #prize h3 { font-size: 19px; } #prize .row { justify-content: center; margin-top: 6px; }
 @media (max-width: 760px) {
-  .arcade { grid-template-columns: minmax(0, 1fr); gap: 16px; } .arcade > :is(.catch-form, .trio, .booth, .trophies, .notice) { grid-area: auto; order: 0; } .arcade:has(> .notice) > .notice { grid-row: auto; }
+  .arcade { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .map-filters .chips { flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; } .map-filters .chip { flex: none; }
   .market-map .plot { overflow-x: auto; margin: 0 -20px; padding: 0 20px; } .plot svg { width: 760px; max-width: none; }
   .booth .row .btn.small { min-height: 40px; }
@@ -64,7 +65,7 @@
 .picks .panel > .btn { justify-self: start; }
 
 /* 捏一台 */
-.title-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+
 .bench { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .stage { position: sticky; top: 84px; } #model { height: 300px; display: grid; align-items: end; } #model .blueprint { height: 100%; max-height: 300px; }
 #answer { min-height: 268px; display: grid; gap: 6px; align-content: start; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; }
@@ -80,3 +81,13 @@
 #tag { display: none; }
 @media (max-width: 960px) { .stage.panel { display: contents; } #model { order: 1; position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--bg); } #tag { order: 1; display: block; position: sticky; top: 10px; z-index: 4; justify-self: start; height: 0; margin: -218px 0 0; font-size: 14px; } #tag b { font-size: 26px; } .dials { order: 2; } #answer { order: 3; padding: 20px; border: 0; border-radius: 16px; background: var(--panel); box-shadow: var(--lift); } .bench { grid-template-columns: minmax(0, 1fr); gap: 16px; } .stage { position: static; } #model { height: 210px; } #answer .sum b { font-size: 40px; } .dial input { height: 44px; } :is(.trades, .ways) button { min-height: 40px; } .dials .pills span { line-height: 38px; } }
 @media (scripting: none) { .booth .controls { display: none; } }
+
+/* 帮我选：宽屏时一张卡横着放，三台一眼看完 */
+.store .picks .pick { display: inline-flex; align-items: center; gap: 4px; width: auto; min-width: max-content; padding: 0 10px; font-size: 13px; white-space: nowrap; } .picks .pick::after { content: "对比"; } .picks .event { justify-self: start; width: max-content; }
+@media (min-width: 961px) {
+  .store .arcade .picks .panel { grid-template-columns: minmax(0, 1fr) auto 84px; column-gap: 24px; row-gap: 6px; padding: 16px 20px; align-items: center; }
+  .arcade .picks .panel > :is(.event, .who, .who + p) { grid-column: 1; } .arcade .picks .panel > :is(.who, .who + p) { padding-right: 0; } .arcade .picks .rig { position: static; grid-area: 1 / 3 / 4; width: 84px; align-self: end; } .arcade .picks .panel > .cost { grid-area: 2 / 2 / 4; padding-right: 0; text-align: right; }
+  .arcade .picks .why { grid-column: 1 / -1; margin-top: 4px; padding: 10px 0 0; } .arcade .picks .pick { position: static; grid-area: 1 / 2; justify-self: end; }
+}
+#machine-stage { max-width: 640px; margin-inline: auto; }
+.see { display: none; } @media (max-width: 760px) { .catch-form .see { position: sticky; bottom: 12px; z-index: 2; display: flex; justify-content: center; min-height: 46px; } #picks { scroll-margin-top: 14px; } }

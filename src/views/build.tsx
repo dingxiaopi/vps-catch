@@ -5,7 +5,7 @@ import { blueprint } from '../../public/machine.js';
 import { REGIONS } from '../lib/dict';
 import type { Rates } from '../lib/format';
 import { LINES, lineKey, offers } from '../lib/market';
-import { Ways, paid } from './parts';
+import { paid } from './parts';
 
 type Want = ReturnType<typeof readWant>;
 type Key = keyof typeof DIALS;
@@ -30,7 +30,7 @@ export function Build({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
   );
   return (
     <main class="page build" id="main">
-      <div class="title-row"><div><h1>捏一台</h1><p class="lead">拖动滑块捏出想要的机器，看看眼下最低多少钱，再加一点或退一步差多少。</p></div><Ways here="/build" /></div>
+      <div><h1>按配置选</h1><p class="lead">拖动滑块定配置，马上看到这样一台最低多少钱，再加一点要多花多少。</p></div>
       {rows.length ? <form class="bench" id="bench" action="/build">
         <section class="panel stage" aria-label="你捏的机器">
           <div id="model">{raw(blueprint({ cpu: want.cpu, ram: want.ram, disk: want.disk, port: null, regions: want.region ? [want.region] : [] }, labels(want)))}</div>

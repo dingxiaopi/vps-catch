@@ -62,7 +62,7 @@ export async function drawNest({ list, year }, site, host) {
   const { img, ratio } = await nestImage(list.map((m) => ({ label: '', ram: m.ram, region: m.region, days: 99 })));
   const wide = W - 2 * PAD, scale = Math.min(1, 760 / (wide * ratio)), w = wide * scale, h = w * ratio, TOP = 350, height = Math.round(TOP + h + 170);
   const { ctx, text, save } = await sheet(height, site, host);
-  text('我的鸡窝', PAD, 96, 52, 600);
+  text('我的 VPS', PAD, 96, 52, 600);
   const areas = [...new Set(list.map((m) => m.place).filter(Boolean))], ram = list.reduce((n, m) => n + (m.ram || 0), 0);
   const facts = [[String(list.length), '台小鸡'], [String(areas.length), '个地区'], ...(ram ? [[(ram < 10 ? Number(ram.toFixed(1)) : Math.round(ram)) + 'G', '内存合计']] : []), ...(year == null ? [] : [['¥' + Math.round(year).toLocaleString('en-US'), '一年续费']])];
   const step = (W - 2 * PAD) / facts.length;

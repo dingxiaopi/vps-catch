@@ -38,8 +38,8 @@ export function Changes({ list, deals, type }: { deals: Deal[]; list: Change[]; 
   const rows = groups.filter((g) => !type || typeOf(g[0]!) === type);
   return (
     <main id="main" class="page">
-      <div><h1>价格和库存动态</h1><p class="lead">近 30 天里，程序在商家官网上看到的变动。只比较同配置、同币种、同付款周期的原价，汇率波动不算降价。<a href="/changes.rss">用 RSS 订阅降价和补货</a></p></div>
-      <nav class="row chips" aria-label="动态类型">
+      <div><h1>降价和补货</h1><p class="lead">近 30 天哪些 VPS 降价了、重新有货了、新上架了。在等某一款？打开它点“关注”，以后在<a href="/nest">我的 VPS</a>里看它到没到价，也可以<a href="/changes.rss">用 RSS 订阅</a>。</p></div>
+      <nav class="row chips" aria-label="变动类型">
         <a class="chip" href="/changes" aria-current={type ? undefined : 'true'}>全部 <i>{groups.length}</i></a>
         {(Object.keys(CHANGE_TYPES) as ChangeType[]).map((t) => total(t) > 0 || t === type ? <a class="chip" rel="nofollow" href={`/changes?type=${t}`} aria-current={t === type ? 'true' : undefined}>{CHANGE_TYPES[t][0]} <i>{total(t)}</i></a> : null)}
       </nav>
@@ -51,12 +51,12 @@ export function Changes({ list, deals, type }: { deals: Deal[]; list: Change[]; 
 
 /** 站内去处：图、问题、入口、一句说明 */
 const DOORS: [string, string, string, string, Parameters<typeof machine>[0]][] = [
-  ['配置还没想好', '/build', '捏一台', '拖动滑块，看每加一点要多花多少', { ram: 8192, cpu: 4, off: true }],
-  ['不知道选哪台', '/catch', '抓一台', '选用途、宽带和预算，给出三台和理由', { ram: 1024, cpu: 1, disk: 20, port: 500, regions: ['japan'] }],
-  ['看到一段促销，想知道值不值', '/tools', '估价', '整段贴进去，多档一起比。原文只在你的浏览器里识别，不会上传', { ram: 2048, cpu: 2, disk: 40, port: 1000, regions: ['us'] }],
-  ['想知道底价在哪', '/map', '行情图', '按内存、硬盘或流量画出每一档的最低价', { ram: 4096, cpu: 2, disk: 80, port: 500, regions: ['germany'] }],
-  ['几个地区各要一台', '/flock', '拼一窝', '商家互不重复，算出总价最低的组合', { ram: 512, cpu: 1, disk: 10, port: 100, regions: ['hongkong'] }],
-  ['想转让或接手一台', '/remaining', '剩余价值计算器', '按剩下的天数折算，看转让价有没有溢价', { ram: 1024, cpu: 1, disk: 30, regions: [] }],
+  ['不知道选哪台', '/catch', '按用途选', '选用途、宽带和预算，给出三台和理由', { ram: 1024, cpu: 1, disk: 20, port: 500, regions: ['japan'] }],
+  ['看到一段促销，想知道值不值', '/tools', '查值不值', '整段贴进去，多档一起比。原文只在你的浏览器里识别，不会上传', { ram: 2048, cpu: 2, disk: 40, port: 1000, regions: ['us'] }],
+  ['不急着买，想等便宜', '/changes', '降价补货', '最近谁降价、谁补货，也可以关注一款慢慢等', { ram: 4096, cpu: 2, disk: 80, port: 500, regions: ['germany'] }],
+  ['知道大概配置，想看价钱', '/build', '按配置选', '拖动滑块，看每加一点要多花多少', { ram: 8192, cpu: 4, off: true }],
+  ['几个地区各要一台', '/flock', '多地各买一台', '商家互不重复，算出总价最低的组合', { ram: 512, cpu: 1, disk: 10, port: 100, regions: ['hongkong'] }],
+  ['想转让或接手一台', '/remaining', '二手转让', '按剩下的天数折算，看转让价有没有溢价', { ram: 1024, cpu: 1, disk: 30, regions: [] }],
 ];
 const NEEDS: [string, string, Parameters<typeof machine>[0]][] = [
   ['个人博客、小工具', '1 核 1 GB 内存够用，流量一般用不完。', { ram: 1024, cpu: 1, disk: 20, port: 200, regions: ['japan'] }],
@@ -71,7 +71,7 @@ export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string;
     <div><h1>VPS 选购指南</h1><p class="lead">知道要什么，就在<a href="/">首页</a>搜索框直接写，例如“<a href="/find?q=香港 1G 每年300以内">香港 1G 每年300以内</a>”。还没想好，从下面挑一个入口。</p></div>
     <section aria-labelledby="doors"><h2 id="doors" class="sr-only">想做什么，去哪里</h2>
       <ul class="doors">{DOORS.map(([ask, url, name, text, spec]) => <li class="panel"><Art spec={spec} tall={8192} /><div><p class="muted">{ask}</p><h3><a class="primary-link" href={url}>{name}</a></h3><p>{text}</p></div></li>)}</ul>
-      <p class="muted after">已经买了的，记到<a href="/nest">我的鸡窝</a>，快到期时页头会提示，续费前看看有没有更便宜的。</p>
+      <p class="muted after">已经买了的，记到<a href="/nest">我的 VPS</a>，快到期时页头会提示，续费前看看有没有更便宜的。</p>
     </section>
     <section class="panel">
       <div><h2>先看你用什么宽带</h2><p class="muted">从国内访问海外 VPS，速度主要取决于线路，不只是距离。先找和你宽带对应的线路。</p></div>
@@ -82,7 +82,7 @@ export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string;
     <section class="panel">
       <h2>再看用途</h2>
       <ul class="needs">{NEEDS.map(([name, text, spec]) => <li><Art spec={spec} tall={2048} /><h3>{name}</h3><p>{text}</p></li>)}</ul>
-      <p><a href="/learn#jobs">更多用途和每个参数的意思，看百科 →</a></p>
+      <p><a href="/learn#jobs">更多用途和每个参数的意思，看参数和名词 →</a></p>
     </section>
     <section class="panel">
       <h2>下单前检查</h2>
@@ -102,7 +102,7 @@ export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string;
     <h2 id="ai">在 AI 助手里直接问</h2>
     <p>支持 MCP 的 AI 助手可以接上本站数据，然后直接问“香港 1G 内存，一年 300 元以内有什么”或“这台 $39.99 一年值吗”。在助手里添加一个远程 MCP 服务，地址填：</p>
     <p><button class="code" type="button" data-copy={`${origin}/mcp`} title="点击复制">{origin}/mcp</button></p>
-    <p>不用登录，只能查询公开报价，看不到你的鸡窝、收藏和关注。</p>
+    <p>不用登录，只能查询公开报价，看不到你记录的机器、收藏和关注。</p>
     </section></div>
   </main>
 );

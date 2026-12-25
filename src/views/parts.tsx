@@ -83,11 +83,6 @@ export const Blueprint = ({ deal, plan: p }: { deal: Deal; plan: Plan }) => raw(
   net: [port(p.port_mbps), p.traffic_gb == null ? '带宽，流量未注明' : p.traffic_gb === -1 ? '不限流量' : `${traffic(p.traffic_gb)}/月`],
 }));
 
-/** 三种挑法互相切换 */
-export const Ways = ({ here }: { here: string }) => (
-  <nav class="seg ways-nav" aria-label="挑机器的方式">{[['/catch', '说用途'], ['/build', '捏配置'], ['/flock', '拼一窝']].map(([h, t]) => <a href={h} aria-current={h === here ? 'page' : undefined}>{t}</a>)}</nav>
-);
-
 /** 说明小机器每个部位代表什么 */
 export const Key = () => (
   <details class="key"><summary>图怎么看</summary><div class="key-card">
@@ -109,8 +104,8 @@ export const Fav = ({ deal, plan }: { deal: Deal; plan: Plan }) => (
   <button class="tool" type="button" data-fav={plan.id} data-cents={plan.price_cents} {...about(deal, plan)} title="收藏" aria-label={`收藏 ${deal.provider_name}`} aria-pressed="false"><Icon id="star" /></button>
 );
 export const Follow = ({ deal, plan, text }: { deal: Deal; plan: Plan; text?: boolean }) => {
-  const label = plan.stock === 'out_of_stock' ? '补货提醒' : '关注降价';
-  return <button class={text ? 'btn small ghost' : 'tool'} type="button" data-follow={plan.id} {...about(deal, plan)} title={label} aria-label={`${label} ${deal.provider_name}`} aria-pressed="false">{text ? '关注' : <Icon id="bell" />}</button>;
+  const label = plan.stock === 'out_of_stock' ? '关注补货' : '关注降价';
+  return <button class={text ? 'btn small ghost' : 'tool'} type="button" data-follow={plan.id} data-label={label} {...about(deal, plan)} title={label} aria-label={`${label} ${deal.provider_name}`} aria-pressed="false">{text ? label : <Icon id="bell" />}</button>;
 };
 
 /** 卡片上取整数方便扫读，精确金额放在提示和详情页。十块以内保留一位小数 */

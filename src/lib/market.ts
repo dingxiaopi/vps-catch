@@ -9,7 +9,7 @@ export const LINES = { plain: '普通线路', premium: '优化线路', isp: '住
 export type Line = keyof typeof LINES;
 export const lineKey = (d: Deal): Line => ({ 优化线路: 'premium', '住宅 IP': 'isp' } as Record<string, Line>)[lineOf(d)] ?? 'plain';
 
-/** 行情图可以按哪几项看。bands 是每一档的下限，第一档从 0 开始，最后一档含更大的 */
+/** 价格分布图可以按哪几项看。bands 是每一档的下限，第一档从 0 开始，最后一档含更大的 */
 export const METRICS = {
   ram: { key: 'ram_mb', label: '内存', bands: [0, 512, 1024, 2048, 4096, 8192, 16384, 32768], show: (n: number) => ram(n)! },
   disk: { key: 'disk_gb', label: '硬盘', bands: [0, 10, 20, 40, 80, 160, 500, 1000], show: (n: number) => size(n)!.replace(' ', '') },
@@ -88,9 +88,9 @@ export function levels(deals: Deal[], provider: number, rates: Rates): Level[] {
 
 /** 单价榜比的三样东西。流量按月给，年价要先除以 12 个月 */
 export const UNITS = {
-  perram: { by: 'ram', label: '每 G 内存', per: '每 G 内存一年', cost: (year: number, n: number) => year / (n / 1024) },
-  perdisk: { by: 'disk', label: '每 100G 硬盘', per: '每 100G 硬盘一年', cost: (year: number, n: number) => year / (n / 100) },
-  pertraffic: { by: 'traffic', label: '每 T 流量', per: '每 T 流量', cost: (year: number, n: number) => year / 12 / (n / 1000) },
+  perram: { by: 'ram', label: '内存单价最低', per: '每 G 内存一年', cost: (year: number, n: number) => year / (n / 1024) },
+  perdisk: { by: 'disk', label: '硬盘单价最低', per: '每 100G 硬盘一年', cost: (year: number, n: number) => year / (n / 100) },
+  pertraffic: { by: 'traffic', label: '流量单价最低', per: '每 T 流量', cost: (year: number, n: number) => year / 12 / (n / 1000) },
 } as const;
 export type Unit = keyof typeof UNITS;
 /** 单价从低到高，每款只取最划算的一档。不限流量的算不出单价，不列 */

@@ -125,14 +125,14 @@ app.get('/compare', async c => {
   const ids = [...new Set((c.req.query('ids')??'').split(',').map(Number).filter(n=>Number.isSafeInteger(n)&&n>0))].slice(0,4);
   return render(c,{title:'套餐对比',noindex:true},<Compare {...await snapshot(c)} ids={ids}/>);
 });
-app.get('/nest',async c=>render(c,{title:'我的鸡窝',noindex:true},<Nest rates={(await snapshot(c)).rates}/>));
+app.get('/nest',async c=>render(c,{title:'我的 VPS',noindex:true},<Nest rates={(await snapshot(c)).rates}/>));
 app.get('/rank',async c=>render(c,{title:'VPS 低价榜',noindex:!!c.req.query('tab')},<Rankings {...await snapshot(c)} tab={c.req.query('tab')??''}/>));
-app.get('/tools',async c=>render(c,{title:'VPS 估价',noindex:!!c.req.query('price')},<Tools {...await snapshot(c)} q={c.req.query()}/>));
-app.get('/remaining',async c=>render(c,{title:'VPS 剩余价值计算器',description:'按剩下的天数算一台 VPS 还值多少钱，看转让价是溢价还是折价。',noindex:Object.keys(c.req.query()).length>0},<Remaining rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} q={c.req.query()}/>));
-app.get('/map',async c=>render(c,{title:'VPS 行情图',description:'把在售 VPS 按内存和折合年价画成一张图，看清每档内存的最低价和谁最便宜。',noindex:Object.keys(c.req.query()).length>0,play:true},<MarketMap {...await snapshot(c)} q={c.req.query()} past={await floorHistory(c.env.DB, isKey(REGIONS, c.req.query('region')) ? c.req.query('region')! : '')}/>));
-app.get('/catch',async c=>render(c,{title:'抓一台 VPS',description:'按用途、宽带和预算挑 VPS，给出三台并说明理由，还能玩一把抓娃娃机。',noindex:Object.keys(c.req.query()).length>0,play:true},<Catch {...await snapshot(c)} q={c.req.query()}/>));
-app.get('/build',async c=>render(c,{title:'捏一台 VPS',description:'拖动滑块选内存、核心、硬盘和流量，当场看到收录报价里的最低价，以及每一项再加一点要多花多少。',noindex:Object.keys(c.req.query()).length>0,play:true},<Build {...await snapshot(c)} q={c.req.query()}/>));
-app.get('/flock',async c=>render(c,{title:'拼一窝 VPS',description:'香港、日本、美西各来一台，分散在不同商家，算出一年最少要花多少。',noindex:Object.keys(c.req.query()).length>0,play:true},<Flock {...await snapshot(c)} areas={c.req.queries('r')??[]} lineKey={c.req.query('line')}/>));
+app.get('/tools',async c=>render(c,{title:'这个 VPS 报价值不值',description:'把促销文贴进来，和同地区、同配置的在售 VPS 比价，看是偏低、正常还是偏高。',noindex:!!c.req.query('price')},<Tools {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/remaining',async c=>render(c,{title:'二手 VPS 值多少',description:'按剩下的天数算一台 VPS 还值多少钱，看转让价是溢价还是折价。',noindex:Object.keys(c.req.query()).length>0},<Remaining rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} q={c.req.query()}/>));
+app.get('/map',async c=>render(c,{title:'VPS 价格分布',description:'把在售 VPS 按内存和折合年价画成一张图，看清每档内存的最低价和谁最便宜。',noindex:Object.keys(c.req.query()).length>0,play:true},<MarketMap {...await snapshot(c)} q={c.req.query()} past={await floorHistory(c.env.DB, isKey(REGIONS, c.req.query('region')) ? c.req.query('region')! : '')}/>));
+app.get('/catch',async c=>render(c,{title:'按用途选 VPS',description:'按用途、宽带和预算挑 VPS，给出三台并说明理由，还能玩一把抓娃娃机。',noindex:Object.keys(c.req.query()).length>0,play:true},<Catch {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/build',async c=>render(c,{title:'按配置选 VPS',description:'拖动滑块选内存、核心、硬盘和流量，当场看到收录报价里的最低价，以及每一项再加一点要多花多少。',noindex:Object.keys(c.req.query()).length>0,play:true},<Build {...await snapshot(c)} q={c.req.query()}/>));
+app.get('/flock',async c=>render(c,{title:'多地各买一台 VPS',description:'香港、日本、美西各来一台，分散在不同商家，算出一年最少要花多少。',noindex:Object.keys(c.req.query()).length>0,play:true},<Flock {...await snapshot(c)} areas={c.req.queries('r')??[]} lineKey={c.req.query('line')}/>));
 /** 给 AI 助手用的 MCP 接口。用到时才加载，不影响普通页面 */
 app.all('/mcp',async c=>{
   if(c.req.method!=='POST')return c.text('这是给 AI 助手用的 MCP 地址，用法见 /guide#ai',405,{Allow:'POST'});
@@ -159,7 +159,7 @@ app.get('/api/alternatives', async c=>{
     };
   }));
 });
-/** “我的鸡窝”里保存的条件，一次查完。每个 q 是一组条件的查询字符串，按顺序返回 */
+/** “我的 VPS”里保存的条件，一次查完。每个 q 是一组条件的查询字符串，按顺序返回 */
 app.get('/api/watch',async c=>{
   const {deals,rates}=await snapshot(c);
   return c.json((c.req.queries('q')??[]).slice(0,20).map(q=>{
@@ -266,7 +266,7 @@ app.get('/providers/:slug', async (c) => {
   return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} deals={mine} rates={rates} level={levels(deals, provider.id, rates)} />);
 });
 
-app.get('/learn', async (c) => render(c, { title: 'VPS 百科：参数、配置和名词', description: '内存、硬盘、流量、带宽、线路分别是什么意思，建站、跑 Docker、备份、开服要多大配置，附当前最低价。' }, <Learn {...await snapshot(c)} />));
+app.get('/learn', async (c) => render(c, { title: 'VPS 参数和名词', description: '内存、硬盘、流量、带宽、线路分别是什么意思，建站、跑 Docker、备份、开服要多大配置，附当前最低价。' }, <Learn {...await snapshot(c)} />));
 app.get('/sources', async (c) => render(c, { title: '数据从哪来', description: '本站的 VPS 报价怎么读取、怎么核对、多久更新，哪些商家不收录。' }, <Sources {...await snapshot(c)} />));
 
 app.get('/guide', async (c) => {
@@ -314,11 +314,11 @@ app.post('/api/import', crawlerOnly, async (c) => {
   return c.json({ message });
 });
 
-/** 添加到手机主屏幕时用的名称和图标。长按图标可以直接进鸡窝 */
+/** 添加到手机主屏幕时用的名称和图标。长按图标可以直接进“我的 VPS” */
 app.get('/manifest.webmanifest', (c) => c.body(JSON.stringify({
   name: c.env.SITE_NAME, short_name: c.env.SITE_NAME.slice(0, 12), lang: 'zh-CN', start_url: '/', display: 'minimal-ui', background_color: '#f6f6f4', theme_color: '#ffda30',
   icons: [{ src: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' }, { src: '/icon-512.png', type: 'image/png', sizes: '512x512', purpose: 'any' }, { src: '/icon-512.png', type: 'image/png', sizes: '512x512', purpose: 'maskable' }],
-  shortcuts: [{ name: '我的鸡窝', url: '/nest' }, { name: '抓一台', url: '/catch' }, { name: '估价', url: '/tools' }],
+  shortcuts: [{ name: '我的 VPS', url: '/nest' }, { name: '帮我选', url: '/catch' }, { name: '查值不值', url: '/tools' }],
 }), 200, { 'Content-Type': 'application/manifest+json' }));
 app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nDisallow: /go/\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`));
 app.get('/sitemap.xml', async (c) => {

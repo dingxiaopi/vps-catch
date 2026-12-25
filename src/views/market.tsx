@@ -43,7 +43,7 @@ const Shelf = ({ presets, here, rates }: { presets: { name: string; tip: string;
     {presets.map(({ name, tip, url, n, from }) => <a href={url} title={tip} aria-current={url === here ? 'true' : undefined}>
       {from ? <Machine deal={from.deal} plan={from.plan} tall={132} /> : <span />}
       <p>{name} <i>{n} 款</i>{from && <b>¥{Math.round(annualCny(from.plan, rates))}<small>/年起</small></b>}</p></a>)}
-    <a class="own-build" href="/build" title="拖动滑块选配置，当场看最低价">{raw(machine({ ram: 2048, off: true }, { tall: 132 }))}<p>捏一台<b class="go">自己调 →</b></p></a>
+    <a class="own-build" href="/build" title="拖动滑块选配置，当场看最低价">{raw(machine({ ram: 2048, off: true }, { tall: 132 }))}<p>自己定配置<b class="go">调一调 →</b></p></a>
   </nav>
 );
 
@@ -51,7 +51,7 @@ const KIND = { cut: '降价', restock: '补货', new: '上新', best: '同档最
 function Today({ items, rates }: { items: Highlight[]; rates: Rates }) {
   return (
     <section class="today" aria-labelledby="today">
-      <header><h2 id="today" title="近 24 小时的真实变动，和同地区同内存里明显更便宜的一档">今日值得看</h2><a href="/changes">全部动态 →</a></header>
+      <header><h2 id="today" title="近 24 小时的真实变动，和同地区同内存里明显更便宜的一档">今日值得看</h2><a href="/changes">全部降价补货 →</a></header>
       <ul>
         {items.map(({ kind, deal, plan, why, at }) => (
           <li>
@@ -127,11 +127,11 @@ function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: 
   return (
     <div class="empty">
       <Claw empty />
-      <h2>爪子抓空了</h2>
+      <h2>没有找到符合的</h2>
       <p>{ways.length && active.length > 1 ? '没有同时满足这些条件的套餐，去掉其中一个试试：' : f.same ? '目前还没有核实过续费同价的套餐。续费规则需要逐家查证，没查到的都写“续费待确认”。' : '没有符合条件的套餐。'}</p>
       {hit && wide && near > 0 && <p>按“{hit.city}”没有找到，很多套餐只写了国家。<a class="chip" rel="nofollow" href={href(wide)}>看{REGIONS[wide.region as keyof typeof REGIONS]}的 <i>{near}</i></a></p>}
       {ways.length > 0 && active.length > 1 && <div class="row chips">{ways.map((t) => <a class="chip" rel="nofollow" href={href(f, t.off)}>去掉 {t.label} <i>{t.n}</i></a>)}</div>}
-      <div class="row"><a class="btn" href="/">看全部套餐</a><a class="btn ghost" href="/catch">按用途抓一台</a></div>
+      <div class="row"><a class="btn" href="/">看全部套餐</a><a class="btn ghost" href="/catch">不知道选什么，帮我选</a></div>
     </div>
   );
 }
@@ -176,6 +176,9 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
               <button class="btn">搜索</button>
             </div>
           </div>
+          {plain && !landing && <nav class="starts" aria-label="从哪里开始">
+            <a href="/catch">不知道选哪台？<b>帮我选</b></a><a href="/tools">看到一条促销？<b>查值不值</b></a><a href="/guide">第一次买？<b>先看入门</b></a>
+          </nav>}
         </div>
         {presets.length > 0 && <Shelf presets={presets} here={here} rates={rates} />}
         {halted && <p class="notice warn">最近一次核验是 {ago(updated)}（北京时间 {beijingTime(updated)}），价格和库存可能已经变了，下单前请到官网确认。</p>}

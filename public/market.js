@@ -129,7 +129,7 @@
   window.addEventListener('storage', sync);
   sync();
 
-  // 一周内到期或已经过期的机器，在每一页的「我的鸡窝」旁边提醒
+  // 一周内到期或已经过期的机器，在每一页的「我的 VPS」旁边提醒
   const daysLeft = (due) => {
     const t = new Date();
     return (Date.parse(due) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000;
@@ -168,7 +168,7 @@
         const next = on ? list.filter((f) => f.id !== id) : [...list, { id, slug: deal, label: name, cents: +cents, currency, cycle, at: Math.floor(Date.now() / 1000) }];
         if (save('favs', next)) {
           syncFavs();
-          notify(on ? '已取消收藏' : '已收藏，在「我的鸡窝」查看');
+          notify(on ? '已取消收藏' : '已收藏，在「我的 VPS」查看');
         }
       }),
   );
@@ -414,7 +414,7 @@
       if (!on && items.length >= 20) return notify('最多可保存 20 组条件');
       if (save('watches', on ? items.filter((w) => w.path !== path) : [...items, { path, label }])) {
         refresh();
-        notify(on ? '已取消保存' : '已保存，在「我的鸡窝」查看或订阅 RSS');
+        notify(on ? '已取消保存' : '已保存，在「我的 VPS」查看或订阅 RSS');
       }
     };
   }
@@ -439,6 +439,20 @@
   });
   // 贴进来就认，不用再点一次
   $('#paste')?.addEventListener('paste', () => setTimeout(() => $('#extract').click()));
+  // 促销文比搜索框能放的长，搜也搜不出来，带去比价
+  $$('input[data-hotkey]').forEach((el) => el.addEventListener('paste', (e) => {
+    const text = e.clipboardData?.getData('text') ?? '';
+    if (text.length <= 60 || !/[$¥€£]\s*\d|\d\s*(?:元|刀|USD|CNY|EUR|HKD)/i.test(text)) return;
+    e.preventDefault();
+    sessionStorage.setItem('vps:paste', text.slice(0, 20000));
+    location.href = '/tools';
+  }));
+  $$('[data-sample]').forEach((b) => (b.onclick = () => { $('#paste').value = b.dataset.sample; $('#extract').click(); }));
+  // 首页搜索框里贴了一整段促销文，带到这里直接比
+  const carried = $('#paste') && sessionStorage.getItem('vps:paste');
+  if (carried) { sessionStorage.removeItem('vps:paste'); $('#paste').value = carried; setTimeout(() => $('#extract').click()); }
+  const byHand = (name) => { $('#by-hand').open = true; $('#valuation').elements.namedItem(name)?.focus(); };
+  const FIELD = { 配置: 'ram', 内存: 'ram', 价格: 'price', 付款周期: 'cycle', 币种: 'currency' };
   $('#extract')?.addEventListener('click', async () => {
     const f = $('#valuation').elements, out = $('#parsed'), box = $('#offers');
     let parseOffers;
@@ -449,14 +463,17 @@
     }
     const found = parseOffers($('#paste').value), text = (name, key) => [...f.namedItem(name).options].find((o) => o.value === key)?.text ?? '';
     if (box) box.hidden = true;
-    if (!found.length) return (out.textContent = '没有认出价格，请手动填写。');
+    if (!$('#paste').value.trim()) return $('#paste').focus(), (out.textContent = '先把报价贴到上面的框里。');
+    if (!found.length) return byHand('ram'), (out.textContent = '没有认出价格，请在下面填写。');
     const [one] = found;
     if (found.length === 1 || !box) {
       for (const name of ['region', 'cpu', 'ram', 'price', 'currency', 'cycle']) f.namedItem(name).value = one[name] ?? '';
-      return (out.textContent = one.missing.length ? `没有认出${one.missing.join('和')}，请补上再比较。` : '已填好，请核对后比较。');
+      if (one.missing.length) return byHand(FIELD[one.missing[0]] ?? 'ram'), (out.textContent = `没有认出${one.missing.join('和')}，请在下面补上。`);
+      out.textContent = '正在比价…';
+      return $('#valuation').requestSubmit();
     }
     const ready = found.filter((o) => !o.missing.length);
-    if (!ready.length) return (out.textContent = `认出 ${found.length} 个价格，但没写清${found[0].missing.join('和')}，请手动填写。`);
+    if (!ready.length) return (out.textContent = `认出 ${found.length} 个价格，但没写清${found[0].missing.join('和')}，请在下面填写。`);
     const query = (o) => new URLSearchParams({ region: o.region, cpu: o.cpu ?? '', ram: o.ram, price: o.price, currency: o.currency, cycle: o.cycle }).toString();
     out.textContent = '正在比价…';
     let worth;
@@ -489,6 +506,9 @@
     const top = make('thead', head);
     table.replaceChildren(top, body);
     box.replaceChildren(table);
+    // 结论都在表里了，旁边那块让出位置
+    $('.verdict').hidden = true;
+    $('.weigh').classList.add('solo');
     box.hidden = false;
     out.textContent = `认出 ${rows.length} 档，按年价从低到高。${found.length === 24 ? '最多取 24 档，后面的没有比。' : ''}请和原文核对。`;
   });
@@ -502,7 +522,7 @@
       const all = read('watches');
       $$('[data-follow]').forEach((b) => {
         const on = all.some((w) => w.path === filterKey(b));
-        if (!b.querySelector('svg')) b.textContent = on ? '已关注' : '关注';
+        if (!b.querySelector('svg')) b.textContent = on ? '已关注' : b.dataset.label;
         b.setAttribute('aria-pressed', String(on));
       });
     };
@@ -530,7 +550,7 @@
       if (!remove) {
         if (list.length >= 20) {
           dialog.close();
-          notify('已达到 20 组关注上限，请先在「我的鸡窝」移除一些');
+          notify('已达到 20 组关注上限，请先在「我的 VPS」移除一些');
           return;
         }
         list.push({ path, label: name + (limit ? ' · ≤ ' + limit + ' ' + currency : ''), currency, cycle, limit });
@@ -538,7 +558,7 @@
       dialog.close();
       if (save('watches', list)) {
         refresh();
-        notify(remove ? '已取消关注' : '已关注，前往「我的鸡窝」查看');
+        notify(remove ? '已取消关注' : '已关注，前往「我的 VPS」查看');
       }
     }
     form.onsubmit = (e) => {
@@ -815,9 +835,9 @@
       const due = months.flatMap((m) => m.items).filter((x) => !x.late);
       $('#nest-more').replaceChildren(
         ...(due.length ? [action('把这 ' + due.length + ' 次付款导出到日历', () => calendar(due, 'vps-nest.ics'))] : []),
-        action('晒鸡窝', () => showOff(list)),
-        // “拼一窝”最多算 4 个地区
-        ...(areas.length > 1 && areas.length <= 4 ? [link('同样这几个地区重拼一窝要多少', '/flock?' + new URLSearchParams(areas.map((r) => ['r', r])))] : []),
+        action('存成图片', () => showOff(list)),
+        // “多地各买一台”最多算 4 个地区
+        ...(areas.length > 1 && areas.length <= 4 ? [link('同样这几个地区重新买要多少', '/flock?' + new URLSearchParams(areas.map((r) => ['r', r])))] : []),
       );
     }
     const max = Math.max(...months.map((m) => m.total)),
@@ -871,7 +891,7 @@
       year = list.reduce((sum, m) => sum + (yuan(m) * 12) / m.months, 0);
     $('#total').textContent = list.length
       ? list.length + ' 台　月均 ' + money(year / 12) + '　年均 ' + money(year)
-      : '添加第一台机器，计算年度续费预算。';
+      : '买过 VPS？点“添加机器”记下续费价和到期日，到期前一周页头会提醒你，还能看到一年一共要付多少。';
     syncDue();
     renderScene(list);
     renderAgenda(list);
@@ -953,7 +973,7 @@
   function renderWatches() {
     const list = saved();
     watches.replaceChildren();
-    if (!list.length) watches.append(node('p', '还没有保存条件。', 'muted'));
+    if (!list.length) watches.append(node('p', '还没有在等的。', 'muted'));
     const checks = [];
     list.forEach((w, i) => {
       const row = node('div', '', 'nest-row'),
@@ -1060,7 +1080,7 @@
   }
   if ($('#carry')) $('#carry').onclick = async () => {
     const data = { machines: entries(), watches: saved(), favs: favs() };
-    if (!data.machines.length && !data.watches.length && !data.favs.length) return notify('鸡窝还是空的，没有可以带走的记录');
+    if (!data.machines.length && !data.watches.length && !data.favs.length) return notify('还没有记录，没有可以带走的');
     try {
       const url = location.origin + '/nest#from=' + (await (await import('/carry.js')).pack(data));
       // 太长的链接会被聊天软件截断
@@ -1101,7 +1121,7 @@
   window.addEventListener('hashchange', arrive);
 })();
 
-// 百科：边输边找名词
+// 名词页：边输边找名词
 {
   const box = document.getElementById('term-filter');
   if (box) {

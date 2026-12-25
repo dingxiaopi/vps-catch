@@ -6,7 +6,7 @@ import { applyFilters, parseFilters } from '../lib/filter';
 import { money, type Rates } from '../lib/format';
 import { renewalCents } from '../lib/cost';
 import { CAPS, NETS, USES, choose, spread, type Found } from '../lib/picker';
-import { Logo, Machine, Pick, Ways, paid, spec } from './parts';
+import { Logo, Machine, Pick, paid, spec } from './parts';
 
 const renew = ({ deal, plan }: Found) => { const c = renewalCents(deal, plan); return c == null ? RENEWALS[deal.renewal] : c === plan.price_cents ? RENEWALS.same : `续费 ${money(c, plan.currency)}`; };
 
@@ -44,13 +44,14 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
   }));
   return (
     <main class="page catch" id="main">
-      <div class="title-row"><div><h1>抓一台</h1><p class="lead">说说用途和预算，给你三台有理由的。拿不定主意，就让爪子替你选。</p></div><Ways here="/catch" /></div>
+      <div><h1>帮我选一台</h1><p class="lead">说说拿来做什么、一年想花多少，马上给你三台，并说明为什么是它们。</p></div>
       <div class={picks.length ? 'arcade' : 'arcade none'}><form class="panel catch-form" action="/catch">
         <Choice legend="拿来做什么" name="use" value={use} options={Object.entries(USES).map(([k, v]) => [k, v.label, v.tip])} />
-        <Choice legend="投币（一年最多花）" name="cap" value={String(cap)} options={CAPS.map((n) => [String(n), `¥${n}`])} />
-        <Choice legend="家里的宽带" name="net" value={net} options={[['', '不挑线路'], ...Object.entries(NETS).map(([k, v]): [string, string] => [k, v.label])]} />
-        <Choice legend="机房" name="region" value={region} options={[['', '不限'], ...areas.map(([r]): [string, string] => [r, REGIONS[r]])]} />
+        <Choice legend="一年最多花多少" name="cap" value={String(cap)} options={CAPS.map((n) => [String(n), `¥${n}`])} />
+        <Choice legend="你家的宽带（决定从国内连快不快）" name="net" value={net} options={[['', '不清楚、不在意'], ...Object.entries(NETS).map(([k, v]): [string, string] => [k, v.label])]} />
+        <label class="field">机房在哪<select name="region" data-go><option value="">哪里都行，挑最划算的</option>{areas.map(([r, n]) => <option value={r} selected={r === region}>{REGIONS[r]}（{n} 款）</option>)}</select></label>
         <noscript><button class="btn">找一找</button></noscript>
+        {picks.length > 0 && <a class="btn see" href="#picks">{pool.length} 款符合，看挑好的{['', '一', '两', '三'][picks.length]}台 ↓</a>}
       </form>
       {relaxed && <p class="notice warn">预算内没有标注适合{NETS[net]!.label}线路的机器，下面是不挑线路的结果，访问速度要自己测。</p>}
       {picks.length ? <>
@@ -64,13 +65,13 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
           </li>)}</ul>
         </section>
         <section class="panel booth" id="booth" data-prizes={JSON.stringify(prizes)}>
-          <div class="row"><h2>交给爪子</h2><span class="muted">都是符合条件的真机器，抓不抓得到看手法</span></div>
+          <div class="row"><h2>还拿不定主意？抓一台试试</h2><span class="muted">娃娃机里都是符合上面条件的真机器，抓到哪台就去看看哪台</span></div>
           <Booth first={prizes.slice(0, 7)} />
           <div class="row controls"><button class="btn ghost" type="button" data-move="-1" aria-label="爪子左移">←</button><button class="btn drop" type="button" id="drop">下爪</button><button class="btn ghost" type="button" data-move="1" aria-label="爪子右移">→</button><button class="btn ghost small" type="button" id="refill">换一批</button></div>
           <div id="prize" aria-live="polite"><p class="muted">移动爪子，对准机器正中再下爪。底下写着机房所在地，? 表示商家没写明</p></div>
         </section>
         <section class="panel trophies" id="trophies" aria-labelledby="won" hidden><h2 id="won">战利品 <small class="muted" /></h2><ul /></section>
-      </> : <div class="empty"><h2>爪子抓空了</h2><p>{USES[use]!.label}：需要{USES[use]!.tip}，一年 ¥{cap} 以内没有有货的。加点预算，或者放宽机房。</p>
+      </> : <div class="empty"><h2>这个预算里没有合适的</h2><p>{USES[use]!.label}：需要{USES[use]!.tip}，一年 ¥{cap} 以内没有有货的。加点预算，或者放宽机房。</p>
         {cap < 1000 && <a class="btn" href={`/catch?${new URLSearchParams({ use, cap: String(CAPS[CAPS.indexOf(cap) + 1]), net, region })}`}>加到 ¥{CAPS[CAPS.indexOf(cap) + 1]}</a>}</div>}</div>
       <p class="muted">只从近 7 天核验有货的套餐里选，不含共享 IP 和仅 IPv6。返佣不影响结果。线路以商家标注为准。</p>
     </main>

@@ -2,16 +2,25 @@ import type { Child } from 'hono/jsx';
 import { beijingTime } from '../lib/format';
 import { Icon } from './parts';
 
-type Props = { site: string; demo?: boolean; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; affiliate?: boolean; analytics?: string; /** 行情图和抓娃娃机用的脚本和样式 */ play?: boolean; children?: Child };
-const NAV = [['/', '套餐比价'], ['/catch', '抓一台'], ['/map', '行情图'], ['/changes', '动态'], ['/rank', '榜单'], ['/tools', '估价'], ['/providers', '商家'], ['/guide', '指南'], ['/learn', '百科']] as const;
+type Props = { site: string; demo?: boolean; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; affiliate?: boolean; analytics?: string; /** 价格分布图和抓娃娃机用的脚本和样式 */ play?: boolean; children?: Child };
+/** 按“想做什么”分组，一组一个入口，组里的页面在页头下面切换。名字用大白话，不用只有我们自己懂的叫法 */
+export const SECTIONS: { name: string; pages: [url: string, name: string][] }[] = [
+  { name: '找 VPS', pages: [['/', '全部套餐']] },
+  { name: '帮我选', pages: [['/catch', '按用途选'], ['/build', '按配置选'], ['/flock', '多地各买一台']] },
+  { name: '看行情', pages: [['/rank', '低价榜'], ['/changes', '降价补货'], ['/map', '价格分布'], ['/providers', '按商家看']] },
+  { name: '值不值', pages: [['/tools', '商家报价'], ['/remaining', '二手转让']] },
+  { name: '新手入门', pages: [['/guide', '怎么选'], ['/learn', '参数和名词'], ['/sources', '数据从哪来']] },
+];
+const inside = (path: string | undefined, url: string) => path === url || (url === '/' ? /^\/(?:vps|deals)\//.test(path ?? '') : !!path?.startsWith(url + '/'));
 const ADMIN_NAV = [['/admin', '概览'], ['/admin/inbox', '待审核'], ['/admin/deals', '优惠'], ['/admin/providers', '商家'], ['/admin/health', '数据健康']] as const;
 
 export function Layout(p: Props) {
   const signedOut = p.path === '/admin/login';
-  const nav = signedOut ? [] : p.admin ? ADMIN_NAV : NAV;
+  const here = p.admin ? undefined : SECTIONS.find((s) => s.pages.some(([url]) => inside(p.path, url)));
+  const nav = signedOut ? [] : p.admin ? ADMIN_NAV : SECTIONS.map((s) => [s.pages[0]![0], s.name] as const);
   const title = p.title ? `${p.title} | ${p.site}` : `${p.site} · 海外 VPS 比价和优惠`;
   const home = p.path === '/' || !!p.path?.startsWith('/vps/');
-  const active = (h: string) => (h === '/' && !!p.path?.startsWith('/vps/')) || (h === '/catch' && (p.path === '/flock' || p.path === '/build')) || p.path === h || (h !== '/' && h !== '/admin' && !!p.path?.startsWith(h));
+  const active = (h: string) => (here ? here.pages[0]![0] === h : p.path === h || (h !== '/' && h !== '/admin' && !!p.path?.startsWith(h)));
   return (
     <html lang="zh-CN" data-view={p.view || undefined} data-unit={p.unit || undefined}>
       <head>
@@ -48,13 +57,14 @@ export function Layout(p: Props) {
           <nav aria-label="主导航">{nav.map(([h, t]) => <a href={h} aria-current={active(h) ? 'page' : undefined}>{t}</a>)}</nav>
           <div class="top-end">
             {!p.admin && !home && <form class="top-search" action="/find"><Icon id="search" size={16} /><input type="search" name="q" aria-label="搜索套餐" placeholder="搜索套餐" maxlength={60} data-hotkey /><kbd>/</kbd></form>}
-            {!p.admin && <a class="nest-link" href="/nest" aria-current={active('/nest') ? 'page' : undefined}><Icon id="nest" size={18} /><span>我的鸡窝</span><b id="due-count" hidden></b></a>}
+            {!p.admin && <a class="nest-link" href="/nest" aria-current={active('/nest') ? 'page' : undefined}><Icon id="nest" size={18} /><span>我的 VPS</span><b id="due-count" hidden></b></a>}
             {!p.admin && <a id="compare-link" aria-current={active('/compare')?'page':undefined} href="/compare">对比单 <b>0</b></a>}
             {p.admin && <><a class="btn ghost" href="/">看前台</a>{!signedOut && <form method="post" action="/admin/logout"><button class="btn ghost">退出</button></form>}</>}
             <button class="btn ghost icon" id="theme" type="button" aria-label="切换深色模式"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></svg></button>
           </div>
         </div></header>
         {p.offline && <p class="notice warn offline" role="status">暂时连不上数据库，显示的是北京时间 {beijingTime(p.offline / 1000)} 的数据。</p>}
+        {here && here.pages.length > 1 && <nav class="subnav" aria-label={here.name}><div>{here.pages.filter(([url]) => !p.demo || url !== '/sources').map(([url, name]) => <a href={url} aria-current={inside(p.path, url) ? 'page' : undefined}>{name}</a>)}</div></nav>}
         {p.children}
         {!p.admin && (
           <><FollowDialog /><div id="toast" role="status" hidden></div>
@@ -72,12 +82,12 @@ export function Layout(p: Props) {
 const FollowDialog = () => (
   <dialog id="follow-dialog" aria-labelledby="follow-heading">
     <form id="follow-form" class="page-form">
-      <h2 id="follow-heading">关注这一档</h2>
+      <h2 id="follow-heading">等它降价或补货</h2>
       <p id="follow-name"></p>
       <label class="field"><span id="follow-unit"></span>
-        <input name="limit" type="number" min="0.01" step="0.01" max="10000000" placeholder="留空则任何价格都提醒" />
+        <input name="limit" type="number" min="0.01" step="0.01" max="10000000" placeholder="不填就是什么价都行" />
       </label>
-      <p class="muted">关注存在这个浏览器里。到“我的鸡窝”查看最新状态，或复制 RSS 链接到阅读器接收补货和降价。只有核验有货、价格不高于上限时才会进入订阅。</p>
+      <p class="muted">保存后到“我的 VPS”看它有没有到价、有没有货。本站不发邮件和短信，想自动收到，可在那里复制 RSS 链接到阅读器。</p>
       <div class="row"><button class="btn">保存关注</button><button type="button" class="btn ghost" id="cancel-follow">返回</button>
         <button type="button" class="btn ghost danger" id="unfollow">取消关注</button></div>
     </form>
