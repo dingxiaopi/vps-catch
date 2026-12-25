@@ -59,10 +59,11 @@
   if (!booth) return;
   const $ = (s) => booth.querySelector(s), NS = 'http://www.w3.org/2000/svg';
   const stage = $('#machine-stage'), claw = $('#claw'), grab = $('#grab'), rope = $('#rope'), layer = $('#balls'), prize = $('#prize'), drop = $('#drop');
-  const { machineBody, machineHeight } = await import('/machine.js');
+  const { machine, machineBody, machineHeight } = await import('/machine.js');
   const all = JSON.parse(booth.dataset.prizes), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MIN = 60, MAX = 660, SIZE = 0.78;
-  let queue = [], balls = [], x = 360, busy = false, tries = 0, wins = 0;
+  let queue = [...all], fresh = true, balls = [], x = 360, busy = false, tries = 0, wins = 0;
+  const hint = prize.innerHTML;
 
   const el = (tag, attrs, text) => {
     const n = document.createElementNS(NS, tag);
@@ -88,7 +89,7 @@
     const batch = queue.splice(0, 7), gap = Math.min(104, 560 / Math.max(1, batch.length));
     const first = 360 - (gap * (batch.length - 1)) / 2;
     balls = batch.map((item, i) => {
-      const b = { item, x: first + gap * i + (Math.random() - 0.5) * Math.max(0, gap - 88), y: 358, turn: 0, top: machineHeight(item.m.ram) * SIZE, g: el('g', { class: 'prize' }) };
+      const b = { item, x: first + gap * i + (Math.random() - 0.5) * (fresh ? 0 : Math.max(0, gap - 88)), y: 358, turn: 0, top: machineHeight(item.m.ram) * SIZE, g: el('g', { class: 'prize' }) };
       b.g.innerHTML = machineBody(item.m);
       const tag = el('text', { x: b.x, y: 380 }, item.code);
       b.tag = tag;
@@ -97,6 +98,34 @@
       layer.append(b.g);
       return b;
     });
+    // 第一批照服务端摆好的来，之后才打乱
+    if (fresh) shuffle(queue);
+    fresh = false;
+  }
+  // 战利品架：只留在这个标签页里，关掉就没了
+  const shelf = document.querySelector('#trophies');
+  let won = [];
+  try { won = JSON.parse(sessionStorage.getItem('trophies')) || []; } catch {}
+  function trophies(add) {
+    if (!shelf) return;
+    if (add) {
+      won = [add, ...won.filter((t) => t.id !== add.id)].slice(0, 10);
+      try { sessionStorage.setItem('trophies', JSON.stringify(won)); } catch {}
+    }
+    const good = won.filter((t) => t?.m && /^\/deals\//.test(t.url));
+    shelf.hidden = !good.length;
+    if (!good.length) return;
+    const tall = Math.max(...good.map((t) => machineHeight(t.m.ram))) + 6;
+    shelf.querySelector('small').textContent = `${good.length} 台`;
+    shelf.querySelector('ul').replaceChildren(...good.map((t) => {
+      const li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), i = document.createElement('i');
+      a.href = t.url;
+      i.innerHTML = machine(t.m, { tall });
+      b.textContent = t.name;
+      a.append(i, b, `${t.year}/年`);
+      li.append(a);
+      return li;
+    }));
   }
   function say(title, lines, item) {
     const h = document.createElement('h3');
@@ -130,6 +159,7 @@
       balls = balls.filter((b) => b !== aim);
       const { item } = aim;
       say(`抓到了：${item.name}`, [`${item.spec}，折合 ${item.year}/年`, `${item.title}。${item.pay}`], item);
+      trophies(item);
       await tween(350, (k) => { aim.g.setAttribute('opacity', 1 - k); });
       aim.g.remove();
     } else {
@@ -151,11 +181,12 @@
   });
   booth.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => nudge(+b.dataset.move)));
   drop.addEventListener('click', go);
-  $('#refill').addEventListener('click', () => { if (!busy) { fill(); prize.replaceChildren(); } });
+  $('#refill').addEventListener('click', () => { if (!busy) { fill(); prize.innerHTML = hint; } });
   $('#refill').hidden = all.length <= 7;
   setClaw(x);
   fill();
-  booth.hidden = false;
+  trophies();
+  booth.hidden = false; // 旧页面缓存里这一块是藏着的
 })();
 
 // 捏一台：拖动滑块，机器、最低价和每项的加减价当场重算，全在浏览器里，不发请求

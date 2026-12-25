@@ -230,7 +230,7 @@ app.get('/changes', async (c) => {
     deal_id: d.id, slug: d.slug, title: d.title, provider_name: d.provider_name, provider_slug: d.provider_slug,
   }));
   return render(c, { title: 'VPS 降价、补货和上新', description: '近 30 天海外 VPS 的降价、补货、上新和涨价记录，数据来自商家官网。', noindex: type != null },
-    <Changes list={[...events, ...added].sort((a, b) => b.at - a.at)} type={isKey(CHANGE_TYPES, type) ? type : ''} />);
+    <Changes deals={deals} list={[...events, ...added].sort((a, b) => b.at - a.at)} type={isKey(CHANGE_TYPES, type) ? type : ''} />);
 });
 
 app.get('/deals/:slug', async (c) => {
@@ -262,7 +262,7 @@ app.get('/providers/:slug', async (c) => {
   if (!mine.length && !provider.summary) return c.notFound();
   const info = summarize(mine, rates), places = info.regions.slice(0, 4).map(([r]) => REGIONS[r]).join('、');
   const description = `${provider.name}${info.cheapest ? ` ${money(info.cheapest.price_cents, info.cheapest.currency)}/${CYCLES[info.cheapest.cycle].label}起` : ''}，${places ? `机房在${places}，` : ''}共 ${info.plans} 个报价。查看退款规则、付款方式、价格和库存变动。`;
-  return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} rates={rates} level={levels(deals, provider.id, rates)} />);
+  return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} deals={mine} rates={rates} level={levels(deals, provider.id, rates)} />);
 });
 
 app.get('/guide', async (c) => render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={(await snapshot(c)).rates} origin={new URL(c.req.url).origin} />));

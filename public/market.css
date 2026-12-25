@@ -696,3 +696,11 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 .rivals { display: grid; gap: 10px; }
 #offers .machine { width: 40px; }
 @media (max-width: 960px) { .weigh { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+
+/* 动态：每行带上那台机器 */
+.changes li { grid-template-columns: 40px minmax(0, 1fr) 54px 64px 170px 90px; } .changes .art { display: block; width: 54px; } .changes .machine { display: block; width: 100%; }
+@media (max-width: 760px) { .changes li { grid-template-columns: 40px minmax(0, 1fr) 54px auto; } .changes .change-price { grid-column: 2 / 4; } .changes time { grid-column: 4; } }
+
+/* 剩余价值：一格一天，黄的是还没用的 */
+.days { display: block; width: 100%; } .days .gone { fill: var(--soft); } .days .left { fill: var(--tag); stroke: #18181b; stroke-width: .7; }
+.verdict > .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }

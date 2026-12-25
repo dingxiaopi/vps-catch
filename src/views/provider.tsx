@@ -58,7 +58,7 @@ function Lineup({ info, rates }: { info: Summary; rates: Rates }) {
   );
 }
 
-export function ProviderPage({ provider: p, matches, info, facts, changes, rates, level }: { level: Level[]; provider: Provider; matches: Match[]; info: Summary; facts: Fact[]; changes: Change[]; rates: Rates }) {
+export function ProviderPage({ provider: p, matches, info, facts, changes, deals, rates, level }: { deals: Deal[]; level: Level[]; provider: Provider; matches: Match[]; info: Summary; facts: Fact[]; changes: Change[]; rates: Rates }) {
   const link = (set: Record<string, string>) => href(parseFilters({ provider: p.slug, ...set }));
   const known = (Object.keys(FACTS) as FactKind[]).flatMap((k) => facts.find((f) => f.kind === k) ?? []);
   const missing = (Object.keys(FACTS) as FactKind[]).filter((k) => !known.some((f) => f.kind === k)).map((k) => FACTS[k]);
@@ -86,7 +86,7 @@ export function ProviderPage({ provider: p, matches, info, facts, changes, rates
         {missing.length > 0 && <p class="muted">还没有核对到：{missing.join('、')}。</p>}
       </section>
       <section class="panel list-wrap"><h2>价格和库存变动</h2>
-        {changes.length ? <ChangeRows list={changes} limit={10} /> : <p class="muted">{info.since < Infinity ? `从 ${beijingDay(info.since)} 收录至今，` : ''}没有发现降价、涨价或补货。</p>}
+        {changes.length ? <ChangeRows list={changes} deals={deals} limit={10} /> : <p class="muted">{info.since < Infinity ? `从 ${beijingDay(info.since)} 收录至今，` : ''}没有发现降价、涨价或补货。</p>}
       </section>
       <section><h2>在售套餐</h2>{matches.length ? <DealCards items={matches} rates={rates} /> : <div class="empty"><p>目前没有收录套餐。</p></div>}</section>
     </main>

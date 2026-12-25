@@ -75,7 +75,7 @@ const shape = (deal: Deal, p: Plan) => ({ cpu: p.cpu, ram: p.ram_mb, disk: p.dis
 export const Blueprint = ({ deal, plan: p }: { deal: Deal; plan: Plan }) => raw(blueprint(shape(deal, p), {
   cpu: [p.cpu == null ? null : `${p.cpu} 核`, 'CPU'], ram: [ram(p.ram_mb)?.replace(/([MG])$/, ' $1B') ?? null, '内存'],
   disk: [size(p.disk_gb), p.disk_type ? `${p.disk_type} 硬盘` : '硬盘'],
-  net: [port(p.port_mbps), p.traffic_gb == null ? '带宽，流量未注明' : p.traffic_gb === -1 ? '不限流量' : `每月 ${traffic(p.traffic_gb)} 流量`],
+  net: [port(p.port_mbps), p.traffic_gb == null ? '带宽，流量未注明' : p.traffic_gb === -1 ? '不限流量' : `${traffic(p.traffic_gb)}/月`],
 }));
 
 /** 三种挑法互相切换 */

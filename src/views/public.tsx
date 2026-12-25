@@ -1,31 +1,37 @@
-import type { Change } from '../db';
+import { machineHeight } from '../../public/machine.js';
+import type { Change, Deal } from '../db';
 import { CYCLES } from '../lib/dict';
 import { ago, beijingTime, money, toCny, type Rates } from '../lib/format';
-import { Logo } from './parts';
+import { Logo, Machine } from './parts';
 
 export const CHANGE_TYPES = { cut: ['降价', 'ok'], restock: ['补货', 'ok'], new: ['上新', 'ok'], rise: ['涨价', 'bad'] } as const;
 export type ChangeType = keyof typeof CHANGE_TYPES;
 const typeOf = (c: Change): ChangeType => (c.kind !== 'price' ? c.kind : c.new_cents < c.old_cents ? 'cut' : 'rise');
 /** 同一次抓取里，同一款的几档一起变动时合成一行 */
 const grouped = (list: Change[]) => [...Map.groupBy(list, (c) => [c.deal_id, typeOf(c), c.at, c.currency, c.cycle].join('|')).values()];
-export const ChangeRows = ({ list, limit = Infinity }: { list: Change[]; limit?: number }) => (
-  <ul class="changes">{grouped(list).slice(0, limit).map((g) => {
+export const ChangeRows = ({ list, deals, limit = Infinity }: { list: Change[]; deals: Deal[]; limit?: number }) => {
+  const specs = new Map(deals.flatMap((deal) => deal.plans.map((plan) => [plan.id, { deal, plan }] as const)));
+  const groups = grouped(list).slice(0, limit), tall = Math.max(...groups.map((g) => machineHeight(specs.get(g[0]!.plan_id)?.plan.ram_mb ?? 0))) + 6;
+  return (
+  <ul class="changes">{groups.map((g) => {
         g.sort((a,b)=>a.new_cents-b.new_cents);
-        const c = g[0]!, t = typeOf(c), unit = CYCLES[c.cycle].label;
+        const c = g[0]!, x = specs.get(c.plan_id), t = typeOf(c), unit = CYCLES[c.cycle].label;
         return (
           <li>
             <Logo name={c.provider_name} slug={c.provider_slug} />
             <div><h3><a href={`/deals/${c.slug}?plan=${c.plan_id}`}>{c.provider_name} · {c.title}</a></h3><div class="sub">{g.length>1 ? <details class="history"><summary>查看全部 {g.length} 档</summary>
               {g.map(x=><a class="event-link" href={`/deals/${x.slug}?plan=${x.plan_id}`}>{x.plan||'基础款'} · {money(x.new_cents,x.currency)}/{unit} ›</a>)}
             </details> : <span>{c.plan}</span>}</div></div>
+            <i class="art">{x && <Machine deal={x.deal} plan={x.plan} tall={tall} />}</i>
             <span class={`event ${t}`}>{CHANGE_TYPES[t][0]}</span>
             <span class="change-price">{c.kind === 'price' && <s>{money(c.old_cents, c.currency)}</s>}<b>{money(c.new_cents, c.currency)}</b>/{unit}{g.length>1 && '起'}</span>
             <time class="muted" datetime={new Date(c.at * 1000).toISOString()} title={`北京时间 ${beijingTime(c.at)}`}>{ago(c.at)}</time>
           </li>
         );
       })}</ul>
-);
-export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' }) {
+  );
+};
+export function Changes({ list, deals, type }: { deals: Deal[]; list: Change[]; type: ChangeType | '' }) {
   const groups = grouped(list);
   const total = (t: ChangeType) => groups.filter((g) => typeOf(g[0]!) === t).length;
   const rows = groups.filter((g) => !type || typeOf(g[0]!) === type);
@@ -36,7 +42,7 @@ export function Changes({ list, type }: { list: Change[]; type: ChangeType | '' 
         <a class="chip" href="/changes" aria-current={type ? undefined : 'true'}>全部 <i>{groups.length}</i></a>
         {(Object.keys(CHANGE_TYPES) as ChangeType[]).map((t) => total(t) > 0 || t === type ? <a class="chip" rel="nofollow" href={`/changes?type=${t}`} aria-current={t === type ? 'true' : undefined}>{CHANGE_TYPES[t][0]} <i>{total(t)}</i></a> : null)}
       </nav>
-      {rows.length ? <section class="panel list-wrap"><h2 class="sr-only">变动列表</h2><ChangeRows list={rows.flat()} /></section>
+      {rows.length ? <section class="panel list-wrap"><h2 class="sr-only">变动列表</h2><ChangeRows list={rows.flat()} deals={deals} /></section>
         : <div class="empty"><p>{type ? `近 30 天没有${CHANGE_TYPES[type][0]}记录。` : '近 30 天没有发现价格或库存变动。'}</p><a class="btn" href="/">看全部套餐</a></div>}
     </main>
   );
