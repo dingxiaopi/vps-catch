@@ -193,8 +193,9 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
               {toggle('unit', 'month', '月价', f.monthly, { monthly: true }, '折合月价')}
             </div>
             <div class="seg" role="group" aria-label="展示方式">
-              {toggle('view', 'cards', <Icon id="grid" size={16} />, f.view !== 'list', { view: 'cards' }, '卡片')}
+              {toggle('view', 'cards', <Icon id="grid" size={16} />, f.view === '' || f.view === 'cards', { view: 'cards' }, '卡片')}
               {toggle('view', 'list', <Icon id="rows" size={16} />, f.view === 'list', { view: 'list' }, '列表')}
+              {toggle('view', 'wall', <Icon id="wall" size={16} />, f.view === 'wall', { view: 'wall' }, '货架')}
             </div>
           </div>
         </div>

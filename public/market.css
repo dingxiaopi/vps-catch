@@ -166,8 +166,8 @@ kbd { padding: 0 7px; border-radius: 5px; background: var(--soft); color: var(--
 .toggle input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
 .store .seg { border-radius: 10px; } .store .seg a { white-space: nowrap; min-height: 32px; padding: 0 13px; border-radius: 8px; font-size: 14px; } .store .seg a:is([aria-current], [aria-pressed=true]) { font-weight: 500; box-shadow: var(--lift); }
 .store .seg .ico { margin: 0 -3px; }
-:root[data-view=list] .store .seg [data-value=cards], :root[data-unit=month] .store .seg [data-value=year] { background: none; box-shadow: none; color: var(--muted); font-weight: 400; }
-:root[data-view=list] .store .seg [data-value=list], :root[data-unit=month] .store .seg [data-value=month] { background: var(--panel); box-shadow: var(--lift); color: var(--text); font-weight: 500; }
+:root:is([data-view=list], [data-view=wall]) .store .seg [data-value=cards], :root[data-unit=month] .store .seg [data-value=year] { background: none; box-shadow: none; color: var(--muted); font-weight: 400; }
+:root[data-view=list] .store .seg [data-value=list], :root[data-view=wall] .store .seg [data-value=wall], :root[data-unit=month] .store .seg [data-value=month] { background: var(--panel); box-shadow: var(--lift); color: var(--text); font-weight: 500; }
 .results { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 16px 0 14px; font-size: 14px; color: var(--muted); }
 .results strong { margin-right: 12px; font-size: 16px; color: var(--text); }
 .tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -704,3 +704,28 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 /* 剩余价值：一格一天，黄的是还没用的 */
 .days { display: block; width: 100%; } .days .gone { fill: var(--soft); } .days .left { fill: var(--tag); stroke: #18181b; stroke-width: .7; }
 .verdict > .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
+
+/* 货架：同一份卡片只留机器、商家、配置和价格，一屏摆几十台 */
+:root[data-view=wall] .market .deals {
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px 0; overflow-x: clip; }
+  .band { margin: 6px 0 -4px; } .band:first-child { margin-top: 0; }
+  .offer { position: relative; display: grid; grid-template: none; justify-items: center; align-content: start; gap: 0; min-width: 0; padding: 0 6px 6px; border-radius: 0; background: none; box-shadow: none; text-align: center; transform: none; }
+  .offer:is(:has(+ .band), :last-child)::before { margin-right: -200vw; }
+  /* 层板：每格一段，连起来就是一整条 */
+  .offer::before { content: ''; order: 1; justify-self: stretch; height: 9px; margin: -13px -6px 10px; border-radius: 0; background: var(--plank); box-shadow: 0 7px 10px -6px rgb(0 0 0 / .28); }
+  .offer > .rig { position: relative; right: auto; bottom: auto; order: 0; z-index: 1; width: var(--w); margin: calc((var(--rise) - 9) * var(--w) * .1027) 0 0; }
+  .offer:hover > .rig { transform: translateY(-7px); }
+  .offer > :is(.who, .brief, .priced) { width: 100%; margin: 0; padding: 0; }
+  .offer > .who { display: block; order: 2; } .who > div { min-width: 0; } .who p, .logo, .event { display: none; } .name-line { display: block; } .who h3 { overflow: hidden; font-size: 13px; font-weight: 500; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+  .offer > .priced { display: block; order: 3; } .label { font-size: 21px; } .label i { font-size: 12px; } .label i:first-child:not(:only-child) { display: none; } .priced > :is(small, .flags) { display: none; }
+  .offer > .brief { order: 4; overflow: hidden; } .brief p { margin: 0; overflow: hidden; color: var(--muted); font-size: 12px; white-space: nowrap; } .brief p:nth-child(2), .brief span:nth-child(n + 3) { display: none; } .brief span:first-child::before { display: none; }
+  .offer > :is(.where, .state, .acts) { display: none; }
+}
+.rise-1 { --rise: 1; } .rise-2 { --rise: 2; } .rise-3 { --rise: 3; } .rise-4 { --rise: 4; } .rise-5 { --rise: 5; } .rise-6 { --rise: 6; } .rise-7 { --rise: 7; } .rise-8 { --rise: 8; } .rise-9 { --rise: 9; } 
+:root { --w: 92px; --plank: light-dark(#dcdcd6, #35353a); }
+/* 货架上悬停时弹出完整信息 */
+.peek { position: absolute; left: 50%; z-index: 6; width: max-content; max-width: 250px; padding: 12px 14px; border-radius: 12px; background: var(--panel); box-shadow: var(--float); color: var(--muted); font-size: 13px; line-height: 1.6; text-align: left; transform: translateX(-50%); pointer-events: none; } .peek b { display: block; color: var(--text); font-weight: 600; } .peek.to-left { right: 0; left: auto; transform: none; } .peek.to-right { left: 0; transform: none; }
+:root:not([data-view=wall]) .peek { display: none; }
+@media (max-width: 374px) { .store .display select[name=sort] { width: 78px; } }
+@media (max-width: 480px) { .store .toolbar { gap: 6px; } .store .display { gap: 6px; } .store .display .seg a { padding: 0 9px; } .store .display .seg [data-value=cards], .store .display .seg [data-value=list], .store .display .seg [data-value=wall] { padding: 0 8px; } .store #expand { padding: 0 8px; } }
+@media (max-width: 760px) { :root[data-view=wall] .market .deals { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } } :root { --w: 84px; } }

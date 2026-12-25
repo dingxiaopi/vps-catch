@@ -5,7 +5,7 @@ import { affLink, annualCny, ago, annualUsd, beijingTime, freshness, money, port
 import { renewalCents, totalCny } from '../lib/cost';
 import { variants } from '../lib/filter';
 import { LOGOS } from '../lib/logos';
-import { AREAS, blueprint, machine } from '../../public/machine.js';
+import { layers, AREAS, blueprint, machine } from '../../public/machine.js';
 
 export const Logo = ({ name, slug }: { name: string; slug: string }) =>
   LOGOS.has(slug) ? <img class="logo" src={`/logos/${slug}.png`} alt="" width="40" height="40" loading="lazy" />
@@ -194,7 +194,14 @@ export function SpecLines({ plan: p }: { plan: Specs }) {
  * 套餐卡片。同一份结构兼作列表：html 上的 data-view=list 或 mode="list" 会把它排成一行一款。
  * 切换视图只改样式，不用重新请求。
  */
-export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /** 在这几张卡片前面插一行小标题 */ bands?: Map<number, string>; mode?: 'list' | 'cards'; /** 单价榜上每档的单价 */ unit?: Map<number, string>; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => (
+export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /** 在这几张卡片前面插一行小标题 */ bands?: Map<number, string>; mode?: 'list' | 'cards'; /** 单价榜上每档的单价 */ unit?: Map<number, string>; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => {
+  // 货架上每一段按这一段里最高的机器留空，矮机器那几排不会空一大截
+  const rise = new Map<number, number>();
+  let part: Items['items'] = [];
+  const close = () => { const top = Math.max(1, ...part.map((x) => layers(x.plan.ram_mb))); for (const x of part) rise.set(x.plan.id, top); part = []; };
+  for (const x of items) { if (bands?.has(x.plan.id)) close(); part.push(x); }
+  close();
+  return (
   <div class={`deals${mode ? ` as-${mode}` : ''}`}>
     <div class="columns" aria-hidden="true"><span>商家 / 套餐</span><span>地区 / 线路</span><span>配置</span><span>流量 / 带宽</span><span>价格</span><span>库存 / 续费</span><span /></div>
     <ul class="cards">
@@ -205,7 +212,7 @@ export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /
         const band = bands?.get(plan.id);
         return (<>
           {band && <li class="band"><h3>{band}</h3></li>}
-          <li class={out ? 'offer off' : 'offer'}>
+          <li class={`offer rise-${rise.get(plan.id)}${out ? ' off' : ''}`}>
             <div class="who">
               <Logo name={deal.provider_name} slug={deal.provider_slug} />
               <div>
@@ -242,4 +249,5 @@ export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /
       })}
     </ul>
   </div>
-);
+  );
+};

@@ -15,7 +15,7 @@ export type Filters = {
   same: boolean;
   provider: string;
   sort: 'new' | 'price' | 'checked';
-  view: '' | 'list' | 'cards';
+  view: '' | 'list' | 'cards' | 'wall';
   ram: number;
   cpu: number;
   disk: number;
@@ -44,7 +44,7 @@ export function parseFilters(q: Record<string, string | undefined>): Filters {
     same: q.same === '1',
     provider: (q.provider ?? '').slice(0, 60),
     sort: q.sort === 'new' || q.sort === 'checked' ? q.sort : 'price',
-    view: q.view === 'list' || q.view === 'cards' ? q.view : '',
+    view: q.view === 'list' || q.view === 'cards' || q.view === 'wall' ? q.view : '',
     ram: amount(q.ram),
     cpu: amount(q.cpu),
     disk: amount(q.disk),

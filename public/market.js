@@ -198,6 +198,30 @@
   });
   showChoice();
 
+  // 货架上只摆得下价格，悬停或键盘走到时弹出其余信息
+  const peek = document.createElement('div');
+  peek.className = 'peek';
+  peek.setAttribute('aria-hidden', 'true');
+  const look = (e) => {
+    const card = root.dataset.view === 'wall' && e.target.closest?.('.market .offer');
+    if (!card) return peek.remove();
+    if (peek.parentNode === card) return;
+    const text = (s) => card.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+    const title = document.createElement('b');
+    title.textContent = text('.who h3') + ' · ' + text('.who p');
+    const lines = [...[...card.querySelectorAll('.brief p')].map((p) => [...p.children].map((s) => s.textContent.trim()).join(' · ')), [...card.querySelectorAll('.where .place, .where .tag')].map((x) => x.lastChild?.textContent.trim()).filter(Boolean).join(' · '), text('.priced > small'), text('.state .badge')];
+    peek.replaceChildren(title, ...lines.filter(Boolean).map((t) => { const d = document.createElement('div'); d.textContent = t; return d; }));
+    const box = card.getBoundingClientRect(), list = card.parentNode.getBoundingClientRect(), mid = box.left + box.width / 2;
+    peek.classList.toggle('to-left', mid + 125 > list.right);
+    peek.classList.toggle('to-right', mid - 125 < list.left);
+    const top = card.querySelector('.mc-t, .mc-off')?.getBoundingClientRect().top ?? box.top;
+    peek.style.bottom = box.bottom - top + 16 + 'px';
+    card.append(peek);
+  };
+  $('.market .cards')?.addEventListener('pointerover', (e) => e.pointerType === 'mouse' && look(e));
+  $('.market .cards')?.addEventListener('pointerleave', () => peek.remove());
+  $('.market .cards')?.addEventListener('focusin', look);
+
   // 筛选：宽屏固定在左栏，改了就生效；窄屏是底部面板，改完再提交
   const search = $('#search-form');
   if (search) {
