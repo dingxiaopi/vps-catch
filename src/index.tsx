@@ -23,7 +23,7 @@ import { MarketMap } from './views/chart';
 import { Catch } from './views/catch';
 import { Flock } from './views/flock';
 import { Remaining } from './views/remaining';
-import { levels, standing } from './lib/market';
+import { levels, standing, strength } from './lib/market';
 import { Compare, Rankings, Nest, Tools } from './views/decision';
 import { changesFeed, watched, watchFeed } from './lib/watch';
 import { annualCny, money, toCny } from './lib/format';
@@ -242,7 +242,7 @@ app.get('/deals/:slug', async (c) => {
   const [history, events, facts] = await Promise.all([quoteHistory(c.env.DB, deal.id), planEvents(c.env.DB, chosen.id), providerFacts(c.env.DB, deal.provider_id)]);
   const name = `${deal.provider_name} ${deal.title}`;
   return render(c, { title: `${name} 价格与配置`, description: `${name}，${[cpuRam(best), disk(best)].filter(Boolean).join('、')}，${money(best.price_cents, best.currency)}/${CYCLES[best.cycle].label}起，共 ${deal.plans.length} 个报价。查看价格记录、补货、续费和同配置更便宜的套餐。`, data: offerData(deal, new URL(c.req.url).origin) },
-    <DealPage deal={deal} live={isLive(deal)} rates={rates} selected={selected} chosen={chosen} quotes={history.get(chosen.id) ?? []} events={events} facts={facts} others={alternatives(deals, deal, chosen, rates)} limit={breakeven(deals, deal, chosen, rates)} at={standing(deals, deal, chosen, rates)} />);
+    <DealPage deal={deal} live={isLive(deal)} rates={rates} selected={selected} chosen={chosen} quotes={history.get(chosen.id) ?? []} events={events} facts={facts} others={alternatives(deals, deal, chosen, rates)} limit={breakeven(deals, deal, chosen, rates)} at={standing(deals, deal, chosen, rates)} power={strength(deals, chosen, rates)} />);
 });
 
 app.get('/providers', async (c) => {

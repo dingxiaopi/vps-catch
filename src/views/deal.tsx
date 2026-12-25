@@ -5,10 +5,11 @@ import { variants } from '../lib/filter';
 import { annualCny, beijingDay, beijingTime, money, port, traffic, type Rates } from '../lib/format';
 import { TREND_DAYS, priceStats, type Sample } from '../lib/history';
 import type { Alternative, alternatives, breakeven } from '../lib/similar';
-import type { standing } from '../lib/market';
+import type { standing, strength } from '../lib/market';
 import { Standing } from './chart';
+import { machineHeight } from '../../public/machine.js';
 import { FactLine } from './provider';
-import { BuyButton, CardSpecs, Checked, DealCards, Fav, Follow, Logo, Pick, Places, Price, StockBadge, Tags, cpuRam, disk } from './parts';
+import { Blueprint, BuyButton, CardSpecs, Checked, DealCards, Fav, Follow, Logo, Machine, Pick, Places, Price, StockBadge, Tags, cpuRam, disk } from './parts';
 
 const yuan = (n: number) => `¥${n.toFixed(n < 1000 ? 2 : 0)}`;
 const nameOf = (p: Plan) => p.name ?? cpuRam(p) ?? '基础款';
@@ -92,8 +93,8 @@ function Rows({ title, note, items }: { title: string; note: string; items: Alte
   );
 }
 
-type Props = { deal: Deal; live: boolean; rates: Rates; selected: number; quotes: Quote[]; events: PlanEvent[]; facts: Fact[]; chosen: Plan; others: ReturnType<typeof alternatives>; at: ReturnType<typeof standing>; limit: ReturnType<typeof breakeven> };
-export function DealPage({ deal, live, rates, selected, quotes, events, facts, chosen, others, at, limit }: Props) {
+type Props = { deal: Deal; live: boolean; rates: Rates; selected: number; quotes: Quote[]; events: PlanEvent[]; facts: Fact[]; chosen: Plan; others: ReturnType<typeof alternatives>; at: ReturnType<typeof standing>; limit: ReturnType<typeof breakeven>; power: ReturnType<typeof strength> };
+export function DealPage({ deal, live, rates, selected, quotes, events, facts, chosen, others, at, limit, power }: Props) {
   const groups = variants(deal.plans, rates);
   const mine = groups.find((g) => g.includes(chosen))!;
   // 切换器按配置从低到高排，比按价格更容易找
@@ -121,19 +122,25 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             <div><h1>{deal.provider_name} {deal.title}</h1><div class="sub"><Places deal={deal} />{deal.routes.length ? <Tags deal={deal} /> : <><span class="muted">线路未注明</span><Tags deal={deal} /></>}</div></div>
           </header>
           {deal.note && <p class="note">{deal.note}</p>}
+          <div class="showcase">
+            <Blueprint deal={deal} plan={chosen} />
+            <div class="sr-only"><CardSpecs plan={chosen} /></div>
+            <div class="chosen"><h2>{nameOf(chosen)}</h2>
+              {mine.length > 1 && <nav class="seg" aria-label="付款周期">{mine.map((p) => <a href={link(p)} aria-current={p === chosen ? 'true' : undefined}>{CYCLES[p.cycle].label}付 {money(p.price_cents, p.currency)}</a>)}</nav>}
+              {enough > 1 && enough < 12 && <p class="muted">要用 {enough} 个月以上，年付才比月付划算。{deal.renewal !== 'same' && '按首期价格算。'}</p>}
+              {power.length > 0 && <dl class="power">{power.map((x) => <><dt>{x.label}</dt><dd><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" /><rect class="on" width={Math.max(2, x.below * 100).toFixed(1)} height="6" /></svg>
+                {x.below < 0.05 ? '在售里最小的一批' : `比 ${Math.min(99, Math.round(x.below * 100))}% 的在售机器大`}</dd></>)}</dl>}
+              <p class="muted how">机身多一层，内存翻一倍。底座盘位看硬盘，亮灯看带宽。</p>
+            </div>
+          </div>
           {tiers.length > 1 && (
             <nav aria-label="选择档位"><h2>{tiers.length} 档配置</h2>
               <ul class="tiers">{tiers.map((g, i) => { const p = g === mine ? chosen : g[0]!; return (
                 <li><a class={p.stock === 'out_of_stock' ? 'off' : undefined} href={link(p)} aria-current={g === mine ? 'true' : undefined} title={nameOf(p)}>
-                  <b>{cpuRam(p) ?? nameOf(p)}</b>{same.get(cpuRam(p))!.length > 1 && p.name && <span class="model">{short[i]}</span>}<span>{money(p.price_cents, p.currency)}/{CYCLES[p.cycle].label}{p.stock === 'out_of_stock' && ' 缺货'}</span></a></li>); })}
+                  <Machine deal={deal} plan={p} tall={Math.max(...tiers.map(([x]) => machineHeight(x!.ram_mb))) + 6} /><b>{cpuRam(p) ?? nameOf(p)}</b>{same.get(cpuRam(p))!.length > 1 && p.name && <span class="model">{short[i]}</span>}<span>{money(p.price_cents, p.currency)}/{CYCLES[p.cycle].label}{p.stock === 'out_of_stock' && ' 缺货'}</span></a></li>); })}
               </ul>
             </nav>
           )}
-          <div class="chosen"><h2>{nameOf(chosen)}</h2>
-            {mine.length > 1 && <nav class="seg" aria-label="付款周期">{mine.map((p) => <a href={link(p)} aria-current={p === chosen ? 'true' : undefined}>{CYCLES[p.cycle].label}付 {money(p.price_cents, p.currency)}</a>)}</nav>}
-            {enough > 1 && enough < 12 && <p class="muted">要用 {enough} 个月以上，年付才比月付划算。{deal.renewal !== 'same' && '按首期价格算。'}</p>}
-          </div>
-          <CardSpecs plan={chosen} />
         </div>
         <aside aria-label="价格和购买">
           <p class="pay"><i>实付</i><b>{money(chosen.price_cents, chosen.currency)}</b><span>/ {unit}</span>{chosen.was_cents && <s>{money(chosen.was_cents, chosen.currency)}</s>}</p>

@@ -57,6 +57,14 @@ export function standing(deals: Deal[], deal: Deal, plan: Plan, rates: Rates) {
   return years.length < 4 ? null : { region, area: REGIONS[region], line, years, year, cheaper: years.filter((y) => y < year - 0.005).length };
 }
 
+/** 这台的各项配置在全部在售档位里算大还是算小。below 是比它小的占几成；没写明的项不列，在售不足 20 档不比 */
+export function strength(deals: Deal[], plan: Plan, rates: Rates) {
+  return (Object.keys(METRICS) as Metric[]).flatMap((by) => {
+    const mine = valueOf(plan, by), all = mine ? offers(deals, rates, '', '', by) : [];
+    return all.length < 20 ? [] : [{ by, label: METRICS[by].label, of: all.length, below: all.filter((x) => valueOf(x.plan, by)! < mine!).length / all.length }];
+  });
+}
+
 export type Level = { region: Region; line: Line; items: { deal: Deal; plan: Plan; cheaper: number; of: number }[]; middle: number };
 /**
  * 一家商家的价格水平：每档有货配置，和别家同地区、同类线路、内存不低于它的比，看有几款更便宜。

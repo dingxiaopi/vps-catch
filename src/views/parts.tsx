@@ -5,7 +5,7 @@ import { affLink, annualCny, ago, annualUsd, beijingTime, freshness, money, port
 import { renewalCents, totalCny } from '../lib/cost';
 import { variants } from '../lib/filter';
 import { LOGOS } from '../lib/logos';
-import { machine } from '../../public/machine.js';
+import { blueprint, machine } from '../../public/machine.js';
 
 export const Logo = ({ name, slug }: { name: string; slug: string }) =>
   LOGOS.has(slug) ? <img class="logo" src={`/logos/${slug}.png`} alt="" width="40" height="40" loading="lazy" />
@@ -69,7 +69,14 @@ export const Icon = ({ id, size = 18 }: { id: string; size?: number }) => (
 
 /** 按这一档的配置画出来的小机器。配置都有文字，图只帮忙一眼比大小，读屏跳过 */
 export const Machine = ({ deal, plan: p, tall, cls }: { deal: Deal; plan: Plan; tall?: number; cls?: string }) => raw(
-  machine({ cpu: p.cpu, ram: p.ram_mb, disk: p.disk_gb, port: p.port_mbps, regions: deal.regions, off: p.stock === 'out_of_stock' }, { tall, cls }));
+  machine(shape(deal, p), { tall, cls }));
+const shape = (deal: Deal, p: Plan) => ({ cpu: p.cpu, ram: p.ram_mb, disk: p.disk_gb, port: p.port_mbps, regions: deal.regions, off: p.stock === 'out_of_stock' });
+/** 详情页的大图，配置标在对应的部件旁边。同样的内容另有一份给读屏的列表 */
+export const Blueprint = ({ deal, plan: p }: { deal: Deal; plan: Plan }) => raw(blueprint(shape(deal, p), {
+  cpu: [p.cpu == null ? null : `${p.cpu} 核`, 'CPU'], ram: [ram(p.ram_mb)?.replace(/([MG])$/, ' $1B') ?? null, '内存'],
+  disk: [size(p.disk_gb), p.disk_type ? `${p.disk_type} 硬盘` : '硬盘'],
+  net: [port(p.port_mbps), p.traffic_gb == null ? '带宽，流量未注明' : p.traffic_gb === -1 ? '不限流量' : `每月 ${traffic(p.traffic_gb)} 流量`],
+}));
 
 export const Pick = ({ plan }: { plan: Plan }) =>
   <button class="pick" data-pick={plan.id} type="button" title="加入对比单" aria-label={`加入对比单 ${plan.name ?? plan.id}`} aria-pressed="false">+</button>;

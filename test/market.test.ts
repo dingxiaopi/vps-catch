@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Deal, Plan } from '../src/db';
 import { now } from '../src/lib/format';
-import { floors, levels, locate, offers, standing, unitPrices } from '../src/lib/market';
+import { floors, levels, locate, offers, standing, strength, unitPrices } from '../src/lib/market';
 import { choose, spread } from '../src/lib/picker';
 
 const rates = { USD: 1, CNY: 7 };

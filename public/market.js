@@ -803,6 +803,26 @@
         }),
     );
   }
+  /** 院子全景。点机器跳到下面对应的那一行 */
+  async function renderScene(list) {
+    const box = $('#scene');
+    if (!box) return;
+    try {
+      const { nestScene } = await import('/nest.js');
+      box.innerHTML = nestScene(list.map((m) => ({ label: m.label, ram: m.ram, region: m.region, days: daysLeft(m.due) })), { ghosts: list.length ? 1 : 4 }).svg;
+      box.hidden = false;
+      box.onclick = (e) => {
+        const unit = e.target.closest('[data-unit]');
+        if (!unit) return e.target.closest('.ns-slot, .ns-plus') && $('#new-machine').click();
+        const row = $('[data-row="' + unit.dataset.unit + '"]');
+        row?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        $$('.nest-row.lit').forEach((r) => r.classList.remove('lit'));
+        row?.classList.add('lit');
+      };
+    } catch {
+      box.hidden = true;
+    }
+  }
   function renderMachines() {
     closeRenewal();
     machines.replaceChildren();
@@ -812,6 +832,7 @@
       ? list.length + ' 台　月均 ' + money(year / 12) + '　年均 ' + money(year)
       : '添加第一台机器，计算年度续费预算。';
     syncDue();
+    renderScene(list);
     renderAgenda(list);
     list
       .map((m, i) => ({ m, i }))
@@ -820,6 +841,7 @@
         const row = node('div', '', 'nest-row'),
           info = node('div', ''),
           days = daysLeft(m.due);
+        row.dataset.row = i;
         info.append(
           node('strong', m.label + ' · ' + cost(m)),
           node('small', m.due + '　' + (days < 0 ? '已过期 ' + -days + ' 天' : days === 0 ? '今天到期' : '还有 ' + days + ' 天'), days <= 7 ? 'soon' : ''),

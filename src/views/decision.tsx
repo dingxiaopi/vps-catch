@@ -5,7 +5,8 @@ import { annualCny, beijingTime, money, traffic, port, type Rates, toCny } from 
 import { applyFilters, parseFilters } from '../lib/filter';
 import { UNITS, unitPrices, type Unit } from '../lib/market';
 import { evaluate, readQuote, yearOf } from '../lib/valuation';
-import { BuyButton, Checked, DealCards, StockBadge, cpuRam, disk, Places } from './parts';
+import { BuyButton, Checked, DealCards, Machine, StockBadge, cpuRam, disk, Places } from './parts';
+import { machineHeight } from '../../public/machine.js';
 
 type Catalog = { deals: Deal[]; rates: Rates };
 export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
@@ -91,6 +92,7 @@ export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
                     <th>商家 / 套餐</th>
                     {items.map(({ d, p }) => (
                       <td>
+                        <Machine deal={d} plan={p} tall={Math.max(...items.map((x) => machineHeight(x.p.ram_mb))) + 6} />
                         <a href={`/deals/${d.slug}?plan=${p.id}`}>
                           <b>{d.provider_name} ↗</b>
                           {d.title}
@@ -239,6 +241,7 @@ export function Nest({ rates }: { rates: Rates }) {
             </button>
           </div>
         </form>
+        <div id="scene" hidden></div>
         <div class="nest-total" id="total"></div>
         <figure class="agenda" id="agenda" hidden><figcaption>未来 12 个月要付的钱</figcaption><div class="months" /><details class="history"><summary>按月列出</summary><div /></details><div class="row" id="nest-more" /></figure>
         <div id="machines"></div>
