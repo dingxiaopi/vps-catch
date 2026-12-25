@@ -60,6 +60,12 @@ if (!existsSync(`${tool}/.ready`)) {
   writeFileSync(`${tool}/.ready`, '');
 }
 
+// 官网的 robots.txt 不许读 /billing/，只读这几个公开的商品页，不让它顺着链接往下翻
+const LIMITED = { 'catalog-hostdzire': { url: 'https://hostdzire.com/cloud-vps-singapore.html', catalogUrls: ['japan', 'netherlands', 'usa', 'canada', 'germany', 'uk'].map((x) => `https://hostdzire.com/cloud-vps-${x}.html`), discover: false, maxPages: 7 } };
+const configFile = `${tool}/apps/collector/config/sources.json`, config = JSON.parse(readFileSync(configFile, 'utf8'));
+for (const s of Array.isArray(config) ? config : config.sources) Object.assign(s, LIMITED[s.id]);
+writeFileSync(configFile, JSON.stringify(config, null, 2));
+
 // 只抓几家时：npm run crawl -- --only=bage,orangevps
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',').filter(Boolean);
 const sources = JSON.parse(readFileSync(new URL('./sources.json', import.meta.url), 'utf8')).filter((id) => !only || only.some((name) => id === name || id === `catalog-${name}` || id === `official-${name}`));

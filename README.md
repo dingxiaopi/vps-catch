@@ -22,6 +22,7 @@
 - **看长相**　每台机器按真实配置画出来：机身几层看内存，底座盘位看硬盘，顶上格子看核心，颜色看大区，缺货只剩线框。扫一眼就知道谁大谁小。
 - **捏一台**　拖动滑块调内存、核心、硬盘和流量，当场看到收录报价里的最低价，以及每一项加一级要多花多少、退一级能省多少。
 - **选机器**　按地区、线路和硬件筛选，最多并排比较 4 档。搜索框能听懂「日本 2G $20/年」「香港 1T流量 100元以内」这样的说法。
+- **看得懂**　「百科」讲清每个参数的意思、每一档够做什么、八种常见用途要多大配置，价格跟着收录的报价变，另有四十多个名词解释。「数据从哪来」公开每家商家的报价数和上次核验时间。
 - **看行情**　「行情图」把全站报价画成一张图，黄色的捡漏线标出每档内存最低要花多少钱。拿不定主意，去「抓一台」按用途和预算挑三台，或者玩一把抓娃娃机。想在几个地区各放一台，「拼一窝」算出分散在不同商家的最低总价。
 - **估个价**　把促销文整篇贴进「估价」，自动认出每一档，和同地区、同等配置的在售套餐比，告诉你偏低还是偏高。原文留在浏览器里。
 - **等好价**　查看同一档位的价格历史，设定心理价位，用 RSS 订阅降价和补货，也可以订阅全站动态 `/changes.rss`。
@@ -101,19 +102,21 @@ npm run profiles                                     # 只更新商家的退款�
 ```
 
 - 需要 Node.js 24 以上。第一次运行会把采集程序下载到 `.collector/`。
-- 抓哪些商家：`collector/sources.json`，编号来自 resnode-radar 的 `sources.json`。
+- 抓哪些商家：`collector/sources.json`，编号来自 resnode-radar 的 `sources.json`。`official-` 开头的由 `collector/clouds.ts` 直接读官网：Vultr、Linode 用不需要登录的官方接口，InterServer、DigitalOcean 读价格页。只收内存 64 GB 以内的通用机型，地区只写每一档都能开、又不另外加价的机房。
 - 加商家：
   1. 看官网的 `robots.txt` 是否允许抓取，再把编号加进名单。
   2. 用 `--dry-run` 试抓，和官网逐档核对价格。
   3. 官网只写“$”或“¥”时，在 `collector/vendors.ts` 里写明是哪种货币。没登记的会跳过，不会猜。
-     同一文件还可以给官网的分类页起中文名，把一个分类的套餐归成一款。
+     同一文件还可以给官网的分类页起中文名，把一个分类的套餐归成一款；写法特殊的商家用 `fix` 先整理，返回 `null` 就不收。
   4. 正式导入。
 - 没有加的来源：
   - 要伪造设备标识、解密接口、走代理或绕过验证：奶爸（Neburst）、PanstarCloud、DMIT、Skyline Connect、AaITR、JCloudHosting
-  - `robots.txt` 不允许：RivenCloud、VPSTaxi、JDIDC
-  - 官网拒绝程序访问：NovixLink、WePC（车库云）、DigitalFyre
+  - `robots.txt` 不允许：RivenCloud、VPSTaxi、JDIDC、Miraigrid、BlossomHost、学长网络
+  - 官网拒绝程序访问或弹出验证：NovixLink、WePC（车库云）、DigitalFyre、Misaka、绿云、Flawless Node、懒猫云、ShanDun、MoonVM、PoloCloud、Gomami、Bocchi、HostBlazer、YUNYOO（云悠）
   - 价格在官网上核对不到：HostDare、SaltyFish（咸鱼云）、GoldCloud、BreaCloud（原艾云）、ZgoCloud、Tokyonline
-  - 配置写得太少：BestVM（多数只写了内存）、YinNet（只写了 CPU）
+  - 配置写得太少：BestVM（多数只写了内存）、YinNet（只写了 CPU）、Terabix、Mondoze、RadoNet、VMISS（公开接口里没有价格）
+  - 付款周期或币种对不上：netcup、TOTHOST、SixtyNet、ResidentialVPS、FacHost、筋斗云（新台币）、CoffeeHost（新台币）
+  - 2026-12-25 试抓时没有一档有货：KazeCloud、SynexVM、wawo。qqpw 每次都读不完
 - 密钥：`.dev.vars` 里的 `IMPORT_TOKEN`。线上用 `npx wrangler secret put IMPORT_TOKEN` 设置同样的值。
 - 新套餐直接发布。已有的只更新价格、配置和库存；后台改过的标题、说明、标签、上下架状态会保留。
 - 首次购买另收一次的设置费，在 `collector/vendors.ts` 里按分类页登记（`setup`），会显示在价格旁边，并算进两年总价、对比和换机计算。折合价和预算筛选不含设置费。
@@ -127,7 +130,7 @@ npm run profiles                                     # 只更新商家的退款�
 - 整家都连不上时自动重试一次，还不行就保留上次的数据。
 - 搬瓦工的年付价会单独存成一种付法，前台和月付合成一档，默认显示更划算的。
 - 常见英文标题会转成中文，词表在 `collector/convert.ts` 的 `WORDS`，只影响新套餐的标题。
-- “有货”表示官网给出了库存数，或提供下单入口。
+- “有货”表示官网给出了库存数，或提供下单入口。官网两样都没有的标“官网未标库存”，排在有货的后面，不参与最低价。
 - 价格变化和补货会记下来，前台“动态”页显示近 30 天，记录保留 180 天。第一次导入的套餐没有历史，从第二次抓取开始比较。
 - 点击统计只记真人点的跳转（浏览器带 `Sec-Fetch-User`），爬虫不算。
 - 返佣：后台“商家”里填返佣模板，这家商家所有自动抓取的套餐都会用它跳转。

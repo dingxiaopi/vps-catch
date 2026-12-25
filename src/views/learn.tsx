@@ -103,7 +103,7 @@ export function Sources({ deals }: { deals: Deal[] }) {
         <ul class="plain"><li>官网的 robots.txt 不允许程序读取，或者直接拒绝访问。</li><li>要登录、过验证码，或伪装成别的设备才能看到价格。</li><li>抓到的价格和官网对不上，或者配置写得太少，没法比较。</li></ul></section>
       <section class="panel"><h2>收录的商家</h2><div class="table-wrap"><table class="shops"><thead><tr><th>商家</th><th>报价</th><th>有货</th><th>上次核验</th></tr></thead>
         <tbody>{shops.map((s) => <tr><td><a href={`/providers/${s.slug}`}><Logo name={s.name} slug={s.slug} />{s.name}</a></td><td>{s.plans}</td><td>{s.stock || <span class="muted">0</span>}</td><td>{s.at ? ago(s.at) : <span class="muted">尚未核验</span>}</td></tr>)}</tbody></table></div>
-        <p class="muted">“有货”表示官网给出了库存数，或提供下单入口。有的商家不公开库存，这一栏会是 0。</p></section>
+        <p class="muted">“有货”表示近 7 天核验过，并且官网给出了库存数，或提供下单入口。有的商家不公开库存，这一栏会是 0，套餐上标“官网未标库存”。</p></section>
     </main>
   );
 }

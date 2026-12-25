@@ -36,6 +36,8 @@ export function StockBadge({ plan }: { plan: Plan }) {
   if (plan.pending_cents) return <span class="badge warn" title="官网报价变化很大，等下一次抓取确认后再更新">价格待确认</span>;
   if (state === 'stale') return <span class="badge warn">可能已过期</span>;
   if (plan.stock==='in_stock' && plan.ext_id) return <span class="badge ok" title={plan.stock_count?'上次核验时官网显示的库存':'上次核验时官网有下单入口，未标明具体余量'}>{plan.stock_count?'余 '+plan.stock_count+' 台':'可下单'}</span>;
+  // 程序读过官网，只是商家不公布库存。连续没看到的（missed）不算
+  if (plan.stock === 'unknown' && plan.ext_id && !plan.missed) return <span class="badge" title="商家官网没有公布库存，也没有写缺货">官网未标库存</span>;
   return <span class={`badge ${plan.stock === 'in_stock' ? 'ok' : plan.stock === 'out_of_stock' ? 'bad' : 'warn'}`}>{STOCKS[plan.stock]}</span>;
 }
 export const Checked = ({ plan }: { plan: Plan }) =>
@@ -43,8 +45,11 @@ export const Checked = ({ plan }: { plan: Plan }) =>
     : <time class="muted" datetime={new Date(plan.checked_at * 1000).toISOString()} title={`北京时间 ${beijingTime(plan.checked_at)}`}>{ago(plan.checked_at)}核验</time>;
 
 export const Places = ({ deal }: { deal: Deal }) => (
-  <span>{(deal.location ? deal.regions.filter((r) => r !== 'other') : deal.regions).map((r) => REGIONS[r]).join(' · ') || deal.location || '地区未注明'}</span>
+  <span title={named(deal).length > SHOWN ? named(deal).join(' · ') : undefined}>{named(deal).slice(0, named(deal).length > SHOWN ? 2 : SHOWN).join(' · ') || deal.location || '地区未注明'}{named(deal).length > SHOWN && ` 等 ${named(deal).length} 地`}</span>
 );
+/** 大厂一款能选十几个地区，卡片上只写前两个 */
+const SHOWN = 4;
+const named = (deal: Deal) => (deal.location ? deal.regions.filter((r) => r !== 'other') : deal.regions).map((r) => REGIONS[r]);
 export const Tags = ({ deal }: { deal: Deal }) => (
   <>
     {deal.routes.map((r) => <span class="tag">{ROUTES[r]}</span>)}
@@ -169,7 +174,7 @@ function EventTag({ plan }: { plan: Plan }) {
 /** 地区代码 + 名称，后面跟线路 */
 function Where({ deal }: { deal: Deal }) {
   const regions = deal.regions.filter((r) => r !== 'other');
-  const names = [...new Set(regions.map((r) => REGIONS[r].replace('其他', '')))].join(' · ') || (deal.location?.startsWith('多机房') ? '多机房可选' : deal.location) || '地区未注明';
+  const all = [...new Set(regions.map((r) => REGIONS[r].replace('其他', '')))], names = (all.length > SHOWN ? `${all.slice(0, 2).join(' · ')} 等 ${all.length} 地` : all.join(' · ')) || (deal.location?.startsWith('多机房') ? '多机房可选' : deal.location) || '地区未注明';
   return (
     <div class="where">
       <span class={regions.length && regions.every((r) => deal.title.includes(REGIONS[r].replace('其他', ''))) ? 'place dup' : 'place'} title={names}><i aria-hidden="true">{regions[0] ? REGION_CODES[regions[0]] : '··'}</i>{names}</span>

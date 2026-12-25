@@ -82,7 +82,7 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const yuan = (v) => '¥' + Math.round(v).toLocaleString('en-US');
 const spec = (x) => [x.cpu && x.cpu + ' 核', show('ram', x.ram), x.disk && big(x.disk), x.traffic === Infinity ? '不限流量' : x.traffic && big(x.traffic) + ' 流量', x.port && (x.port >= 1000 ? trim(x.port / 1000) + ' Gbps' : x.port + ' Mbps')].filter(Boolean).join(' · ');
 const link = (x) => `/deals/${encodeURIComponent(x.slug)}?plan=${x.id}`;
-const apply = (key, to, text, cls = '') => `<button type="button" class="${cls}" data-set-key="${key}" data-to="${to}">${text}</button>`;
+const apply = (key, to, text, cls = '') => `<button type="button" class="${cls}" data-set-key="${key}" data-to="${to === Infinity ? 'max' : to}">${text}</button>`;
 /** 结果区的 HTML。names 是地区和线路的中文名 */
 export function resultHtml(rows, want, names) {
   const list = find(rows, want);

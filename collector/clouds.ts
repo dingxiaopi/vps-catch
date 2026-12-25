@@ -15,7 +15,9 @@ const COUNTRY: Record<string, Region> = { JP: 'japan', SG: 'singapore', KR: 'kor
   FR: 'europe', ES: 'europe', IT: 'europe', SE: 'europe', PL: 'europe', IN: 'asia', AU: 'asia', ID: 'asia' };
 const US: [Region, RegExp][] = [['us_west', /Los Angeles|Seattle|Silicon Valley|Fremont/], ['us_central', /Dallas|Chicago/], ['us_east', /New Jersey|Newark|Miami|Atlanta|Washington/]];
 const areaOf = (country: string, city: string) => (country === 'US' ? US.find(([, re]) => re.test(city))?.[0] : COUNTRY[country]);
-const areas = (list: (Region | undefined)[]) => [...new Set(list)].filter((r): r is Region => !!r);
+/** 离国内近的排前面，页面上放不下时只写前两个 */
+const NEAR: Region[] = ['hongkong', 'japan', 'singapore', 'taiwan', 'korea', 'us_west', 'us_central', 'us_east', 'canada', 'germany', 'netherlands', 'uk', 'europe', 'asia'];
+const areas = (list: (Region | undefined)[]) => NEAR.filter((r) => list.includes(r));
 
 type VultrPlan = { id: string; vcpu_count: number; ram: number; disk: number; bandwidth: number; monthly_cost: number; type: string; locations: string[]; location_cost: Record<string, unknown> };
 const VULTR: [string, string, RegExp, string][] = [

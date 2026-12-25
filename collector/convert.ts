@@ -21,8 +21,8 @@ export type Batch = { provider: { slug: string; name: string; website: string };
 const REGION: [Region, RegExp][] = [
   ['us_west', /美西|洛杉矶|圣何塞|西雅图|拉斯维加斯|凤凰城|盐湖城|los angeles|san jose|seattle/i], ['us_east', /美东|纽约|新泽西|迈阿密|new york|new jersey|miami/i],
   ['us_central', /达拉斯|芝加哥|dallas|chicago/i], ['us', /美国/], ['canada', /加拿大/], ['hongkong', /香港|^HK/], ['japan', /日本/], ['singapore', /新加坡/],
-  ['taiwan', /台湾/], ['korea', /韩国/], ['germany', /德国/], ['netherlands', /荷兰/], ['uk', /英国/],
-  ['europe', /法国|波兰|芬兰|瑞典|西班牙|意大利|瑞士|奥地利/], ['asia', /澳大利亚|印度|越南|菲律宾|马来西亚|泰国|印尼/],
+  ['taiwan', /台湾/], ['korea', /韩国|kr-icn/], ['germany', /德国/], ['netherlands', /荷兰/], ['uk', /英国/],
+  ['europe', /法国|波兰|芬兰|瑞典|西班牙|意大利|瑞士|奥地利|挪威|爱沙尼亚|拉脱维亚|立陶宛|罗马尼亚|保加利亚|捷克|比利时|葡萄牙|爱尔兰|丹麦|匈牙利/], ['asia', /澳大利亚|印度|越南|菲律宾|马来西亚|泰国|印尼/],
 ];
 const ROUTE: [Route, RegExp][] = [
   ['cn2gia', /cn2 ?gia/i], ['as9929', /9929/], ['cmin2', /cmin2/i], ['as4837', /4837/], ['cmi', /\bcmi\b/i],
@@ -56,7 +56,7 @@ export function specs(hardware: string, bandwidth: string) {
   const parts = hardware.split(hardware.includes(' / ') ? ' / ' : ' | ');
   const num = (re: RegExp) => { const m = re.exec(hardware); return m ? Number(m[1]) : null; };
   // “1*E5v4”“1H”“单独一个 1”都是核心数
-  const cpu = num(/(\d+(?:\.\d+)?)\s*(?:x\s|\*|v?\s?cpu|核|v?cores?\b|h\d|h(?= \/))/i) ?? num(/cpu\s*[:：]?\s*(\d+)/i) ?? num(/^(\d{1,2})(?= \/ )/);
+  const cpu = num(/(\d+(?:\.\d+)?)\s*\+?\s*(?:x\s|\*|v?\s?cpu|核|v?cores?\b|h\d|h(?= \/))/i) ?? num(/(\d+)\s*(?:amd|intel)[\s\w]*? cores?\b/i) ?? num(/cpu\s*(?:cores?)?\s*[:：]?\s*(\d+)/i) ?? num(/^(\d{1,2})(?= \/ )/);
   // 写明是内存、硬盘的优先，没写明时按“核心 / 内存 / 硬盘”的顺序取
   const find = (label: RegExp, not: RegExp, i: number, unit: RegExp) => parts.find((p) => label.test(p) && !not.test(p) && unit.test(p)) ?? (parts[i] && !not.test(parts[i]!) ? parts[i]! : '');
   const ram = find(/ram|memory|内存|內存|記憶體|ddr\d/i, /ssd|nvme|hdd|硬盘|磁盤|storage/i, 1, RAM);
@@ -103,9 +103,11 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
     const deals = new Map<string, CrawledDeal>();
     const plans: CrawledPlan[] = [];
     const seen = new Set<string>(), ids = new Set<string>();
-    for (const r of rows) {
+    for (const raw of rows) {
+      const r = raw.diagnostic || !VENDORS[slug]?.fix ? raw : VENDORS[slug]!.fix!(raw);
+      if (!r) continue;
       // 官网对缺货的套餐常常不给下单链接，这时用所在的分类页
-      const url = r.orderUrl ?? (r.status === 'unavailable' ? r.sourceUrl : null);
+      const url = r.orderUrl ?? (r.status === 'unavailable' ? r.sourceUrl : r.diagnostic ? null : VENDORS[slug]?.link ?? null);
       if (r.diagnostic || !url) { skipped.push(`${r.provider}：${r.error ?? '没有可用数据'}`); continue; }
       const price = r.price ?? '';
       const vendor = VENDORS[slug];
@@ -128,18 +130,20 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
       const many = /多地区/.test(place) || !!vendor?.title || (!!vendor && !place);
       // 美国要分东西部，城市常写在套餐名或说明里
       const region = REGION.find(([, re]) => re.test(/美国/.test(place) ? `${place} ${label ?? ''} ${r.name} ${r.note ?? ''}` : place || r.name))?.[0] ?? 'other';
+      // “香港 / 日本”这样一款有几个机房的，几个地区都要标上
+      const areas = place.includes(' / ') ? [...new Set(place.split(' / ').flatMap((x) => REGION.find(([, re]) => re.test(x))?.[0] ?? []))] : [region];
       // 端口转发的共享 IP 有时只写在带宽一栏
       const routes = ROUTE.filter(([, re]) => re.test(route)).map(([k]) => k);
       if (!routes.includes('nat') && /\bnat\b|\d+\s*端口/i.test(`${r.name} ${r.bandwidth ?? ''}`)) routes.push('nat');
       const deal = deals.get(ext);
       if (deal) {
         for (const k of routes) if (!deal.routes.includes(k)) deal.routes.push(k);
-        if (!many && !deal.regions.includes(region)) deal.regions.push(region);
+        if (!many) for (const x of areas) if (!deal.regions.includes(x)) deal.regions.push(x);
       } else {
         deals.set(ext, {
           ext_id: ext, slug: `${slug}-${shortHash(ext)}`,
           title: r.title ?? vendor?.title ?? (label != null ? tidy(`${many ? '' : place} ${label} VPS`) : titleOf(many ? '多机房可选' : place, route, series, /ipv6/i.test(r.bandwidth ?? '') && !/ipv4/i.test(r.bandwidth ?? ''))),
-          regions: many ? [] : [region], location: many ? '多机房，下单时选择' : region === 'other' ? place || null : null,
+          regions: many ? [] : areas, location: many ? '多机房，下单时选择' : region === 'other' ? place || null : null,
           routes, source_url: r.sourceUrl,
         });
       }
@@ -156,7 +160,7 @@ export function convert(records: Raw[]): { batches: Batch[]; skipped: string[] }
       const checked = Math.floor(Date.parse(r.observedAt ?? r.fetchedAt) / 1000);
       const plan: CrawledPlan = {
         ext_id: id, deal: ext, sort: 0, name: variant, ...specs(r.hardware ?? '', r.bandwidth ?? ''),
-        price_cents: cents, currency, cycle, stock: r.stockCount===0?'out_of_stock':STOCK[r.status] ?? 'unknown',
+        price_cents: cents, currency, cycle, stock: r.stockCount===0?'out_of_stock':STOCK[r.status] ?? (vendor?.orderable && r.orderUrl ? 'in_stock' : 'unknown'),
         stock_count: Number.isSafeInteger(r.stockCount) && r.stockCount!>=0?r.stockCount:null,
         checked_at: checked, url,
         setup_cents: vendor?.setup?.[pageKey(r.sourceUrl)] ?? null,

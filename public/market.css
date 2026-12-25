@@ -632,7 +632,7 @@ body:has(#tray:not([hidden])) { padding-bottom: 76px; }
 .hints a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 10px; border-radius: 9px; } .hints a:is(:hover, :focus-visible) { background: var(--soft); }
 .hints a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); } .hints a i { font-weight: 600; }
 .hints small { padding: 8px 10px 4px; color: var(--muted); font-size: 13px; }
-.store :is(.limit, .facts, .muted, .prose p, .prose li, .standing) a:not(.btn, .chip) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.store :is(.limit, .facts, .muted, .prose p, .prose li, .standing, .guide p) a:not(.btn, .chip) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .own { border: 0; background: none; font-family: inherit; cursor: pointer; text-align: center; color: var(--link); font-size: 13px; } .own:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) { .nest-row { gap: 8px; } .nest-row > div { flex: 1 0 100%; } .nest-row .btn.small { padding: 0 11px; } }
 .nest-row small:is([data-plan], [data-left]) { display: block; } .nest-row small.good { color: var(--ok); }
@@ -770,3 +770,10 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 .learn .plain { display: grid; gap: 8px; padding-left: 20px; list-style: disc; } .shops { width: 100%; } .store .shops td a { display: inline-flex; align-items: center; gap: 12px; color: inherit; } .shops .logo { width: 28px; height: 28px; font-size: 11px; border-radius: 8px; }
 .store footer a { margin-left: 14px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) { .learn-top { grid-template-columns: minmax(0, 1fr); gap: 16px; } .terms { grid-template-columns: minmax(0, 1fr); } .learn .terms dl { columns: 1; } .parts span { font-size: 12px; } .ladder li { grid-template-columns: 70px minmax(0, 1fr); gap: 2px 14px; padding: 12px 0; } .ladder li > :last-child { grid-column: 2; } }
+/* 小屏手机上九个入口刚好排一行 */
+@media (max-width: 385px) { .store .top nav { gap: 4px; } .store .top nav a { padding: 0; font-size: 13px; } }
+@media (max-width: 340px) { .toolbar { flex-wrap: wrap; } }
+/* 鸡窝的图由脚本画，画出来之前先留好位置，下面的内容不会跳 */
+.store #scene[hidden] { display: block !important; visibility: hidden; } #scene:empty { height: 268px; } #total:empty { min-height: 62px; }
+@media (max-width: 760px) { #scene:empty { height: 189px; } }
+@media (scripting: none) { .store :is(#scene, #total) { display: none !important; } }

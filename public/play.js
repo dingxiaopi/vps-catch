@@ -242,7 +242,7 @@
     const b = e.target.closest('[data-set-key]');
     if (!b) return;
     const key = b.dataset.setKey;
-    set({ [key]: key in B.DIALS ? Number(b.dataset.to) : b.dataset.to });
+    set({ [key]: key in B.DIALS ? (b.dataset.to === 'max' ? Infinity : Number(b.dataset.to)) : b.dataset.to });
     // 按钮重画后会消失，焦点交给对应的滑块
     dials.find((d) => d.key === key)?.input.focus({ preventScroll: true });
   });

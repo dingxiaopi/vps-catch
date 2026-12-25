@@ -16,6 +16,7 @@ The interface is in Simplified Chinese. The demo uses fictional providers and pr
 ## What it does
 
 - **See what you get.** Every plan is drawn as a small machine from its real specs: body layers show memory, drive bays show disk, the chip shows cores and the colour shows the region. Plans out of stock are only an outline.
+- **Learn the terms.** `/learn` explains each spec, what each size is good for and what common jobs need, with live lowest prices. `/sources` lists every provider, its plan count and when it was last checked.
 - **Build one.** `/build` has sliders for memory, cores, disk and traffic. It shows the lowest listed price for that spec, and what one step more or less would cost.
 - **Compare plans.** Filter by region, route, specs, bandwidth and budget, or type a request such as `日本 2G $20/年`. Prices in different currencies and billing cycles are converted to one yearly or monthly figure, and the amount you actually pay is always shown.
 - **See the market.** `/map` plots every offer in stock by memory and yearly cost, with a line marking the lowest price at each memory size. `/catch` suggests up to three servers for a use case and budget, and has a playable claw machine. `/flock` finds the cheapest set of servers across several regions, each from a different provider.

@@ -1,13 +1,16 @@
 import type { Currency, Route } from '../src/lib/dict.ts';
+import type { Raw } from './convert.ts';
 
 /**
  * 逐家核对过的商家设置。
  * currency：官网只写“$”“¥”时到底是哪种货币。没登记的一律跳过，不猜。
  * pages：官网的分类页（网址最后一段，或 gid）对应的中文名，同一分类的套餐归成一款。
  * setup：分类页写明的一次性设置费，和套餐同币种，单位是分。
+ * link：官网不给每一档单独的下单链接时，用这个选购页。 fix：来源写法特殊时先整理一遍，返回 null 表示不收这一档。
+ * orderable：官网不公布库存，但每一档旁边都有下单按钮，有下单链接就算可下单。
  * title：整家只有一款时的标题。 skip：不是套餐的条目。
  */
-export type Vendor = { currency?: Currency; pages?: Record<string, string>; title?: string; skip?: RegExp; setup?: Record<string, number> };
+export type Vendor = { currency?: Currency; pages?: Record<string, string>; title?: string; skip?: RegExp; setup?: Record<string, number>; link?: string; fix?: (r: Raw) => Raw | null; orderable?: boolean };
 export const VENDORS: Record<string, Vendor> = {
   racknerd: { currency: 'USD', title: '多机房可选 KVM VPS' },
   dedirock: { currency: 'USD', title: '年付特价 VPS' },
@@ -43,6 +46,27 @@ export const VENDORS: Record<string, Vendor> = {
   // 设置费只在首次购买时收，续费不收（2026-12-21 核对四个分类页）
   nosla: { setup: { 54: 1000, 55: 2000, 56: 2000, 32: 3000 }, pages: { 54: '洛杉矶 标准优化', 55: '法兰克福 精品优化', 56: '圣何塞 精品优化', 32: '东京 精品优化' } },
   akko: { currency: 'CNY', skip: /\bold$/, pages: { 27: '伦敦 CN2', 7: '法兰克福 CN2', 17: '圣何塞 CN2' } },
+  // 以下 2026-12-25 核对：币种在各自的商品页或下单页写明
+  // 名称是“HKT.NAT.2500M.VPS.7”这种写法，NAT 和独立 IP 的分开
+  tamago: { currency: 'USD', fix: (r) => { const net = /^[A-Z]+/.exec(r.name)?.[0], jp = net === 'SOFTBANK'; return net ? { ...r, region: jp ? '日本' : '香港', title: `${jp ? '日本 软银' : `香港 ${net}`}${/\.NAT\./.test(r.name) ? ' NAT' : ''} VPS` } : null; } },
+  hosthatch: { link: 'https://hosthatch.com/products', fix: (r) => { const [size, kind] = r.name.split(' · '); return { ...r, name: size!, title: kind === 'Storage VM' ? '大硬盘存储 VPS' : 'NVMe 计算 VPS' }; } },
+  // 三个网络等级各是一款，配置型号当档位名
+  evoxt: { orderable: true, fix: (r) => { const [size, net] = r.name.split(' · '); return net ? { ...r, name: size!, title: `${net.replace(' Network', '')} 网络 VPS` } : null; } },
+  // 四十个国家页卖的是同样几档，只有香港和台湾另外定价。其余的合成一款，国内少用的地区不列
+  lightnode: { orderable: true, fix: (r) => {
+    const name = r.name.replace(/\s*\([^)]*\)$/, '');
+    if (r.region === 'Hong Kong' || r.region === 'Taiwan') return { ...r, name, region: r.region === 'Taiwan' ? '台湾' : '香港' };
+    return /^(?:Japan|Korea|Singapore|USA|Germany|UK)$/.test(r.region ?? '') ? { ...r, name, region: '日本 / 韩国 / 新加坡 / 美国 / 德国 / 英国', title: '云服务器' } : null;
+  } },
+  // 名称里带着整段说明，硬盘和流量写在同一句
+  hostdzire: { fix: (r) => {
+    const m = /(\w[\w ]*?VPS #\d+)/.exec(r.name.replace(/^Plan\/CPU\/RAM\s*/, '')), text = `${r.name} ${r.hardware ?? ''}`, flow = /With (\d+(?:\.\d+)?\s*TB) Bandwidth/i.exec(text)?.[1], port = /(\d+)\s*Gbit Port/i.exec(text)?.[1];
+    return m && flow ? { ...r, name: m[1]!, bandwidth: `${flow} / ${port ?? ''} Gbps` } : null;
+  } },
+  // “上海某地”“沪联网”是专线中转，不是普通 VPS
+  leikwanhost: { fix: (r) => (/上海|滬|沪/.test(r.name) ? null : r) },
+  vps: { orderable: true },
+  '100tb': { skip: /DIY/i }, fxtransit: {},
 };
 /**
  * 抓取结果里没有线路时，按优惠编号补上。只写商家明确写出的，只说“优化”“直连”的不算（2026-12-21 核对）。
