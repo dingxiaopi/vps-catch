@@ -125,14 +125,18 @@ export function MarketMap({ deals, rates, q, past }: { deals: Deal[]; rates: Rat
   );
 }
 
+/** 价格尺：每条短线是一款同类，圆点是这台。按倍数排开，左边便宜 */
+export function Ruler({ years, year }: { years: number[]; year: number }) {
+  const all = [...years, year], lo = Math.log(Math.min(...all)), hi = Math.log(Math.max(...all));
+  const x = (v: number) => (hi === lo ? 150 : 10 + (280 * (Math.log(v) - lo)) / (hi - lo)).toFixed(1);
+  return <svg class="ruler" viewBox="0 0 300 26" aria-hidden="true"><path class="grid" d="M4 13H296" />{years.map((v) => <path class="rival" d={`M${x(v)} 7v12`} />)}<circle cx={x(year)} cy="13" r="7" /></svg>;
+}
 /** 详情页上的一小条：这一档在同类里偏贵还是偏便宜 */
 export function Standing({ at, plan }: { at: NonNullable<ReturnType<typeof standing>>; plan: number }) {
-  const all = [...at.years, at.year], lo = Math.log(Math.min(...all)), hi = Math.log(Math.max(...all));
-  const x = (v: number) => (hi === lo ? 150 : 10 + (280 * (Math.log(v) - lo)) / (hi - lo)).toFixed(1);
   return (
     <div class="standing">
       <p>{at.cheaper === 0 ? '同类里最便宜' : `同类 ${at.years.length} 款里，${at.cheaper} 款更便宜`}<a href={`/map?region=${at.region}&line=${at.line}&plan=${plan}`}>看行情图</a></p>
-      <svg viewBox="0 0 300 26" aria-hidden="true"><path class="grid" d="M4 13H296" />{at.years.map((v) => <path class="rival" d={`M${x(v)} 7v12`} />)}<circle cx={x(at.year)} cy="13" r="7" /></svg>
+      <Ruler years={at.years} year={at.year} />
       <small class="muted">同类指{at.area}、{LINES[at.line]}、内存不低于它的有货套餐，左边便宜，右边贵</small>
     </div>
   );

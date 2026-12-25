@@ -105,6 +105,7 @@ export function variants(plans: Plan[], rates: Rates): Plan[][] {
   return [...groups.values()].map((g) => g.sort((a, b) => rank(a) - rank(b))).sort((a, b) => rank(a[0]!) - rank(b[0]!));
 }
 
+/** annual 是折合年价，单位美元，只用来排序。要显示或和人民币比，用 annualCny */
 export type Match = { deal: Deal; plan: Plan; annual: number };
 /** 有货的在前，没核验过的其次，缺货的最后 */
 const stockRank = (p: Plan) => ({ in_stock: 0, unknown: 1, out_of_stock: 2 })[p.stock];

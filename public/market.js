@@ -402,6 +402,8 @@
     out.textContent = missing.length === 3 ? '没认出来，请在下面手填。' : '已填好，核对后点“算一下”。' + (missing.length ? '没认出' + missing.join('、') + '。' : '');
     out.hidden = false;
   });
+  // 贴进来就认，不用再点一次
+  $('#paste')?.addEventListener('paste', () => setTimeout(() => $('#extract').click()));
   $('#extract')?.addEventListener('click', async () => {
     const f = $('#valuation').elements, out = $('#parsed'), box = $('#offers');
     let parseOffers;
@@ -430,16 +432,20 @@
     } catch {
       return (out.textContent = `认出 ${ready.length} 档，但比价没有成功，请稍后再试。`);
     }
+    const art = await import('/machine.js').catch(() => null);
     const rows = ready.map((o, i) => ({ o, w: worth[i] })).filter((x) => x.w).sort((a, b) => a.w.year - b.w.year);
     const make = (tag, content, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(content); return e; };
     const table = make('table', ''), head = make('tr', ''), body = make('tbody', '');
-    head.append(...['配置', '和在售的比', '折合年价', '报价', '对照'].map((t) => make('th', t)));
+    head.append(...['', '配置', '和在售的比', '折合年价', '报价', '对照'].map((t) => make('th', t)));
     for (const { o, w } of rows) {
       const tr = make('tr', ''), a = make('a', '看可比套餐');
       a.href = '/tools?' + query(o);
       const verdict = make('td', make('b', w.label, w.verdict === 'low' ? 'good' : ''));
       if (w.verdict !== 'thin') verdict.append(make('small', w.below ? `${w.total} 款里 ${w.below} 款更便宜` : `${w.total} 款里没有更便宜的`));
+      const pic = make('td', '');
+      if (art) pic.innerHTML = art.machine({ cpu: Number(o.cpu) || null, ram: Number(o.ram) * 1024, regions: o.region ? [o.region] : [] }, { tall: Math.max(...rows.map((x) => art.machineHeight(x.o.ram * 1024))) + 6 });
       tr.append(
+        pic,
         make('td', [o.region && text('region', o.region), o.cpu && o.cpu + ' 核', o.ram < 1 ? Math.round(o.ram * 1024) + 'M' : o.ram + 'G'].filter(Boolean).join(' · ')),
         verdict, make('td', '¥' + Math.round(w.year).toLocaleString('en-US')), make('td', `${o.price} ${o.currency}/${text('cycle', o.cycle).trim().replace(/付$/, '')}`), make('td', a),
       );

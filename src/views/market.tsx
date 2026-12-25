@@ -136,6 +136,19 @@ function Empty({ deals, f, rates, active }: { deals: Deal[]; f: Filters; rates: 
   );
 }
 
+const STEPS = [100, 200, 300, 500, 1000, 2000, 5000];
+/** 按低价排时，每进入一个新的价位就插一行标题。只有一段时不插 */
+export function priceBands(all: Match[], shown: Match[], rates: Rates, monthly = false): Map<number, string> | undefined {
+  const cuts = monthly ? STEPS.map((n) => n / 10) : STEPS;
+  const at = (m: Match) => (m.plan.stock !== 'in_stock' ? -1 : cuts.filter((c) => annualCny(m.plan, rates) / (monthly ? 12 : 1) > c).length);
+  const name = (i: number) => (i < 0 ? '缺货或待核验' : i === 0 ? `¥${cuts[0]} 以内` : i === cuts.length ? `¥${cuts.at(-1)} 以上` : `¥${cuts[i - 1]} – ${cuts[i]}`);
+  const count = Map.groupBy(all, at);
+  if (count.size < 2) return undefined;
+  const out = new Map<number, string>();
+  shown.forEach((m, i) => { if (!i || at(m) !== at(shown[i - 1]!)) out.set(m.plan.id, `${at(m) < 0 ? '' : monthly ? '每月 ' : '每年 '}${name(at(m))} · ${count.get(at(m))!.length} 款`); });
+  return out;
+}
+
 export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; matches: Match[]; f: Filters; rates: Rates; landing?: { name: string; note?: string } }) {
   const { shops, total, count, updated, picks, best, regions, presets } = overview(deals, rates);
   const pages = Math.max(1, Math.ceil(matches.length / 48)), page = Math.min(f.page, pages);
@@ -202,7 +215,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
           </div>
         )}
       </div>
-      {items.length ? <DealCards items={items} rates={rates} best={best} /> : <Empty deals={deals} f={f} rates={rates} active={active} />}
+      {items.length ? <DealCards items={items} rates={rates} best={best} bands={f.sort === 'price' ? priceBands(matches, items, rates, f.monthly) : undefined} /> : <Empty deals={deals} f={f} rates={rates} active={active} />}
       {pages > 1 && (
         <nav class="pager" aria-label="分页">
           {page > 1 ? <a class="btn ghost" href={href(f, { page: page - 1 })}>上一页</a> : <span />}

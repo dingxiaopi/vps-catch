@@ -194,7 +194,7 @@ export function SpecLines({ plan: p }: { plan: Specs }) {
  * 套餐卡片。同一份结构兼作列表：html 上的 data-view=list 或 mode="list" 会把它排成一行一款。
  * 切换视图只改样式，不用重新请求。
  */
-export const DealCards = ({ items, rates, mode, best, unit }: Items & { mode?: 'list' | 'cards'; /** 单价榜上每档的单价 */ unit?: Map<number, string>; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => (
+export const DealCards = ({ items, rates, mode, best, unit, bands }: Items & { /** 在这几张卡片前面插一行小标题 */ bands?: Map<number, string>; mode?: 'list' | 'cards'; /** 单价榜上每档的单价 */ unit?: Map<number, string>; /** 同档最低的档位和理由 */ best?: Map<number, string> }) => (
   <div class={`deals${mode ? ` as-${mode}` : ''}`}>
     <div class="columns" aria-hidden="true"><span>商家 / 套餐</span><span>地区 / 线路</span><span>配置</span><span>流量 / 带宽</span><span>价格</span><span>库存 / 续费</span><span /></div>
     <ul class="cards">
@@ -202,7 +202,9 @@ export const DealCards = ({ items, rates, mode, best, unit }: Items & { mode?: '
         const n = variants(deal.plans, rates).length;
         const same = sameRenewal(deal, plan), renewal = renewalCents(deal, plan), two = renewal == null ? null : totalCny(deal, plan, 2, rates);
         const why = best?.get(plan.id), out = plan.stock === 'out_of_stock';
-        return (
+        const band = bands?.get(plan.id);
+        return (<>
+          {band && <li class="band"><h3>{band}</h3></li>}
           <li class={out ? 'offer off' : 'offer'}>
             <div class="who">
               <Logo name={deal.provider_name} slug={deal.provider_slug} />
@@ -235,7 +237,7 @@ export const DealCards = ({ items, rates, mode, best, unit }: Items & { mode?: '
               <button class="tool menu" type="button" data-menu aria-label={`${deal.provider_name} 的更多操作`} aria-expanded="false"><Icon id="more" /></button>
               <Pick plan={plan} /><Follow deal={deal} plan={plan} /><Fav deal={deal} plan={plan} />
             </div>
-          </li>
+          </li></>
         );
       })}
     </ul>

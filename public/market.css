@@ -681,3 +681,18 @@ ul.lineup { gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-
 .provider-card > div { min-width: 0; flex: 1; } .provider-card .machine { flex: none; width: 58px; }
 @media (max-width: 1099px) { .market-form > .notice { margin: 16px 0 4px; } }
 @media (max-width: 760px) { .key { margin: 0; } }
+
+/* 价位分段 */
+.band { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 10px 0 14px; } .band:first-child { margin-top: 0; } .band h3 { font-size: 14px; font-weight: 500; color: var(--muted); } .band::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+:root[data-view=list] .deals:not(.as-cards) .band { margin: 0; padding: 16px 0 2px; } :root[data-view=list] .deals:not(.as-cards) .band + .offer { border-top: 0; }
+
+/* 估价：左边报价，右边结论 */
+.weigh { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.verdict .blueprint { max-width: 420px; max-height: 260px; } .verdict .valuation { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; }
+.call { font-size: 22px; font-weight: 600; line-height: 1.35; } .call.low { color: var(--ok); } .call.high { color: var(--bad); }
+.verdict .sum b { font-size: 40px; line-height: 1.15; letter-spacing: -.03em; } .verdict .sum span { margin-left: 8px; }
+.ruler { display: block; width: 100%; max-width: 480px; }
+.ruler .grid { stroke: var(--line); } .ruler .rival { stroke: var(--muted); stroke-width: 1.5; } .ruler circle { fill: var(--tag); stroke: var(--ink); stroke-width: 2; }
+.rivals { display: grid; gap: 10px; }
+#offers .machine { width: 40px; }
+@media (max-width: 960px) { .weigh { grid-template-columns: minmax(0, 1fr); gap: 16px; } }

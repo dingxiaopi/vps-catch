@@ -1,3 +1,4 @@
+import { raw } from 'hono/html';
 import type { Deal } from '../db';
 import { totalCny } from '../lib/cost';
 import { REGIONS, CYCLES, CURRENCIES, RENEWALS, ROUTES, isKey } from '../lib/dict';
@@ -6,7 +7,8 @@ import { applyFilters, parseFilters } from '../lib/filter';
 import { UNITS, unitPrices, type Unit } from '../lib/market';
 import { evaluate, readQuote, yearOf } from '../lib/valuation';
 import { BuyButton, Checked, DealCards, Machine, StockBadge, cpuRam, disk, Places } from './parts';
-import { machineHeight } from '../../public/machine.js';
+import { blueprint, machineHeight } from '../../public/machine.js';
+import { Ruler } from './chart';
 
 type Catalog = { deals: Deal[]; rates: Rates };
 export function Compare({ deals, rates, ids }: Catalog & { ids: number[] }) {
@@ -351,6 +353,7 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
         <h1>这台机器值吗？</h1>
         <p class="lead">粘贴一条报价或整篇促销文，也可以手填。原文只在本机识别，比价时只发送认出的配置和价格。二手转让的机器用<a href="/remaining">剩余价值计算器</a>。</p>
       </div>
+      <div class="weigh">
       <section class="panel">
         <textarea id="paste" rows={4} placeholder={'日本 2核 2G 内存 $39.99/年\n可以一次贴多档，逐档比价'} aria-label="报价文字" maxlength={20000} />
         <div class="row">
@@ -409,25 +412,28 @@ export function Tools({ deals, rates, q }: Catalog & { q: Record<string, string 
           </div>
         </form>
       </section>
-      {result && (
-        <section class="valuation">
-          <div class="nest-total">
-            <strong>{VERDICTS[result.verdict]}</strong>
-            <p>
-              折合 ¥{year.toFixed(2)} / 年。
-              {result.all.length === 0
-                ? '目前没有收录同地区、配置不低于它的有货套餐，没法比较。'
-                : `同地区、配置不低于它的有货套餐有 ${result.all.length} 款，其中 ${result.below} 款更便宜，中间价约 ¥${result.middle!.toFixed(2)} / 年。`}
-              {result.same.length > 0 && result.same.length < result.all.length && `同样${CYCLES[cycle].label}付的有 ${result.same.length} 款，${result.belowSame} 款更便宜。`}
-            </p>
-          </div>
-          {result.all.length > 0 && (
-            <>
-              <p class="muted">近 7 天核验有货，每款取最低的折合年价，付款周期不限。没有比较线路质量、硬盘和续费，优化线路本来就会贵一些。</p>
-              <h2 class="sr-only">可以比较的套餐</h2>
-              <DealCards items={result.all.slice(0, 10)} rates={rates} mode="list" />
-            </>
-          )}
+      <section class="panel verdict" aria-label="估价结果">
+        {raw(blueprint({ cpu: cpu || null, ram: ram ? ram * 1024 : 2048, disk: null, port: null, regions: region ? [region] : [], off: !result }, result
+          ? { cpu: [cpu ? `${cpu} 核` : null, 'CPU'], ram: [ram < 1 ? `${Math.round(ram * 1024)} MB` : `${ram} GB`, '内存'], disk: null, net: null } : {}))}
+        {result ? <div class="valuation">
+          <p class={`call ${result.verdict}`}>{VERDICTS[result.verdict]}</p>
+          <p class="sum"><b>¥{Math.round(year).toLocaleString('en-US')}</b>/年 <span class="muted">实付 {price} {currency}/{CYCLES[cycle].label}</span></p>
+          {result.all.length > 0 && <Ruler years={result.all.map((x) => annualCny(x.plan, rates))} year={year} />}
+          <p>
+            {result.all.length === 0
+              ? '目前没有收录同地区、配置不低于它的有货套餐，没法比较。'
+              : `同地区、配置不低于它的有货套餐有 ${result.all.length} 款，其中 ${result.below} 款更便宜，中间价约 ¥${result.middle!.toFixed(0)}/年。`}
+            {result.same.length > 0 && result.same.length < result.all.length && `同样${CYCLES[cycle].label}付的有 ${result.same.length} 款，${result.belowSame} 款更便宜。`}
+          </p>
+          {result.all.length > 0 && <p class="muted">尺上每条短线是一款同类，圆点是你这台，越靠左越便宜。</p>}
+        </div> : <div class="valuation"><p class="call">等你贴一条报价</p><p class="muted">会和同地区、配置不低于它的在售套餐比，告诉你偏低、正常还是偏高。</p></div>}
+      </section>
+      </div>
+      {result && result.all.length > 0 && (
+        <section class="rivals">
+          <h2>拿来比的套餐</h2>
+          <p class="muted">近 7 天核验有货，每款取最低的折合年价，付款周期不限。没有比较线路质量、硬盘和续费，优化线路本来就会贵一些。</p>
+          <DealCards items={result.all.slice(0, 10)} rates={rates} mode="list" />
         </section>
       )}
     </main>

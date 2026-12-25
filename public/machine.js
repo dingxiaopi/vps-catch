@@ -66,10 +66,14 @@ export function machineBody({ cpu, ram, disk, port, regions, off }) {
 }
 export const machineHeight = (ram) => FOOT + Math.max(1, layers(ram)) * (SLAB + GAP) + BODY;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-/** 带引线标注的大图。每条标注是 [大字, 小字]，没写明的传 null */
+/** 带引线标注的大图。每条标注是 [大字, 小字]，大字传 null 表示没写明，整条不传就不标
+ * @param {any} spec
+ * @param {{cpu?:any, ram?:any, disk?:any, net?:any}} marks */
 export function blueprint(spec, { cpu, ram, disk, net }, cls = 'rig') {
   const Z = 1.75, peak = FOOT + Math.max(1, layers(spec.ram)) * (SLAB + GAP), tall = (peak + BODY) * Z;
-  const label = (dir, from, y, [big, small] = []) => {
+  const label = (dir, from, y, text) => {
+    if (!text) return '';
+    const [big, small] = text;
     const [x0, y0] = from.map((v) => v * Z), x1 = dir * 100, end = dir > 0 ? 'start' : 'end';
     return `<g class="${big ? 'mark' : 'mark none'}"><path d="M${n(x0)} ${n(y0)}L${n(dir * Math.max(Math.abs(x0) + 8, 92))} ${n(y)}H${x1}"/><circle cx="${n(x0)}" cy="${n(y0)}" r="2.6"/><text class="big" x="${dir * 106}" y="${n(y + 1)}" text-anchor="${end}">${esc(big ?? '未注明')}</text><text x="${dir * 106}" y="${n(y + 18)}" text-anchor="${end}">${esc(small)}</text></g>`;
   };
