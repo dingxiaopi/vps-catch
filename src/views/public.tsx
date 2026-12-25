@@ -82,6 +82,7 @@ export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string;
     <section class="panel">
       <h2>再看用途</h2>
       <ul class="needs">{NEEDS.map(([name, text, spec]) => <li><Art spec={spec} tall={2048} /><h3>{name}</h3><p>{text}</p></li>)}</ul>
+      <p><a href="/learn#jobs">更多用途和每个参数的意思，看百科 →</a></p>
     </section>
     <section class="panel">
       <h2>下单前检查</h2>
@@ -95,7 +96,7 @@ export const Guide = ({ rates, origin, routes }: { rates: Rates; origin: string;
     </section>
     <div class="cols"><section class="panel">
     <h2>本站数据怎么来的</h2>
-    <p>多数套餐由程序从商家官网读取价格、配置和库存，论坛上的优惠由人工审核后发布。显示余量时，数字来自上次核验。仅有下单入口时标为“可下单”，不保证结账时仍有库存。超过 7 天没核验的标“可能已过期”，从没核验过的标“待核验”。标“未注明”表示来源里没有写，我们不会猜。</p>
+    <p>多数套餐由程序从商家官网读取价格、配置和库存，论坛上的优惠由人工审核后发布。显示余量时，数字来自上次核验。仅有下单入口时标为“可下单”，不保证结账时仍有库存。超过 7 天没核验的标“可能已过期”，从没核验过的标“待核验”。标“未注明”表示来源里没有写，我们不会猜。<a href="/sources">看全部来源和核验时间</a></p>
     <p>人民币价格按最近获取的汇率折算，约为 1 美元 = ¥{toCny(100, 'USD', rates).toFixed(2)}，不含支付手续费。年均和月均价用于比较，按标注的原币周期付款。</p>
     </section><section class="panel">
     <h2 id="ai">在 AI 助手里直接问</h2>

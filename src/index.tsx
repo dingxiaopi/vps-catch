@@ -19,6 +19,7 @@ import { DealPage } from './views/deal';
 import { ProviderPage, Providers, summarize } from './views/provider';
 import { buyTarget, cpuRam, disk } from './views/parts';
 import { CHANGE_TYPES, Changes, Guide, Message } from './views/public';
+import { Learn, Sources } from './views/learn';
 
 import { MarketMap } from './views/chart';
 import { Catch } from './views/catch';
@@ -265,6 +266,9 @@ app.get('/providers/:slug', async (c) => {
   return render(c, { title: `${provider.name} 套餐、退款和付款方式`, description }, <ProviderPage provider={provider} matches={applyFilters(mine, none, rates)} info={info} facts={facts} changes={changes} deals={mine} rates={rates} level={levels(deals, provider.id, rates)} />);
 });
 
+app.get('/learn', async (c) => render(c, { title: 'VPS 百科：参数、配置和名词', description: '内存、硬盘、流量、带宽、线路分别是什么意思，建站、跑 Docker、备份、开服要多大配置，附当前最低价。' }, <Learn {...await snapshot(c)} />));
+app.get('/sources', async (c) => render(c, { title: '数据从哪来', description: '本站的 VPS 报价怎么读取、怎么核对、多久更新，哪些商家不收录。' }, <Sources {...await snapshot(c)} />));
+
 app.get('/guide', async (c) => {
   const { deals, rates } = await snapshot(c);
   return render(c, { title: 'VPS 选购指南', description: '电信、联通、移动分别该看哪条线路，下单前要检查什么。' }, <Guide rates={rates} origin={new URL(c.req.url).origin} routes={new Set(deals.flatMap((d) => d.routes.map((r) => `/vps/${r}`)))} />);
@@ -321,7 +325,7 @@ app.get('/sitemap.xml', async (c) => {
   const origin = new URL(c.req.url).origin;
   const { deals } = await snapshot(c);
   const landings = [...new Set(deals.flatMap((d) => [...d.regions, ...d.routes]))].filter((k) => k !== 'other').map((k) => [`/vps/${k}`]);
-  const urls = [['/'], ['/changes'], ['/map'], ['/catch'], ['/build'], ['/flock'], ['/rank'], ['/tools'], ['/remaining'], ['/providers'], ['/guide'], ...landings, ...deals.map((d) => [`/deals/${d.slug}`, beijingTime(Math.max(d.updated_at, d.changed_at ?? 0)).slice(0, 10)]), ...[...new Set(deals.map((d) => `/providers/${d.provider_slug}`))].map((u) => [u])];
+  const urls = [['/'], ['/changes'], ['/map'], ['/catch'], ['/build'], ['/flock'], ['/rank'], ['/tools'], ['/remaining'], ['/providers'], ['/guide'], ['/learn'], ['/sources'], ...landings, ...deals.map((d) => [`/deals/${d.slug}`, beijingTime(Math.max(d.updated_at, d.changed_at ?? 0)).slice(0, 10)]), ...[...new Set(deals.map((d) => `/providers/${d.provider_slug}`))].map((u) => [u])];
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(([u, m]) => `<url><loc>${origin}${u}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('')}</urlset>`,
     200, { 'Content-Type': 'application/xml; charset=utf-8' });
 });

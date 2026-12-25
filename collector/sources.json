@@ -59,5 +59,9 @@
   "catalog-dedirock",
   "catalog-highendnetwork",
   "catalog-hkcloudx",
-  "catalog-lamhosting"
+  "catalog-lamhosting",
+  "official-vultr",
+  "official-linode",
+  "official-interserver",
+  "official-digitalocean"
 ]

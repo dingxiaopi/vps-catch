@@ -1100,3 +1100,21 @@
   // 已经开着这一页时，打开链接只会改变 # 后面的部分
   window.addEventListener('hashchange', arrive);
 })();
+
+// 百科：边输边找名词
+{
+  const box = document.getElementById('term-filter');
+  if (box) {
+    box.hidden = false;
+    const none = document.getElementById('term-none'), groups = [...document.querySelectorAll('.terms')];
+    box.addEventListener('input', () => {
+      const want = box.value.trim().toLowerCase();
+      for (const g of groups) {
+        const rows = [...g.querySelectorAll('dl > div')];
+        for (const r of rows) r.hidden = !r.textContent.toLowerCase().includes(want);
+        g.hidden = rows.every((r) => r.hidden);
+      }
+      none.hidden = groups.some((g) => !g.hidden);
+    });
+  }
+}

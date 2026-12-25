@@ -139,7 +139,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
               {enough > 1 && enough < 12 && <p class="muted">要用 {enough} 个月以上，年付才比月付划算。{deal.renewal !== 'same' && '按首期价格算。'}</p>}
               {power.length > 0 && <dl class="power">{power.map((x) => <><dt>{x.label}</dt><dd><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" /><rect class="on" width={Math.max(2, x.below * 100).toFixed(1)} height="6" /></svg>
                 {x.below < 0.05 ? '在售里最小的一批' : `比 ${Math.min(99, Math.round(x.below * 100))}% 的在售机器大`}</dd></>)}</dl>}
-              <p class="muted how">机身多一层，内存翻一倍。底座盘位看硬盘，亮灯看带宽。</p>
+              <p class="muted how">机身多一层，内存翻一倍。底座盘位看硬盘，亮灯看带宽。<a href="/learn">参数是什么意思</a></p>
             </div>
           </div>
           {tiers.length > 1 && (
@@ -186,7 +186,7 @@ export function DealPage({ deal, live, rates, selected, quotes, events, facts, c
             {test && <><dt>线路测试</dt><dd><FactLine fact={test} /></dd></>}
           </dl>
           <p>{deal.test_ip || test ? '用你自己的宽带测上面的地址，' : '向商家要一个测试 IP，用你自己的宽带去测，'}白天和晚上 8–11 点各测一次。电信、联通、移动的结果可能差很多。</p>
-          <p><a href="/guide">线路怎么选，看选购指南</a></p>
+          <p><a href="/guide">线路怎么选，看选购指南</a>，<a href="/learn#terms">看不懂的词，查百科</a></p>
         </section>
         </div>
       </section>

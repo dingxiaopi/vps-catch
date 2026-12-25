@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { convert } from './convert.ts';
 import { racknerdSpecials } from './racknerd.ts';
+import { readClouds } from './clouds.ts';
 
 const REPO = 'https://github.com/Mr-HRJ/resnode-radar.git';
 const COMMIT = 'e329f0d8952599b56d9ef8279272eb74caef78bb';
@@ -61,17 +62,19 @@ if (!existsSync(`${tool}/.ready`)) {
 
 // 只抓几家时：npm run crawl -- --only=bage,orangevps
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',').filter(Boolean);
-const sources = JSON.parse(readFileSync(new URL('./sources.json', import.meta.url), 'utf8')).filter((id) => !only || only.some((name) => id === name || id === `catalog-${name}`));
+const sources = JSON.parse(readFileSync(new URL('./sources.json', import.meta.url), 'utf8')).filter((id) => !only || only.some((name) => id === name || id === `catalog-${name}` || id === `official-${name}`));
 if (!sources.length) throw new Error('--only 里的编号不在 collector/sources.json');
+// official- 开头的由 collector/clouds.ts 直接读官网，其余交给采集程序
+const clouds = sources.filter((id) => id.startsWith('official-')).map((id) => id.slice(9)), radar = sources.filter((id) => !id.startsWith('official-'));
 mkdirSync(`${root}.collector/output`, { recursive: true });
 function collect(ids) {
   rmSync(output, { force: true });
   run(process.execPath, ['scripts/monitor.mjs'], { MONITOR_ONLY: ids.join(','), MONITOR_OUTPUT: output, MONITOR_SOURCE_BUDGET_MS: BUDGET_MS });
   return JSON.parse(readFileSync(output, 'utf8')).products;
 }
-let products = collect(sources);
+let products = radar.length ? collect(radar) : [];
 // 网络偶尔会断：整个来源出错的再试一次。被商家拒绝（blocked）的不重试
-const broken = sources.filter((id) => {
+const broken = radar.filter((id) => {
   const rows = products.filter((p) => p.sourceId === id);
   return rows.every((p) => p.status === 'error');
 });
@@ -83,6 +86,8 @@ if (broken.length) {
 
 if (sources.includes('racknerd-kvm')) products.push(...await racknerdSpecials(AGENT));
 const { batches, skipped } = convert(products);
+const direct = await readClouds(clouds, AGENT);
+for (const r of direct) if (r.batch) batches.push(r.batch); else console.log(`${r.cloud.name} 没抓到：${r.error}`);
 const missing = [...new Set(products.map((p) => p.provider))].filter((name) => !batches.some((b) => b.provider.name === name));
 if (missing.length) console.log(`这次没抓到，网站保留上次的数据：${missing.join('、')}`);
 for (const s of skipped) console.log(`跳过 ${s}`);
@@ -105,7 +110,7 @@ for (const b of batches) {
 }
 // 每家的成败都报给网站，后台“数据健康”页能看到谁连续失败
 if (!dryRun) {
-  const reports = [...Map.groupBy(products, (p) => p.providerId)].map(([provider, rows]) => {
+  const reports = [...direct.map((r) => ({ provider: r.cloud.slug, ok: imported.has(r.cloud.slug), complete: !!r.batch?.complete, plans: r.batch?.plans.length ?? 0, skipped: 0, ms: r.ms, error: r.error })), ...[...Map.groupBy(products, (p) => p.providerId)].map(([provider, rows]) => {
     const times = rows.map((r) => Date.parse(r.observedAt ?? r.fetchedAt)).filter(Number.isFinite);
     const b = imported.get(provider);
     return {
@@ -113,7 +118,7 @@ if (!dryRun) {
       ms: times.length ? Math.max(...times) - Math.min(...times) : null,
       error: rows.find((r) => r.diagnostic || r.status === 'error' || r.status === 'blocked')?.error ?? (b ? null : '没有读到可用的套餐'),
     };
-  });
+  })];
   try {
     const res = await post('/api/crawls', reports);
     if (!res.ok) console.error(`抓取记录没存上：HTTP ${res.status}`);

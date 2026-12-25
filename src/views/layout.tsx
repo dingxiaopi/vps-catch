@@ -3,7 +3,7 @@ import { beijingTime } from '../lib/format';
 import { Icon } from './parts';
 
 type Props = { site: string; demo?: boolean; title?: string; description?: string; path?: string; canonical?: string; noindex?: boolean; admin?: boolean; data?: object; view?: string; unit?: string; offline?: number; affiliate?: boolean; analytics?: string; /** 行情图和抓娃娃机用的脚本和样式 */ play?: boolean; children?: Child };
-const NAV = [['/', '套餐比价'], ['/catch', '抓一台'], ['/map', '行情图'], ['/changes', '动态'], ['/rank', '榜单'], ['/tools', '估价'], ['/providers', '商家'], ['/guide', '指南']] as const;
+const NAV = [['/', '套餐比价'], ['/catch', '抓一台'], ['/map', '行情图'], ['/changes', '动态'], ['/rank', '榜单'], ['/tools', '估价'], ['/providers', '商家'], ['/guide', '指南'], ['/learn', '百科']] as const;
 const ADMIN_NAV = [['/admin', '概览'], ['/admin/inbox', '待审核'], ['/admin/deals', '优惠'], ['/admin/providers', '商家'], ['/admin/health', '数据健康']] as const;
 
 export function Layout(p: Props) {
@@ -60,7 +60,7 @@ export function Layout(p: Props) {
           <><FollowDialog /><div id="toast" role="status" hidden></div>
           <div id="tray" role="region" aria-label="对比单" hidden><span>已选 <b>0</b> 档，最多比 4 档</span><button type="button" class="btn small ghost" id="tray-clear">清空</button><a class="btn small" href="/compare">开始对比</a></div>
           <footer>
-            <p>{p.demo ? '演示数据定时重置，收藏和关注只保存在当前浏览器。' : `${p.affiliate ? '部分链接含推广返佣，不增加你的购买成本。' : ''}价格、库存和续费规则以商家结账页为准。`}</p>
+            <p>{p.demo ? '演示数据定时重置，收藏和关注只保存在当前浏览器。' : `${p.affiliate ? '部分链接含推广返佣，不增加你的购买成本。' : ''}价格、库存和续费规则以商家结账页为准。`}{!p.demo && <a href="/sources">数据从哪来</a>}</p>
           </footer></>
         )}
       </body>
