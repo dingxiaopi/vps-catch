@@ -66,6 +66,11 @@ export const VENDORS: Record<string, Vendor> = {
   // “上海某地”“沪联网”是专线中转，不是普通 VPS
   leikwanhost: { fix: (r) => (/上海|滬|沪/.test(r.name) ? null : r) },
   vps: { orderable: true },
+  // 名称是“规格 · 机房”，同一机房的几个规格归成一款。整机定制的不收，接口里有、官网商品页上看不到的特价款也不收
+  iaclouds: { skip: /定制主机|GGBOOM/, fix: (r) => {
+    const [size, pool] = r.name.split(' · '), city = r.region ?? '';
+    return { ...r, name: size!, title: `${(pool ?? city).replace('CN2GIA', 'CN2 GIA')} VPS`, region: ({ 法兰克福: '德国', 巴黎: '法国', 伦敦: '英国' } as Record<string, string>)[city] ?? r.region };
+  } },
   '100tb': { skip: /DIY/i }, fxtransit: {},
 };
 /**

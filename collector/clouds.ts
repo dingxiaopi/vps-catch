@@ -2,11 +2,11 @@ import type { Region } from '../src/lib/dict.ts';
 import type { Batch, CrawledDeal, CrawledPlan } from './convert.ts';
 
 /**
- * 国际大厂。Vultr、Linode 有不用登录的官方接口，InterServer、DigitalOcean 读官网价格页。都是美元月付。
+ * 国际大厂。Vultr、Linode 有不用登录的官方接口，其余读官网价格页。都是美元月付。
  * 只收内存不超过 64 GB 的通用机型，显卡、独享核心和大内存机型不收。
  */
 type Row = Pick<CrawledPlan, 'name' | 'cpu' | 'ram_mb' | 'disk_gb' | 'disk_type' | 'traffic_gb' | 'port_mbps'> & { key: string; usd: number };
-type Group = { key: string; title: string; regions: Region[]; places: number; rows: Row[]; url: string };
+type Group = { key: string; title: string; regions: Region[]; places: number; rows: Row[]; url: string; location?: string; stock?: 'unknown' };
 export type Cloud = { slug: string; name: string; website: string; read: (get: Get) => Promise<Group[]> };
 export type Get = (url: string) => Promise<string>;
 const MAX_MB = 65536;
@@ -59,6 +59,41 @@ export function digitalocean(html: string): Group[] {
   return [{ key: 'basic', title: 'Basic 云服务器', places: 0, regions: [], url: 'https://www.digitalocean.com/pricing/droplets', rows }];
 }
 
+const tb = (n: string, unit: string) => Number(n.replaceAll(',', '')) * (unit === 'TB' ? 1000 : 1);
+/** 独享核心的 VDS 不收。Lite 只在写明的三个机房开放 */
+const RAMNODE: [string, string, string, Region[]][] = [['standard', '标准 VPS', 'Standard VPS', []], ['premium', '高性能 VPS', 'Premium VPS', []], ['storage', '大硬盘存储 VPS', 'Storage VPS', []], ['lite', 'Lite VPS（仅 IPv6）', 'Lite VPS', ['us_west', 'us_east', 'netherlands']]];
+export function ramnode(html: string): Group[] {
+  const parts = plain(html).split(/(?=(?:Standard|Premium|Storage|Lite) VPS (?:–|\(IPv6)|VDS Hosting \(|Block Storage Volumes)/);
+  return RAMNODE.map(([key, title, name, regions]) => {
+    const text = parts.find((x) => x.startsWith(name)) ?? '', disk = /CPU (SSD|NVMe|HDD) Bandwidth/.exec(text)?.[1] ?? null;
+    const known = !regions.length || /New Jersey, Los Angeles, and Netherlands/.test(text);
+    return { key, title, places: known ? regions.length : 0, regions: known ? regions : [], url: 'https://ramnode.com/pricing/',
+      rows: [...text.matchAll(/(\d+)(MB|GB) (\d+) Cores? (\d+)GB (\d+)(GB|TB) \$([\d.]+)\/mo/g)].map((m): Row => {
+        const ram = Number(m[1]) * (m[2] === 'GB' ? 1024 : 1);
+        return { key: `${key}-${ram}`, name: `${name} ${m[1]} ${m[2]}`, cpu: Number(m[3]), ram_mb: ram, disk_gb: Number(m[4]), disk_type: disk as Row['disk_type'], traffic_gb: tb(m[5]!, m[6]!), port_mbps: null, usd: Number(m[7]) };
+      }) };
+  });
+}
+/** 只读第一张表：带公网 IPv4 的 Linux 通用型 */
+export function lightsail(html: string): Group[] {
+  const text = /public IPv4 address Linux\/Unix Windows Linux\/Unix General Purpose (.*?) Memory optimized/i.exec(plain(html))?.[1] ?? '';
+  const rows = [...text.matchAll(/\$([\d,.]+) USD\/mo ([\d.]+) GB Memory (\d+) vCPUs?\** (\d+) GB SSD Disk (\d+) (TB|GB) Transfer/g)].filter((m) => Number(m[2]) * 1024 <= MAX_MB)
+    .map((m): Row => ({ key: `linux-${m[2]}`, name: `Linux ${m[2]} GB`, usd: Number(m[1]!.replace(',', '')), ram_mb: Number(m[2]) * 1024, cpu: Number(m[3]), disk_gb: Number(m[4]), disk_type: 'SSD', traffic_gb: tb(m[5]!, m[6]!), port_mbps: null }));
+  return [{ key: 'linux', title: 'Lightsail 云服务器', places: 0, regions: [], url: 'https://aws.amazon.com/lightsail/pricing/', rows }];
+}
+type HetznerData = { Matrix: Record<string, Record<string, { cores: number; locations: Record<string, { USD?: { price: string; traffic: Record<string, unknown> } }> }>>; IP: { USD: { price: number } } };
+const HETZNER: [string, string, string, Region[]][] = [['germany', '德国云服务器', 'NBG1', ['germany']], ['finland', '芬兰云服务器', 'HEL1', ['europe']], ['us', '美国云服务器', 'ASH', ['us_east']], ['singapore', '新加坡云服务器', 'SIN', ['singapore']]];
+/** 内存和硬盘在商品页上，各机房的价格在官网计算器用的数据文件里，两边都有的才收。价格加上公网 IPv4 的钱 */
+export function hetzner(html: string, data: HetznerData): Group[] {
+  const specs = new Map([...plain(html).matchAll(/\b(CPX\d+) (?:New )?(\d+) (?:AMD|Intel) (\d+) GB (\d+) GB (NVMe|SSD)/g)].map((m) => [m[1]!, m]));
+  return HETZNER.map(([key, title, site, regions]) => ({ key, title, places: 0, location: site === 'ASH' ? '阿什本' : site === 'HEL1' ? '赫尔辛基' : site === 'NBG1' ? '纽伦堡' : '新加坡', regions, stock: 'unknown', url: 'https://www.hetzner.com/cloud/regular-performance',
+    rows: Object.entries(data.Matrix['Shared - Regular Performance'] ?? {}).flatMap(([name, x]): Row[] => {
+      const m = specs.get(name), at = x.locations[site]?.USD, free = Math.max(...Object.keys(at?.traffic ?? {}).map(Number));
+      if (!m || !at || Number(m[2]) !== x.cores || !(free > 0)) return [];
+      return [{ key: name.toLowerCase(), name, cpu: x.cores, ram_mb: Number(m[3]) * 1024, disk_gb: Number(m[4]), disk_type: m[5] as Row['disk_type'], traffic_gb: free * 1000, port_mbps: null, usd: Number(at.price) + data.IP.USD.price }];
+    }) }));
+}
+
 export const CLOUDS: Cloud[] = [
   { slug: 'vultr', name: 'Vultr', website: 'https://www.vultr.com', read: async (get) => {
     const [a, b] = [JSON.parse(await get('https://api.vultr.com/v2/plans?per_page=500')), JSON.parse(await get('https://api.vultr.com/v2/regions?per_page=500'))];
@@ -70,6 +105,9 @@ export const CLOUDS: Cloud[] = [
   } },
   { slug: 'interserver', name: 'InterServer', website: 'https://www.interserver.net', read: async (get) => interserver(await get('https://www.interserver.net/vps/')) },
   { slug: 'digitalocean', name: 'DigitalOcean', website: 'https://www.digitalocean.com', read: async (get) => digitalocean(await get('https://www.digitalocean.com/pricing/droplets')) },
+  { slug: 'ramnode', name: 'RamNode', website: 'https://ramnode.com', read: async (get) => ramnode(await get('https://ramnode.com/pricing/')) },
+  { slug: 'lightsail', name: 'AWS Lightsail', website: 'https://aws.amazon.com/lightsail/', read: async (get) => lightsail(await get('https://aws.amazon.com/lightsail/pricing/')) },
+  { slug: 'hetzner', name: 'Hetzner', website: 'https://www.hetzner.com', read: async (get) => hetzner(await get('https://www.hetzner.com/cloud/regular-performance'), JSON.parse(await get('https://www.hetzner.com/_resources/app/data/bench/cloud_data.json'))) },
 ];
 
 /** 整理成和其他商家一样的导入格式。一档都没读到就报错，不会把官网改版当成下架 */
@@ -78,8 +116,8 @@ export function toBatch(cloud: Pick<Cloud, 'slug' | 'name' | 'website'>, groups:
   for (const g of groups) {
     if (!g.rows.length) continue;
     const deal = `${cloud.slug}|${g.key}`;
-    deals.push({ ext_id: deal, slug: `${cloud.slug}-${g.key}`, title: g.title, regions: g.regions, location: g.places ? `${g.places} 个机房，下单时选择` : '多机房，下单时选择', routes: [], source_url: g.url });
-    for (const { key, usd, ...spec } of g.rows) plans.push({ ...spec, ext_id: `${deal}|${key}`, deal, sort: 0, price_cents: Math.round(usd * 100), currency: 'USD', cycle: 'monthly', stock: 'in_stock', stock_count: null, checked_at: at, url: g.url, setup_cents: null, renewal: null });
+    deals.push({ ext_id: deal, slug: `${cloud.slug}-${g.key}`, title: g.title, regions: g.regions, location: g.location ?? (g.places ? `${g.places} 个机房，下单时选择` : '多机房，下单时选择'), routes: [], source_url: g.url });
+    for (const { key, usd, ...spec } of g.rows) plans.push({ ...spec, ext_id: `${deal}|${key}`, deal, sort: 0, price_cents: Math.round(usd * 100), currency: 'USD', cycle: 'monthly', stock: g.stock ?? 'in_stock', stock_count: null, checked_at: at, url: g.url, setup_cents: null, renewal: null });
   }
   if (!plans.length) throw new Error('没有读到可用的套餐，官网可能改版了');
   plans.sort((a, b) => a.price_cents - b.price_cents).forEach((p, i) => { p.sort = i; });

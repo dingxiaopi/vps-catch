@@ -72,8 +72,12 @@
   "catalog-nodemach",
   "catalog-hosthatch",
   "catalog-tamago",
+  "catalog-iaclouds",
   "official-vultr",
   "official-linode",
   "official-interserver",
-  "official-digitalocean"
+  "official-digitalocean",
+  "official-ramnode",
+  "official-lightsail",
+  "official-hetzner"
 ]

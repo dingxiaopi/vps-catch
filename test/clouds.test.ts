@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { digitalocean, interserver, linode, toBatch, vultr } from '../collector/clouds';
+import { digitalocean, hetzner, interserver, lightsail, linode, ramnode, toBatch, vultr } from '../collector/clouds';
 import { parseBatch } from '../src/import';
 
 const site = (id: string, city: string, country: string) => ({ id, city, country });
@@ -36,4 +36,22 @@ test('整理后能通过导入检查；官网改版读不到时报错，不当�
   expect(batch.plans[0]).toMatchObject({ price_cents: 500, currency: 'USD', cycle: 'monthly', stock: 'in_stock' });
   expect(batch.complete).toBe(false);
   expect(() => toBatch(about, digitalocean('<p>改版了</p>'), 1)).toThrow('没有读到');
+});
+test('RamNode 按系列分开，独享核心不收，Lite 只写官网列出的机房', () => {
+  const g = ramnode('Standard VPS – VPS Hosting Great. Memory CPU SSD Bandwidth Price 512MB 1 Core 20GB 1TB $4/mo ($0.006/hr) Learn more about Standard VPS → Storage VPS – VPS Hosting Memory CPU HDD Bandwidth Price 1GB 2 Cores 325GB 4TB $6/mo ($0.009/hr) VDS Hosting (Virtual Dedicated Servers) Memory CPU NVMe Bandwidth Price 8GB 2 Dedicated Cores 200GB 10TB $50/mo Lite VPS (IPv6 Only) offered in New Jersey, Los Angeles, and Netherlands regions. Memory CPU NVMe Bandwidth Price 1GB 1 Core 15GB 500GB $2/mo ($0.003/hr)');
+  expect(g.map((x) => x.rows.length)).toEqual([1, 0, 1, 1]);
+  expect(g[2]!.rows[0]).toMatchObject({ disk_gb: 325, disk_type: 'HDD', traffic_gb: 4000, usd: 6 });
+  expect(g[3]!.regions).toEqual(['us_west', 'us_east', 'netherlands']);
+  expect(parseBatch(toBatch(about, g, 1)).complete).toBe(false);
+});
+test('Lightsail 只读带公网 IPv4 的 Linux 通用型，超过 64 GB 的不收', () => {
+  const row = (usd: string, gb: number) => `$${usd} USD/mo ${gb} GB Memory 2 vCPUs*** 20 GB SSD Disk 1 TB Transfer* `;
+  expect(lightsail(`Bundles with public IPv4 address Linux/Unix Windows Linux/Unix General Purpose ${row('5', 0.5)}${row('1,324', 192)}Memory optimized ${row('74', 16)}`)[0]!.rows).toMatchObject([{ usd: 5, ram_mb: 512, traffic_gb: 1000 }]);
+});
+test('Hetzner 的价格加上 IPv4，商品页没写配置的不收，库存不标有货', () => {
+  const at = { USD: { price: '5.99', traffic: { 0: 0, 20: '1.2' } } };
+  const g = hetzner('CPX02 New 1 AMD 1 GB 20 GB NVMe from', { Matrix: { 'Shared - Regular Performance': { CPX02: { cores: 1, locations: { HEL1: at } }, CPX99: { cores: 1, locations: { HEL1: at } } } }, IP: { USD: { price: 0.6 } } });
+  const batch = toBatch(about, g, 1);
+  expect(batch.plans).toMatchObject([{ name: 'CPX02', price_cents: 659, traffic_gb: 20000, stock: 'unknown' }]);
+  expect(batch.deals).toMatchObject([{ title: '芬兰云服务器', regions: ['europe'], location: '赫尔辛基' }]);
 });

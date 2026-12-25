@@ -12,12 +12,15 @@ const tally = <T extends string>(list: T[]) => [...Map.groupBy(list, (x) => x)].
 /** 一家商家的概况，全部由在售套餐算出来 */
 export function summarize(deals: Deal[], rates: Rates) {
   const plans = deals.flatMap((d) => d.plans);
-  const open = plans.filter((p) => p.stock === 'in_stock');
+  const open = plans.filter((p) => p.stock === 'in_stock'), unsure = plans.filter((p) => p.stock === 'unknown');
+  const low = (list: typeof plans) => (list.length ? list.reduce((a, b) => (annualCny(b, rates) < annualCny(a, rates) ? b : a)) : null);
   return {
     deals: deals.length, plans: plans.length, open: open.length,
     regions: tally(deals.flatMap((d) => d.regions.filter((r) => r !== 'other'))), routes: tally(deals.flatMap((d) => d.routes)),
     from: deals.filter((d) => d.plans.some((p) => p.stock === 'in_stock')).flatMap((deal) => deal.plans.filter((p) => p.stock === 'in_stock').map((plan) => ({ deal, plan }))).sort((a, b) => annualCny(a.plan, rates) - annualCny(b.plan, rates)),
-    cheapest: open.length ? open.reduce((a, b) => (annualCny(b, rates) < annualCny(a, rates) ? b : a)) : null,
+    cheapest: low(open),
+    /** 没有确定有货的，但有官网没标库存的。不能说成缺货 */
+    unsure: open.length ? null : low(unsure), many: deals.some((d) => d.location?.includes('下单时选择')),
     cycles: tally(plans.map((p) => p.cycle)).map(([c]) => c),
     checked: Math.max(0, ...plans.map((p) => p.checked_at ?? 0)), since: Math.min(Infinity, ...plans.map((p) => p.first_seen ?? Infinity)),
   };
@@ -30,8 +33,8 @@ export const Providers = ({ list }: { list: { provider: Provider; info: Summary 
     <div class="grid">{list.map(({ provider: p, info }) => (
       <a class="provider-card" href={`/providers/${p.slug}`}><Logo name={p.name} slug={p.slug} />
         <div><b>{p.name}</b>
-          <span class="muted">{info.cheapest ? `${money(info.cheapest.price_cents, info.cheapest.currency)}/${CYCLES[info.cheapest.cycle].label}起，${info.open} 档可下单` : `${info.plans} 档，目前都缺货`}</span>
-          <span class="muted">{info.regions.slice(0, 4).map(([r]) => REGIONS[r]).join('、') || '地区未注明'}{info.regions.length > 4 && ` 等 ${info.regions.length} 个地区`}</span></div>{info.from[0] && <Machine {...info.from[0]} tall={machineHeight(info.from[0].plan.ram_mb) + 6} />}</a>))}
+          <span class="muted">{info.cheapest ? `${money(info.cheapest.price_cents, info.cheapest.currency)}/${CYCLES[info.cheapest.cycle].label}起，${info.open} 档可下单` : info.unsure ? `${money(info.unsure.price_cents, info.unsure.currency)}/${CYCLES[info.unsure.cycle].label}起，官网未标库存` : `${info.plans} 档，目前都缺货`}</span>
+          <span class="muted">{info.regions.slice(0, 4).map(([r]) => REGIONS[r]).join('、') || (info.many ? '多机房可选' : '地区未注明')}{info.regions.length > 4 && ` 等 ${info.regions.length} 个地区`}</span></div>{info.from[0] && <Machine {...info.from[0]} tall={machineHeight(info.from[0].plan.ram_mb) + 6} />}</a>))}
     </div>
     {list.length === 0 && <div class="empty"><p>还没有收录商家。</p></div>}
   </main>
@@ -71,7 +74,7 @@ export function ProviderPage({ provider: p, matches, info, facts, changes, deals
         {p.summary && <p class="note">{p.summary}</p>}
         {info.plans > 0 && <dl class="figures">
           <div><dt>在售</dt><dd>{info.deals} 款</dd><dd class="muted">{info.plans} 档配置，{info.open} 档可下单</dd></div>
-          <div><dt>最低实付</dt><dd>{info.cheapest ? `${money(info.cheapest.price_cents, info.cheapest.currency)} / ${CYCLES[info.cheapest.cycle].label}` : '都缺货'}</dd>{info.cheapest && <dd class="muted">折合 ¥{annualCny(info.cheapest, rates).toFixed(0)} / 年</dd>}</div>
+          <div><dt>最低实付</dt><dd>{info.cheapest ? `${money(info.cheapest.price_cents, info.cheapest.currency)} / ${CYCLES[info.cheapest.cycle].label}` : info.unsure ? '官网未标库存' : '都缺货'}</dd>{info.cheapest && <dd class="muted">折合 ¥{annualCny(info.cheapest, rates).toFixed(0)} / 年</dd>}</div>
           <div><dt>付款周期</dt><dd>{info.cycles.map((c) => `${CYCLES[c].label}付`).join('、')}</dd><dd class="muted">已收录报价里出现过的</dd></div>
           <div><dt>上次核验</dt><dd>{info.checked ? ago(info.checked) : '尚未核验'}</dd>{info.since < Infinity && <dd class="muted">{beijingDay(info.since)} 开始收录</dd>}</div>
         </dl>}

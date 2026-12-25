@@ -30,6 +30,12 @@ test('Tamago 的 NAT 和独立 IP 不混成一款，专线中转不收', () => {
   expect(only(raw('tamago', { region: '香港', name: 'HKT.NAT.2500M.VPS.7' }), raw('tamago', { region: '香港', name: 'HKT.FIXED.VPS.LITE.4' }))!.deals.map((d) => [d.title, d.routes])).toEqual([['香港 HKT NAT VPS', ['nat']], ['香港 HKT VPS', []]]);
   expect(only(raw('leikwanhost', { name: '上海德国 CNC - Alpha (DE)' }))).toBeUndefined();
 });
+test('破云同一机房的几个规格归成一款，整机定制和官网看不到的特价款不收', () => {
+  const at = (name: string, region: string) => raw('iaclouds', { name, region, currency: 'HKD', price: 'HKD 19.80/月' });
+  const b = only(at('Standard-V1 · 法兰克福 Pro', '法兰克福'), at('Standard-V2 · 法兰克福 Pro', '法兰克福'), at('定制主机 · 洛杉矶 Pro', '洛杉矶'), at('特价·GGBOOM 企业专线(洛杉矶GIA) · 洛杉矶 Pro CN2GIA', '洛杉矶'))!;
+  expect(b.deals.map((d) => [d.title, d.regions])).toEqual([['法兰克福 Pro VPS', ['germany']]]);
+  expect(b.plans.map((p) => p.name)).toEqual(['Standard-V1', 'Standard-V2']);
+});
 test('核心数的几种写法', () => {
   for (const [text, n] of [['CPU Core: 2 AMD EPYC™ 7003 / Memory: 6GB', 2], ['4 AMD EPYC cores / 8 GB memory', 4], ['1+ vCore EPYC 7002 CPU / 1+ GB', 1]] as const) expect(specs(text, '').cpu).toBe(n);
 });

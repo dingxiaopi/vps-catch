@@ -102,7 +102,7 @@ npm run profiles                                     # 只更新商家的退款�
 ```
 
 - 需要 Node.js 24 以上。第一次运行会把采集程序下载到 `.collector/`。
-- 抓哪些商家：`collector/sources.json`，编号来自 resnode-radar 的 `sources.json`。`official-` 开头的由 `collector/clouds.ts` 直接读官网：Vultr、Linode 用不需要登录的官方接口，InterServer、DigitalOcean 读价格页。只收内存 64 GB 以内的通用机型，地区只写每一档都能开、又不另外加价的机房。
+- 抓哪些商家：`collector/sources.json`，编号来自 resnode-radar 的 `sources.json`。`official-` 开头的由 `collector/clouds.ts` 直接读官网：Vultr、Linode 用不需要登录的官方接口，InterServer、DigitalOcean、RamNode、AWS Lightsail、Hetzner 读价格页。只收内存 64 GB 以内的通用机型，地区只写每一档都能开、又不另外加价的机房。
 - 加商家：
   1. 看官网的 `robots.txt` 是否允许抓取，再把编号加进名单。
   2. 用 `--dry-run` 试抓，和官网逐档核对价格。
@@ -110,13 +110,15 @@ npm run profiles                                     # 只更新商家的退款�
      同一文件还可以给官网的分类页起中文名，把一个分类的套餐归成一款；写法特殊的商家用 `fix` 先整理，返回 `null` 就不收。
   4. 正式导入。
 - 没有加的来源：
-  - 要伪造设备标识、解密接口、走代理或绕过验证：奶爸（Neburst）、PanstarCloud、DMIT、Skyline Connect、AaITR、JCloudHosting
+  - 要伪造设备标识、解密接口、走代理、改用特殊连接方式或绕过验证：奶爸（Neburst）、PanstarCloud、DMIT、Skyline Connect、AaITR、JCloudHosting、DataOnline、LegendVPS、DataWave、Residential-Service、VmShell
   - `robots.txt` 不允许：RivenCloud、VPSTaxi、JDIDC、Miraigrid、BlossomHost、学长网络
-  - 官网拒绝程序访问或弹出验证：NovixLink、WePC（车库云）、DigitalFyre、Misaka、绿云、Flawless Node、懒猫云、ShanDun、MoonVM、PoloCloud、Gomami、Bocchi、HostBlazer、YUNYOO（云悠）
-  - 价格在官网上核对不到：HostDare、SaltyFish（咸鱼云）、GoldCloud、BreaCloud（原艾云）、ZgoCloud、Tokyonline
-  - 配置写得太少：BestVM（多数只写了内存）、YinNet（只写了 CPU）、Terabix、Mondoze、RadoNet、VMISS（公开接口里没有价格）
-  - 付款周期或币种对不上：netcup、TOTHOST、SixtyNet、ResidentialVPS、FacHost、筋斗云（新台币）、CoffeeHost（新台币）
-  - 2026-12-25 试抓时没有一档有货：KazeCloud、SynexVM、wawo。qqpw 每次都读不完
+  - 官网拒绝程序访问或弹出验证：NovixLink、WePC（车库云）、DigitalFyre、Misaka、绿云、Flawless Node、懒猫云、ShanDun、MoonVM、PoloCloud、Gomami、Bocchi、HostBlazer、YUNYOO（云悠）、PittQiao、PPFlight、CloudSilk（白丝云）、RFCHOST、TapHip、Zouter
+  - 价格在官网上核对不到：HostDare、SaltyFish（咸鱼云）、GoldCloud、ZgoCloud、Tokyonline
+  - 官网没有公开的套餐，或要登录才能看：Taipei101、ISIF、IPRaft、Geelinx、NoBrand、Langya、NexKr、WireCat、Peekabo、LightLayer、WLX、VMVM、Nube、GatewaySentry、JTTI
+  - 配置写得太少：BestVM（多数只写了内存）、YinNet（只写了 CPU）、Terabix、Mondoze、RadoNet、VMISS（公开接口里没有价格）、ZLIDC
+  - 页面标的不是当月付的价：Contabo（24 个月合约的折算价）、OVH（只写“From”）
+  - 付款周期、币种或价格对不上：netcup、BeroHost、Goodly Cloud、AetherCloud、TOTHOST、SixtyNet、ResidentialVPS、FacHost、筋斗云（新台币）、CoffeeHost（新台币）
+  - 2026-12-25 试抓时没有一档有货：KazeCloud、SynexVM、wawo。qqpw 每次都读不完，DPNET 连不上，VMRack 没读到能用的套餐，USVPS24 只对受邀用户开放，IPMELA 卖的是远程桌面
 - 密钥：`.dev.vars` 里的 `IMPORT_TOKEN`。线上用 `npx wrangler secret put IMPORT_TOKEN` 设置同样的值。
 - 新套餐直接发布。已有的只更新价格、配置和库存；后台改过的标题、说明、标签、上下架状态会保留。
 - 首次购买另收一次的设置费，在 `collector/vendors.ts` 里按分类页登记（`setup`），会显示在价格旁边，并算进两年总价、对比和换机计算。折合价和预算筛选不含设置费。

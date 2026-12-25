@@ -37,7 +37,7 @@ export function StockBadge({ plan }: { plan: Plan }) {
   if (state === 'stale') return <span class="badge warn">可能已过期</span>;
   if (plan.stock==='in_stock' && plan.ext_id) return <span class="badge ok" title={plan.stock_count?'上次核验时官网显示的库存':'上次核验时官网有下单入口，未标明具体余量'}>{plan.stock_count?'余 '+plan.stock_count+' 台':'可下单'}</span>;
   // 程序读过官网，只是商家不公布库存。连续没看到的（missed）不算
-  if (plan.stock === 'unknown' && plan.ext_id && !plan.missed) return <span class="badge" title="商家官网没有公布库存，也没有写缺货">官网未标库存</span>;
+  if (plan.stock === 'unknown' && plan.ext_id && !plan.missed) return <span class="badge" title="程序在商家官网上没有读到库存数，也没有读到缺货。点进官网看">官网未标库存</span>;
   return <span class={`badge ${plan.stock === 'in_stock' ? 'ok' : plan.stock === 'out_of_stock' ? 'bad' : 'warn'}`}>{STOCKS[plan.stock]}</span>;
 }
 export const Checked = ({ plan }: { plan: Plan }) =>
