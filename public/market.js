@@ -742,7 +742,7 @@
     const year = confirm('图上要写一年续费多少钱吗？\n\n选“取消”就只画台数和地区。机器名称不会出现在图上。') ? list.reduce((n, m) => n + (yuan(m) * 12) / m.months, 0) : null;
     try {
       const { drawNest } = await import('/share.js');
-      saveImage(await drawNest({ places: list.map(place), ram: list.reduce((n, m) => n + m.ram, 0), year }, $('.brand').textContent.trim(), location.host), 'vps-nest.png');
+      saveImage(await drawNest({ list: list.map((m) => ({ ram: m.ram, region: m.region, place: place(m) })), year }, $('.brand').textContent.trim(), location.host), 'vps-nest.png');
     } catch {
       notify('没有生成图片，请刷新后再试');
     }

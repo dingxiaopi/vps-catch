@@ -67,14 +67,14 @@ export function machineBody({ cpu, ram, disk, port, regions, off }) {
 export const machineHeight = (ram) => FOOT + Math.max(1, layers(ram)) * (SLAB + GAP) + BODY;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** 带引线标注的大图。每条标注是 [大字, 小字]，没写明的传 null */
-export function blueprint(spec, { cpu, ram, disk, net }) {
+export function blueprint(spec, { cpu, ram, disk, net }, cls = 'rig') {
   const Z = 1.75, peak = FOOT + Math.max(1, layers(spec.ram)) * (SLAB + GAP), tall = (peak + BODY) * Z;
   const label = (dir, from, y, [big, small] = []) => {
     const [x0, y0] = from.map((v) => v * Z), x1 = dir * 100, end = dir > 0 ? 'start' : 'end';
     return `<g class="${big ? 'mark' : 'mark none'}"><path d="M${n(x0)} ${n(y0)}L${n(dir * Math.max(Math.abs(x0) + 8, 92))} ${n(y)}H${x1}"/><circle cx="${n(x0)}" cy="${n(y0)}" r="2.6"/><text class="big" x="${dir * 106}" y="${n(y + 1)}" text-anchor="${end}">${esc(big ?? '未注明')}</text><text x="${dir * 106}" y="${n(y + 18)}" text-anchor="${end}">${esc(small)}</text></g>`;
   };
   const low = -26, body = FOOT + (peak - FOOT) / 2, high = (y) => Math.min(y, low - 58);
-  return `<svg class="machine blueprint" viewBox="-190 ${n(-Math.max(tall, 100) - 14)} 380 ${n(Math.max(tall, 100) + 26)}" aria-hidden="true"><ellipse class="mc-shadow" cx="6" cy="-34" rx="90" ry="38"/><g transform="scale(${Z})">${machineBody(spec)}</g>`
+  return `<svg class="machine blueprint ${cls}" viewBox="-190 ${n(-Math.max(tall, 100) - 14)} 380 ${n(Math.max(tall, 100) + 26)}" aria-hidden="true"><ellipse class="mc-shadow" cx="6" cy="-34" rx="90" ry="38"/><g transform="scale(${Z})">${machineBody(spec)}</g>`
     + label(1, [BODY * 0.42, -peak - BODY / 2], high((-peak - BODY / 2) * Z), cpu) + label(-1, [-BODY * 0.8, -BODY * 0.4 - body], high((-BODY * 0.4 - body) * Z), ram)
     + label(-1, [-BASE * 0.9, -BASE * 0.45 - 8.5], low, disk) + label(1, [BASE * 0.7, -BASE * 0.35 - 8.5], low, net) + '</svg>';
 }

@@ -2,7 +2,8 @@ import type { Change, Deal, Fact, Provider } from '../db';
 import { CYCLES, FACTS, REGIONS, ROUTES, type FactKind } from '../lib/dict';
 import { href, parseFilters, type Match } from '../lib/filter';
 import { ago, annualCny, beijingDay, money, type Rates } from '../lib/format';
-import { DealCards, Logo } from './parts';
+import { areaOf, layers, machineHeight } from '../../public/machine.js';
+import { DealCards, Logo, Machine, cpuRam } from './parts';
 import { ChangeRows } from './public';
 import { Levels } from './chart';
 import type { Level } from '../lib/market';
@@ -15,6 +16,7 @@ export function summarize(deals: Deal[], rates: Rates) {
   return {
     deals: deals.length, plans: plans.length, open: open.length,
     regions: tally(deals.flatMap((d) => d.regions.filter((r) => r !== 'other'))), routes: tally(deals.flatMap((d) => d.routes)),
+    from: deals.filter((d) => d.plans.some((p) => p.stock === 'in_stock')).flatMap((deal) => deal.plans.filter((p) => p.stock === 'in_stock').map((plan) => ({ deal, plan }))).sort((a, b) => annualCny(a.plan, rates) - annualCny(b.plan, rates)),
     cheapest: open.length ? open.reduce((a, b) => (annualCny(b, rates) < annualCny(a, rates) ? b : a)) : null,
     cycles: tally(plans.map((p) => p.cycle)).map(([c]) => c),
     checked: Math.max(0, ...plans.map((p) => p.checked_at ?? 0)), since: Math.min(Infinity, ...plans.map((p) => p.first_seen ?? Infinity)),
@@ -29,7 +31,7 @@ export const Providers = ({ list }: { list: { provider: Provider; info: Summary 
       <a class="provider-card" href={`/providers/${p.slug}`}><Logo name={p.name} slug={p.slug} />
         <div><b>{p.name}</b>
           <span class="muted">{info.cheapest ? `${money(info.cheapest.price_cents, info.cheapest.currency)}/${CYCLES[info.cheapest.cycle].label}起，${info.open} 档可下单` : `${info.plans} 档，目前都缺货`}</span>
-          <span class="muted">{info.regions.slice(0, 4).map(([r]) => REGIONS[r]).join('、') || '地区未注明'}{info.regions.length > 4 && ` 等 ${info.regions.length} 个地区`}</span></div></a>))}
+          <span class="muted">{info.regions.slice(0, 4).map(([r]) => REGIONS[r]).join('、') || '地区未注明'}{info.regions.length > 4 && ` 等 ${info.regions.length} 个地区`}</span></div>{info.from[0] && <Machine {...info.from[0]} tall={machineHeight(info.from[0].plan.ram_mb) + 6} />}</a>))}
     </div>
     {list.length === 0 && <div class="empty"><p>还没有收录商家。</p></div>}
   </main>
@@ -40,6 +42,21 @@ export const FactLine = ({ fact }: { fact: Fact }) => (
   <>{fact.kind === 'test' && fact.source ? <a href={fact.source} rel="nofollow noopener" target="_blank">{fact.body} ↗</a> : fact.body}
     <small>{fact.source && fact.kind !== 'test' && <a href={fact.source} rel="nofollow noopener" target="_blank">官网原文 ↗</a>} {fact.checked_on} 核对</small></>
 );
+
+/** 有货的机器从便宜到贵排开。同样长相的只留最便宜的一台 */
+function Lineup({ info, rates }: { info: Summary; rates: Rates }) {
+  const seen = new Set<string>();
+  const list = info.from.filter(({ deal, plan: p }) => { const k = [areaOf(deal.regions), layers(p.ram_mb), p.cpu, p.disk_gb].join(); return !seen.has(k) && seen.add(k); });
+  // 太多时均匀抽 12 台，首尾都留下
+  const shown = list.length <= 12 ? list : Array.from({ length: 12 }, (_, i) => list[Math.round((i * (list.length - 1)) / 11)]!);
+  if (shown.length < 3) return null;
+  const tall = Math.max(...shown.map((x) => machineHeight(x.plan.ram_mb))) + 6;
+  return (
+    <section class="panel"><div><h2>从便宜到贵</h2><p class="muted">机器越高内存越大，下面是折合年价。{list.length > 12 && `${list.length} 种配置里均匀挑了 12 种。`}</p></div>
+      <ul class="lineup">{shown.map(({ deal, plan }) => <li><a href={`/deals/${deal.slug}?plan=${plan.id}`} title={`${deal.title} ${plan.name ?? ''}`}><Machine deal={deal} plan={plan} tall={tall} /><b>¥{Math.round(annualCny(plan, rates)).toLocaleString('en-US')}</b><span>{cpuRam(plan) ?? '配置未写明'}</span></a></li>)}</ul>
+    </section>
+  );
+}
 
 export function ProviderPage({ provider: p, matches, info, facts, changes, rates, level }: { level: Level[]; provider: Provider; matches: Match[]; info: Summary; facts: Fact[]; changes: Change[]; rates: Rates }) {
   const link = (set: Record<string, string>) => href(parseFilters({ provider: p.slug, ...set }));
@@ -61,6 +78,7 @@ export function ProviderPage({ provider: p, matches, info, facts, changes, rates
         {info.regions.length > 0 && <div class="spread"><h2>机房</h2><ul class="chips">{info.regions.map(([r, n]) => <li><a class="chip" rel="nofollow" href={link({ region: r })}>{REGIONS[r]} <i>{n}</i></a></li>)}</ul></div>}
         {info.routes.length > 0 && <div class="spread"><h2>线路</h2><ul class="chips">{info.routes.map(([r, n]) => <li><a class="chip" rel="nofollow" href={link({ route: r })}>{ROUTES[r]} <i>{n}</i></a></li>)}</ul></div>}
       </section>
+      <Lineup info={info} rates={rates} />
       <Levels list={level} />
       <section class="panel" id="rules">
         <div><h2>付款、退款和续费</h2><p class="muted">从商家官网摘要，不是原文。规则随时会变，下单前以官网为准。</p></div>

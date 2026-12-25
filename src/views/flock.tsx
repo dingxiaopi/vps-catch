@@ -3,7 +3,8 @@ import { REGIONS, isKey, type Region } from '../lib/dict';
 import { MOST, flock } from '../lib/flock';
 import { ram, traffic, type Rates } from '../lib/format';
 import { LINES, offers, type Line } from '../lib/market';
-import { Logo, cpuRam, disk, paid, yuan } from './parts';
+import { machineHeight } from '../../public/machine.js';
+import { Logo, Machine, cpuRam, disk, paid, yuan } from './parts';
 
 export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: Rates; areas: string[]; lineKey?: string }) {
   const line: Line | '' = isKey(LINES, lineKey) ? lineKey : '';
@@ -30,6 +31,7 @@ export function Flock({ deals, rates, areas, lineKey }: { deals: Deal[]; rates: 
           <li class="panel">
             <h3>每台至少 {ram(x.ram)} 内存</h3>
             <p class="cost"><b>{yuan(x.year)}</b>/年 <small class="muted">{last ? `比上一级多 ${yuan(x.year - last.year)}` : `平均每台每月 ${yuan(x.year / x.picks.length / 12)}`}</small></p>
+            <div class="lineup">{x.picks.map((o) => <Machine deal={o.deal} plan={o.plan} tall={Math.max(...x.picks.map((p) => machineHeight(p.plan.ram_mb))) + 6} />)}</div>
             <ul class="nestlings">{x.picks.map((o, k) => <li><Logo name={o.deal.provider_name} slug={o.deal.provider_slug} />
               <div><a href={`/deals/${o.deal.slug}?plan=${o.plan.id}`}>{REGIONS[chosen[k]!]} · {o.deal.provider_name}</a><small class="muted">{[cpuRam(o.plan), disk(o.plan), traffic(o.plan.traffic_gb)].filter(Boolean).join(' · ')}</small><small class="muted">实付 {paid(o.plan)}</small></div><b>{yuan(o.year)}</b></li>)}</ul>
             {x.year - x.loose > 1 && <p class="muted">不要求分散的话可以省 {yuan(x.year - x.loose)}。</p>}

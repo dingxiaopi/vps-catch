@@ -4,7 +4,7 @@ import { applyFilters, parseFilters } from '../lib/filter';
 import { money, type Rates } from '../lib/format';
 import { renewalCents } from '../lib/cost';
 import { CAPS, NETS, USES, choose, spread, type Found } from '../lib/picker';
-import { Logo, Pick, paid, spec } from './parts';
+import { Logo, Machine, Pick, paid, spec } from './parts';
 
 const renew = ({ deal, plan }: Found) => { const c = renewalCents(deal, plan); return c == null ? RENEWALS[deal.renewal] : c === plan.price_cents ? RENEWALS.same : `续费 ${money(c, plan.currency)}`; };
 
@@ -15,12 +15,12 @@ const Choice = ({ legend, name, value, options }: { legend: string; name: string
 );
 
 /** 机器本体。爪子和扭蛋的位置由 play.js 控制，没有脚本时只看下面的推荐 */
-const Machine = () => (
+const Booth = () => (
   <svg id="machine-stage" viewBox="0 0 720 400" role="application" tabindex={0} aria-label="抓娃娃机。左右方向键移动爪子，空格键下爪">
     <rect class="glass" x="8" y="8" width="704" height="384" rx="22" />
     <path class="rail" d="M30 40H690" />
-    <g id="balls" />
     <path class="ground" d="M8 356H712V370a22 22 0 0 1-22 22H30a22 22 0 0 1-22-22z" />
+    <g id="balls" />
     <g id="claw"><rect id="rope" class="ink" x="-1.5" y="40" width="3" height="50" /><rect class="ink" x="-22" y="33" width="44" height="14" rx="5" />
       <g id="grab"><rect class="head" x="-17" y="86" width="34" height="18" rx="4" /><path id="arm-l" class="arm" d="M-10 104l-22 22 10 22" /><path id="arm-r" class="arm" d="M10 104l22 22-10 22" /></g></g>
   </svg>
@@ -33,7 +33,7 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
   const none = parseFilters({ stock: '1' });
   const areas = (Object.keys(REGIONS) as Region[]).filter((r) => r !== 'other').map((r) => [r, applyFilters(deals, { ...none, region: r }, rates).length] as const).filter(([r, n]) => n > 0 || r === region).sort((a, b) => b[1] - a[1]);
   const prizes = spread(pool, 40).map((x) => ({
-    id: x.plan.id, url: `/deals/${x.deal.slug}?plan=${x.plan.id}`, code: x.deal.regions[0] && x.deal.regions[0] !== 'other' ? REGION_CODES[x.deal.regions[0]] : '?',
+    id: x.plan.id, m: { cpu: x.plan.cpu, ram: x.plan.ram_mb, disk: x.plan.disk_gb, port: x.plan.port_mbps, regions: x.deal.regions }, url: `/deals/${x.deal.slug}?plan=${x.plan.id}`, code: x.deal.regions[0] && x.deal.regions[0] !== 'other' ? REGION_CODES[x.deal.regions[0]] : '?',
     name: x.deal.provider_name, title: x.deal.title, spec: spec(x.plan), year: `¥${Math.round(x.year)}`, pay: `实付 ${paid(x.plan)}，${renew(x)}`,
   }));
   return (
@@ -51,17 +51,17 @@ export function Catch({ deals, rates, q }: { deals: Deal[]; rates: Rates; q: Rec
         <section aria-labelledby="picks"><h2 id="picks">先看这{['', '一', '两', '三'][picks.length]}台 <small class="muted">{USES[use]!.tip}，符合的有 {pool.length} 款</small></h2>
           <ul class="picks">{picks.map((x) => <li class="panel">
             <span class="event best">{x.label}</span>
-            <div class="who"><Logo name={x.deal.provider_name} slug={x.deal.provider_slug} /><div><h3><a class="primary-link" href={`/deals/${x.deal.slug}?plan=${x.plan.id}`}>{x.deal.provider_name}</a></h3><p>{x.deal.title}</p></div></div>
+            <Machine deal={x.deal} plan={x.plan} cls="rig" /><div class="who"><Logo name={x.deal.provider_name} slug={x.deal.provider_slug} /><div><h3><a class="primary-link" href={`/deals/${x.deal.slug}?plan=${x.plan.id}`}>{x.deal.provider_name}</a></h3><p>{x.deal.title}</p></div></div>
             <p>{spec(x.plan)}</p>
             <p class="cost"><b>¥{Math.round(x.year)}</b>/年 <small class="muted">实付 {paid(x.plan)}，{renew(x)}</small></p>
             <p class="why">{x.why}</p><Pick plan={x.plan} />
           </li>)}</ul>
         </section>
         <section class="panel booth" id="booth" data-prizes={JSON.stringify(prizes)} hidden>
-          <div class="row"><h2>交给爪子</h2><span class="muted">每个球都是一款符合条件的真机器，抓不抓得到看手法</span></div>
-          <Machine />
+          <div class="row"><h2>交给爪子</h2><span class="muted">里面都是符合条件的真机器，越高内存越大，抓不抓得到看手法</span></div>
+          <Booth />
           <div class="row controls"><button class="btn ghost" type="button" data-move="-1" aria-label="爪子左移">←</button><button class="btn drop" type="button" id="drop">下爪</button><button class="btn ghost" type="button" data-move="1" aria-label="爪子右移">→</button><button class="btn ghost small" type="button" id="refill">换一批</button></div>
-          <div id="prize" aria-live="polite"><p class="muted">移动爪子，对准球心再下爪。球上是机房所在地，? 表示商家没写明</p></div>
+          <div id="prize" aria-live="polite"><p class="muted">移动爪子，对准机器正中再下爪。底下写着机房所在地，? 表示商家没写明</p></div>
         </section>
       </> : <div class="empty"><h2>爪子抓空了</h2><p>{USES[use]!.label}要{USES[use]!.tip}，一年 ¥{cap} 以内没有有货的。加点预算，或者放宽机房。</p>
         {cap < 1000 && <a class="btn" href={`/catch?${new URLSearchParams({ use, cap: String(CAPS[CAPS.indexOf(cap) + 1]), net, region })}`}>加到 ¥{CAPS[CAPS.indexOf(cap) + 1]}</a>}</div>}

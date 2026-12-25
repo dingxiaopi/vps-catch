@@ -55,34 +55,25 @@ export async function drawCompare(items, site, host) {
   return save();
 }
 
-/** 晒鸡窝。places 是每台的地区名，图上不出现机器名称；year 传 null 就不写金额 */
-export async function drawNest({ places, ram, year }, site, host) {
-  const COLS = 6, shown = places.slice(0, 24), rows = Math.ceil(shown.length / COLS), CELL = (W - 2 * PAD) / COLS, TOP = 420, height = TOP + rows * 196 + 110;
+/** 晒鸡窝。list 是 { ram, region, place }，图上不出现机器名称；year 传 null 就不写金额 */
+export async function drawNest({ list, year }, site, host) {
+  const { nestImage } = await import('./nest.js');
+  // 到期提醒是给自己看的，不画到图上
+  const { img, ratio } = await nestImage(list.map((m) => ({ label: '', ram: m.ram, region: m.region, days: 99 })));
+  const wide = W - 2 * PAD, scale = Math.min(1, 760 / (wide * ratio)), w = wide * scale, h = w * ratio, TOP = 350, height = Math.round(TOP + h + 170);
   const { ctx, text, save } = await sheet(height, site, host);
   text('我的鸡窝', PAD, 96, 52, 600);
-  const areas = [...new Set(places.filter(Boolean))];
-  const facts = [[String(places.length), '台小鸡'], [String(areas.length), '个地区'], ...(ram ? [[(ram < 10 ? Number(ram.toFixed(1)) : Math.round(ram)) + 'G', '内存合计']] : []), ...(year == null ? [] : [['¥' + Math.round(year).toLocaleString('en-US'), '一年续费']])];
+  const areas = [...new Set(list.map((m) => m.place).filter(Boolean))], ram = list.reduce((n, m) => n + (m.ram || 0), 0);
+  const facts = [[String(list.length), '台小鸡'], [String(areas.length), '个地区'], ...(ram ? [[(ram < 10 ? Number(ram.toFixed(1)) : Math.round(ram)) + 'G', '内存合计']] : []), ...(year == null ? [] : [['¥' + Math.round(year).toLocaleString('en-US'), '一年续费']])];
   const step = (W - 2 * PAD) / facts.length;
   facts.forEach(([n, label], i) => {
     // 数字不能截短，放不下就缩小
     ctx.font = `600 76px ${FONT}`;
-    text(n, PAD + step * i, 262, Math.floor(Math.min(76, (76 * (step - 24)) / ctx.measureText(n).width)), 600);
-    text(label, PAD + step * i, 306, 26, 400, '#696970');
+    text(n, PAD + step * i, 232, Math.floor(Math.min(76, (76 * (step - 24)) / ctx.measureText(n).width)), 600);
+    text(label, PAD + step * i, 276, 26, 400, '#696970');
   });
-  shown.forEach((place, i) => {
-    const x = PAD + CELL * (i % COLS) + CELL / 2, y = TOP + Math.floor(i / COLS) * 196;
-    const box = (dx, dy, w, h, r, color) => { ctx.beginPath(); ctx.roundRect(x + dx, y + dy, w, h, r); ctx.fillStyle = color; ctx.fill(); };
-    // 和站点图标里一样的小服务器，隔一台歪一点
-    ctx.save();
-    ctx.translate(x, y + 50);
-    ctx.rotate(((i % 3) - 1) * 0.07);
-    ctx.translate(-x, -(y + 50));
-    box(-54, 0, 108, 100, 16, '#1d201d');
-    box(-54, 47, 108, 6, 0, '#ffda30');
-    for (const dy of [18, 68]) { box(-40, dy, 16, 14, 2, '#fffdf3'); box(-8, dy, 46, 14, 2, '#fffdf3'); }
-    ctx.restore();
-    text(place || '未写地区', x, y + 142, 25, 500, '#18181b', 'center', CELL - 10);
-  });
-  text(places.length > shown.length ? `还有 ${places.length - shown.length} 台没有画出来` : '只画了地区，没有机器名称', PAD, height - 40, 24, 400, '#696970');
+  ctx.drawImage(img, (W - w) / 2, TOP, w, h);
+  text(areas.join(' · '), PAD, height - 84, 28, 500, '#18181b', 'left', W - 2 * PAD);
+  text(list.length > 35 ? `还有 ${list.length - 35} 台没有画出来` : '机器越高内存越大，只画了地区，没有机器名称', PAD, height - 40, 24, 400, '#696970');
   return save();
 }

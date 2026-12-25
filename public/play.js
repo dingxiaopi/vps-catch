@@ -1,5 +1,5 @@
 // 行情图的悬停提示和抓娃娃机。两页都能在没有脚本时看到全部数字
-(() => {
+(async () => {
   const plot = document.querySelector('[data-plot]');
   if (plot) {
     const svg = plot.querySelector('svg'), tip = plot.querySelector('.tip');
@@ -51,8 +51,9 @@
   if (!booth) return;
   const $ = (s) => booth.querySelector(s), NS = 'http://www.w3.org/2000/svg';
   const stage = $('#machine-stage'), claw = $('#claw'), grab = $('#grab'), rope = $('#rope'), layer = $('#balls'), prize = $('#prize'), drop = $('#drop');
+  const { machineBody, machineHeight } = await import('/machine.js');
   const all = JSON.parse(booth.dataset.prizes), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MIN = 60, MAX = 660, R = 27, REST = 110;
+  const MIN = 60, MAX = 660, SIZE = 0.78;
   let queue = [], balls = [], x = 360, busy = false, tries = 0, wins = 0;
 
   const el = (tag, attrs, text) => {
@@ -61,7 +62,7 @@
     if (text) n.textContent = text;
     return n;
   };
-  const place = (b, bx, by) => b.g.setAttribute('transform', `translate(${bx} ${by}) rotate(${b.turn})`);
+  const place = (b, bx, by) => b.g.setAttribute('transform', `translate(${bx} ${by}) rotate(${b.turn}) scale(${SIZE})`);
   const setClaw = (v) => { x = Math.max(MIN, Math.min(MAX, v)); claw.setAttribute('transform', `translate(${x} 0)`); };
   const setDrop = (d) => { grab.setAttribute('transform', `translate(0 ${d})`); rope.setAttribute('height', 50 + d); };
   const setArms = (deg) => { $('#arm-l').setAttribute('transform', `rotate(${deg} -10 104)`); $('#arm-r').setAttribute('transform', `rotate(${-deg} 10 104)`); };
@@ -75,12 +76,15 @@
 
   function fill() {
     layer.replaceChildren();
-    if (queue.length < Math.min(9, all.length)) queue = shuffle([...all]);
-    const batch = queue.splice(0, 9), gap = Math.min(110, 560 / Math.max(1, batch.length));
+    if (queue.length < Math.min(7, all.length)) queue = shuffle([...all]);
+    const batch = queue.splice(0, 7), gap = Math.min(104, 560 / Math.max(1, batch.length));
     const first = 360 - (gap * (batch.length - 1)) / 2;
     balls = batch.map((item, i) => {
-      const b = { item, x: first + gap * i + (Math.random() - 0.5) * Math.max(0, gap - 2 * R - 4), y: 356 - R, turn: Math.round(Math.random() * 50 - 25), g: el('g', { class: i % 3 === 1 ? 'ball alt' : 'ball' }) };
-      b.g.append(el('circle', { class: 'shell', r: R }), el('path', { class: 'cap', d: `M${-R} 0a${R} ${R} 0 0 1 ${2 * R} 0z` }), el('circle', { class: 'edge', r: R }), el('path', { class: 'edge', d: `M${-R} 0H${R}` }), el('text', { y: 19 }, item.code));
+      const b = { item, x: first + gap * i + (Math.random() - 0.5) * Math.max(0, gap - 88), y: 358, turn: 0, top: machineHeight(item.m.ram) * SIZE, g: el('g', { class: 'prize' }) };
+      b.g.innerHTML = machineBody(item.m);
+      const tag = el('text', { x: b.x, y: 380 }, item.code);
+      b.tag = tag;
+      layer.append(tag);
       place(b, b.x, b.y);
       layer.append(b.g);
       return b;
@@ -106,11 +110,13 @@
     tries++;
     const aim = balls.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
     const off = aim.x - x, hit = Math.abs(off) <= 20;
-    const depth = 356 - R - 128;
+    // 爪尖落到机器顶上的边缘
+    const depth = hit || Math.abs(off) < 48 ? 358 - aim.top - 112 : 208;
     setArms(12);
     await tween(700, (k) => setDrop(depth * k));
     await tween(220, (k) => setArms(12 - 20 * k * (hit ? 1 : 1.4)));
     await tween(800, (k) => { setDrop(depth * (1 - k)); if (hit) place(aim, aim.x - off * Math.min(1, k * 4), aim.y - depth * k); });
+    if (hit) aim.tag.remove();
     if (hit) {
       wins++;
       balls = balls.filter((b) => b !== aim);
@@ -119,9 +125,9 @@
       await tween(350, (k) => { aim.g.setAttribute('opacity', 1 - k); });
       aim.g.remove();
     } else {
-      // 蹭到边的球会滚开一点
-      if (Math.abs(off) < 48) { const from = aim.x, turn = aim.turn, to = Math.max(MIN, Math.min(MAX, from + Math.sign(off) * 14)); await tween(260, (k) => { aim.x = from + (to - from) * k; aim.turn = turn + Math.sign(off) * 40 * k; place(aim, aim.x, aim.y); }); }
-      say(Math.abs(off) < 48 ? '差一点，蹭到边了' : '抓空了', [`试了 ${tries} 次，抓到 ${wins} 台。对准球心再下爪。`]);
+      // 蹭到边的机器晃一下，挪开一点
+      if (Math.abs(off) < 48) { const from = aim.x, turn = aim.turn, to = Math.max(MIN, Math.min(MAX, from + Math.sign(off) * 14)); await tween(260, (k) => { aim.x = from + (to - from) * k; aim.turn = turn + Math.sign(off) * 9 * Math.sin(k * Math.PI); place(aim, aim.x, aim.y); aim.tag.setAttribute('x', aim.x); }); }
+      say(Math.abs(off) < 48 ? '差一点，蹭到边了' : '抓空了', [`试了 ${tries} 次，抓到 ${wins} 台。对准机器正中再下爪。`]);
     }
     setArms(0);
     if (!balls.length) fill();
@@ -138,7 +144,7 @@
   booth.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => nudge(+b.dataset.move)));
   drop.addEventListener('click', go);
   $('#refill').addEventListener('click', () => { if (!busy) { fill(); prize.replaceChildren(); } });
-  $('#refill').hidden = all.length <= 9;
+  $('#refill').hidden = all.length <= 7;
   setClaw(x);
   fill();
   booth.hidden = false;

@@ -5,7 +5,7 @@ import { affLink, annualCny, ago, annualUsd, beijingTime, freshness, money, port
 import { renewalCents, totalCny } from '../lib/cost';
 import { variants } from '../lib/filter';
 import { LOGOS } from '../lib/logos';
-import { blueprint, machine } from '../../public/machine.js';
+import { AREAS, blueprint, machine } from '../../public/machine.js';
 
 export const Logo = ({ name, slug }: { name: string; slug: string }) =>
   LOGOS.has(slug) ? <img class="logo" src={`/logos/${slug}.png`} alt="" width="40" height="40" loading="lazy" />
@@ -77,6 +77,15 @@ export const Blueprint = ({ deal, plan: p }: { deal: Deal; plan: Plan }) => raw(
   disk: [size(p.disk_gb), p.disk_type ? `${p.disk_type} 硬盘` : '硬盘'],
   net: [port(p.port_mbps), p.traffic_gb == null ? '带宽，流量未注明' : p.traffic_gb === -1 ? '不限流量' : `每月 ${traffic(p.traffic_gb)} 流量`],
 }));
+
+/** 说明小机器每个部位代表什么 */
+export const Key = () => (
+  <details class="key"><summary>图怎么看</summary><div class="key-card">
+    {raw(blueprint({ cpu: 4, ram: 4096, disk: 80, port: 1000, regions: ['japan'] }, { cpu: ['格子是核心', '越多越强'], ram: ['层数是内存', '多一层翻一倍'], disk: ['盘位是硬盘', '越多越大'], net: ['亮灯是带宽', '越多越快'] }, 'plain'))}
+    <ul>{Object.entries(AREAS).map(([k, t]) => <li><i class={`swatch ${k}`} />{t}</li>)}<li><i class="swatch none" />线框是缺货</li></ul>
+    <p class="muted">都按商家写明的配置画，没写明的部位留空。</p>
+  </div></details>
+);
 
 export const Pick = ({ plan }: { plan: Plan }) =>
   <button class="pick" data-pick={plan.id} type="button" title="加入对比单" aria-label={`加入对比单 ${plan.name ?? plan.id}`} aria-pressed="false">+</button>;

@@ -5,7 +5,7 @@ import { ago, annualCny, beijingTime, freshness, money, now, port, type Rates } 
 import { bargains, highlights, lastUpdate, type Highlight } from '../lib/highlights';
 import { cityIn } from '../lib/search';
 import { Claw } from './claw';
-import { DealCards, Icon, Machine } from './parts';
+import { DealCards, Icon, Key, Machine } from './parts';
 
 const none = parseFilters({});
 
@@ -189,7 +189,7 @@ export function Home({ deals, matches, f, rates, landing }: { deals: Deal[]; mat
 
       <h2 class="sr-only">套餐列表</h2>
       <div class="results">
-        <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，{total} 档配置，{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p>
+        <p><strong>{matches.length} 款</strong>{plain ? <span>{shops.size} 家商家，{total} 档配置，{count} 档可下单{updated > 0 && <span class="wide">，{ago(updated)}更新</span>}</span> : <span>每款显示满足条件的最低价</span>}</p><Key />
         {later && later.matches.length > 0 && <p class="elsewhere muted">另有 {later.matches.length} 款下单时才选机房，没有算进来：{[...new Set(later.matches.map((m) => m.deal.provider_name))].slice(0, 4).join('、')}。<a rel="nofollow" href={href(later.filters)}>去看看有没有{later.area}</a></p>}
         {active.length > 0 && (
           <div class="tokens">
