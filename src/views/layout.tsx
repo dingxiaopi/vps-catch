@@ -57,7 +57,7 @@ export function Layout(p: Props) {
           <nav aria-label="主导航">{nav.map(([h, t]) => <a href={h} aria-current={active(h) ? 'page' : undefined}>{t}</a>)}</nav>
           <div class="top-end">
             {!p.admin && !home && <form class="top-search" action="/find"><Icon id="search" size={16} /><input type="search" name="q" aria-label="搜索套餐" placeholder="搜索套餐" maxlength={60} data-hotkey /><kbd>/</kbd></form>}
-            {!p.admin && <a class="nest-link" href="/nest" aria-current={active('/nest') ? 'page' : undefined}><Icon id="nest" size={18} /><span>我的 VPS</span><b id="due-count" hidden></b></a>}
+            {!p.admin && <a class="nest-link" href="/nest" aria-current={active('/nest') ? 'page' : undefined}><Icon id="nest" size={18} /><span>我的 VPS</span><b id="due-count" hidden></b><b id="news-count" hidden></b></a>}
             {!p.admin && <a id="compare-link" aria-current={active('/compare')?'page':undefined} href="/compare">对比单 <b>0</b></a>}
             {p.admin && <><a class="btn ghost" href="/">看前台</a>{!signedOut && <form method="post" action="/admin/logout"><button class="btn ghost">退出</button></form>}</>}
             <button class="btn ghost icon" id="theme" type="button" aria-label="切换深色模式"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></svg></button>
@@ -87,7 +87,7 @@ const FollowDialog = () => (
       <label class="field"><span id="follow-unit"></span>
         <input name="limit" type="number" min="0.01" step="0.01" max="10000000" placeholder="不填就是什么价都行" />
       </label>
-      <p class="muted">保存后到“我的 VPS”看它有没有到价、有没有货。本站不发邮件和短信，想自动收到，可在那里复制 RSS 链接到阅读器。</p>
+      <p class="muted">以后你来本站，会顺便查一遍。它有货了或降价了，页头的“我的 VPS”会提示。本站不发邮件和短信，想不来也收到，可在那里复制 RSS 链接到阅读器。</p>
       <div class="row"><button class="btn">保存关注</button><button type="button" class="btn ghost" id="cancel-follow">返回</button>
         <button type="button" class="btn ghost danger" id="unfollow">取消关注</button></div>
     </form>

@@ -304,7 +304,7 @@ export function Nest({ rates }: { rates: Rates }) {
       </section>
       <section class="panel">
         <h2>在等降价或补货的</h2>
-        <p class="muted">点套餐上的铃铛关注一款，或在首页筛选后点“保存条件”。每次打开这一页会查一遍现在有没有合适的。想不打开网站也收到，把 RSS 链接加进阅读器。</p>
+        <p class="muted">点套餐上的铃铛关注一款，或在首页筛选后点“保存条件”。以后你来本站会顺便查一遍，有货了或降价了，页头会提示。想不来也收到，把 RSS 链接加进阅读器。</p>
         <div id="watches"></div>
         <div>
           <a href="/">去首页找一款 →</a>

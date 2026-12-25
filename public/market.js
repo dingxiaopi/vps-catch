@@ -150,6 +150,53 @@
   window.addEventListener('storage', syncDue);
   syncDue();
 
+  const goodWatch = (w) =>
+    typeof w?.path === 'string' &&
+    typeof w.label === 'string' &&
+    (/^\/(?:\?|vps\/[a-z0-9_]+$|$)/.test(w.path) ||
+      (/^\/deals\/[a-z0-9-]+\?plan=\d+$/.test(w.path) &&
+        typeof w.currency === 'string' &&
+        typeof w.cycle === 'string' &&
+        (w.limit === '' || Number(w.limit) > 0)));
+  // 关注和保存的条件：和上次查到的比，有货了或便宜了才算新消息。汇率会让人民币价小幅波动，2% 以内不算
+  const watchKey = (w) => w.path + '|' + (w.limit || '');
+  function watchFeed(w) {
+    const url = new URL(w.path, location.origin), rss = new URL('/watch.rss' + url.search, location.origin);
+    if (url.pathname.startsWith('/deals/')) {
+      rss.searchParams.set('slug', url.pathname.split('/')[2]);
+      rss.searchParams.set('currency', w.currency);
+      rss.searchParams.set('cycle', w.cycle);
+      if (w.limit) rss.searchParams.set('limit', w.limit);
+    }
+    return rss;
+  }
+  async function checkWatches(list) {
+    const r = await fetch('/api/watch?' + new URLSearchParams(list.map((w) => ['q', watchFeed(w).searchParams.toString()])));
+    if (!r.ok) throw 0;
+    const results = await r.json(), { news } = await import('/news.js'), before = new Map(read('seen').map((x) => [x.key, x]));
+    const seen = list.map((w, i) => { const { count, best } = results[i], key = watchKey(w); return { key, count, best, news: news(before.get(key), results[i], w.path.startsWith('/deals/')) }; });
+    save('seen', seen);
+    try { localStorage.setItem('vps:seen-at', String(Date.now())); } catch {}
+    return results.map((x, i) => ({ ...x, news: seen[i].news }));
+  }
+  function syncNews() {
+    const keys = new Set(read('watches').filter(goodWatch).map(watchKey)), n = read('seen').filter((x) => x.news && keys.has(x.key)).length, badge = $('#news-count');
+    if (!badge) return;
+    badge.hidden = !n;
+    badge.replaceChildren(String(n), Object.assign(document.createElement('span'), { textContent: ' 条新消息' }));
+    badge.title = '关注的有货了或降价了';
+  }
+  syncNews();
+  window.addEventListener('pageshow', syncNews);
+  window.addEventListener('storage', syncNews);
+  {
+    // 最多 6 小时查一次，一次请求查完；刚加的关注没有底数，下次翻页就先记一次
+    const list = read('watches').filter(goodWatch).slice(0, 20), known = new Set(read('seen').map((x) => x.key));
+    let at = 0;
+    try { at = Number(localStorage.getItem('vps:seen-at')) || 0; } catch {}
+    if (list.length && !$('#watches') && (Date.now() - at > 216e5 || list.some((w) => !known.has(watchKey(w))))) setTimeout(() => checkWatches(list).then(syncNews, () => {}), 1500);
+  }
+
   // 收藏：记下当时的价格，回头能看出涨跌
   const favs = () => read('favs').filter((f) => Number.isSafeInteger(f?.id) && typeof f.slug === 'string' && typeof f.label === 'string' && f.cents > 0);
   function syncFavs() {
@@ -600,14 +647,6 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const goodWatch = (w) =>
-    typeof w?.path === 'string' &&
-    typeof w.label === 'string' &&
-    (/^\/(?:\?|vps\/[a-z0-9_]+$|$)/.test(w.path) ||
-      (/^\/deals\/[a-z0-9-]+\?plan=\d+$/.test(w.path) &&
-        typeof w.currency === 'string' &&
-        typeof w.cycle === 'string' &&
-        (w.limit === '' || Number(w.limit) > 0)));
   const goodMachine = (m) =>
     typeof m?.label === 'string' &&
     m.label.trim().length > 0 &&
@@ -983,15 +1022,7 @@
         info = node('div', ''),
         status = node('small', '正在查看最近 24 小时的报价…');
       info.append(node('strong', w.label), status);
-      const rss = new URL('/watch.rss', location.origin);
-      rss.search = new URL(w.path, location.origin).search;
-      const single = w.path.startsWith('/deals/');
-      if (single) {
-        rss.searchParams.set('slug', w.path.split('/')[2].split('?')[0]);
-        rss.searchParams.set('currency', w.currency);
-        rss.searchParams.set('cycle', w.cycle);
-        if (w.limit) rss.searchParams.set('limit', w.limit);
-      }
+      const rss = watchFeed(w), single = w.path.startsWith('/deals/');
       rss.searchParams.set('label', w.label);
       const feed = rss.href;
       row.append(
@@ -1009,20 +1040,21 @@
         }),
       );
       watches.append(row);
-      rss.searchParams.delete('label');
-      checks.push({ status, single, query: rss.searchParams.toString() });
+      checks.push({ status, single, info });
     });
     if (!checks.length) return;
-    // 全部条件合成一次请求
-    fetch('/api/watch?' + new URLSearchParams(checks.map((c) => ['q', c.query])))
-      .then((r) => r.json())
-      .then((results) =>
-        checks.forEach(({ status, single }, i) => {
-          const { count, best, price } = results[i];
+    // 全部条件合成一次请求。看过就不再提示
+    checkWatches(list)
+      .then((results) => {
+        checks.forEach(({ status, single, info }, i) => {
+          const { count, best, price, news } = results[i];
+          if (news) info.querySelector('strong').append(' ', node('span', news, 'event best'));
           if (single) status.textContent = count ? '可下单 · ' + price + ' · 年均 ' + money(best) : '过去 24 小时未核验到符合条件的现货';
           else status.textContent = count ? '24 小时内核验有货 ' + count + ' 档 · 年均 ' + money(best) + ' 起' : '24 小时内暂无匹配的有货报价';
-        }),
-      )
+        });
+        save('seen', read('seen').map((x) => ({ ...x, news: '' })));
+        syncNews();
+      })
       .catch(() => checks.forEach(({ status }) => (status.textContent = '暂时无法读取报价')));
   }
   const signs = { USD: '$', EUR: '€', GBP: '£', CNY: '¥', HKD: 'HK$', CAD: 'CA$', JPY: 'JP¥' };
